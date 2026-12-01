@@ -1,0 +1,248 @@
+# ==== FILE MAP (python tools/file_map.py refreshes it) ====
+# L45-53 def _profile
+# L56-58 def webhook
+# L61-69 def reply_topic
+# L75-89 def send: Call the phone's webhook. Returns "" on success, or a speakable problem.
+# L92-108 def wait_for_reply: The phone's answer posted to the reply topic after `since`: "battery=62…
+# L112-113 def find_my_phone
+# L116-125 def _time
+# L129-135 def phone_alarm
+# L139-146 def phone_timer
+# L155-161 def phone_sound
+# L165-170 def phone_volume
+# L174-176 def phone_flashlight
+# L179-191 def _place: A rough place name for coordinates (OpenStreetMap), or "" when unknown.
+# L199-219 def phone_status
+# L229-248 def send_to_phone
+# ==== END FILE MAP ====
+"""Doing things on the owner's Android phone (D111): find it, alarms and timers, sound modes, volume, flashlight,
+its battery and location, and sending things to it.
+
+The phone runs MacroDroid with ONE macro (docs/phone-setup.md). Its trigger is a MacroDroid webhook: a private link
+https://trigger.macrodroid.com/<device id>/jarvis that Jarvis calls with ?cmd=...&... ; the macro branches on `cmd`.
+It works with the phone locked and on silent, as long as the phone is on and online. For battery and location the
+macro posts its answer to a private ntfy topic (`...-reply`), which Jarvis reads back. "Send this to my phone" needs
+no macro: it is an ntfy notification on the owner's alert topic, which opens the link when tapped.
+The webhook link is a secret (anyone with it could ring the phone), so it lives in ~/.jarvis/profile.json, never in
+the project. Only the commands below exist; the macro ignores anything else.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import secrets
+import time
+from urllib.parse import urlencode
+
+import httpx
+
+from jarvis.core.tools import quick_tool
+
+COMMANDS = ("ring", "alarm", "timer", "sound", "volume", "torch", "status")
+
+
+def _profile() -> tuple[dict, object]:
+    from jarvis.reminders import notify
+
+    path = notify._profile_path()
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = {}
+    return data, path
+
+
+def webhook() -> str:
+    url = str(_profile()[0].get("macrodroid_webhook", "")).strip()
+    return url if url.startswith("https://trigger.macrodroid.com/") else ""
+
+
+def reply_topic() -> str:
+    data, path = _profile()
+    topic = data.get("phone_reply_topic")
+    if not topic:
+        topic = "jarvis-" + secrets.token_urlsafe(18) + "-reply"
+        data["phone_reply_topic"] = topic
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    return topic
+
+
+NOT_SET_UP = "Your phone isn't connected to me yet: set up MacroDroid (docs/phone-setup.md), then run tools/setup_phone.py."
+
+
+def send(cmd: str, **params) -> str:
+    """Call the phone's webhook. Returns "" on success, or a speakable problem."""
+    if cmd not in COMMANDS:
+        return f"I can't do {cmd} on the phone."
+    url = webhook()
+    if not url:
+        return NOT_SET_UP
+    query = {"cmd": cmd, **{key: str(value) for key, value in params.items()}}
+    try:
+        response = httpx.get(url + "?" + urlencode(query), timeout=15)
+    except httpx.HTTPError as error:
+        return f"I couldn't reach your phone's link ({type(error).__name__})."
+    if response.status_code >= 300:
+        return f"Your phone's link answered {response.status_code}; check the MacroDroid webhook."
+    return ""
+
+
+def wait_for_reply(since: float, timeout: float = 30) -> dict | None:
+    """The phone's answer posted to the reply topic after `since`: "battery=62;lat=18.5;lon=73.8;acc=12"."""
+    from jarvis.reminders.notify import _ntfy_server
+
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        try:
+            response = httpx.get(f"{_ntfy_server()}/{reply_topic()}/json", params={"poll": "1", "since": str(int(since))}, timeout=10)
+            for line in reversed(response.text.strip().splitlines()):
+                message = json.loads(line).get("message", "")
+                fields = dict(part.split("=", 1) for part in message.split(";") if "=" in part)
+                if fields:
+                    return {key.strip().lower(): value.strip() for key, value in fields.items()}
+        except (httpx.HTTPError, ValueError):
+            pass
+        time.sleep(2)
+    return None
+
+
+@quick_tool("find_my_phone", "Make the owner's phone ring loudly and flash, even on silent and locked, to find it.", final=True)
+def find_my_phone() -> str:
+    return send("ring") or "Your phone is ringing now, at full volume."
+
+
+def _time(text: str) -> tuple[int, int] | None:
+    match = re.search(r"(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?", str(text or "").lower())
+    if not match:
+        return None
+    hour, minute, half = int(match.group(1)), int(match.group(2) or 0), match.group(3)
+    if half and half.startswith("p") and hour < 12:
+        hour += 12
+    if half and half.startswith("a") and hour == 12:
+        hour = 0
+    return (hour, minute) if hour < 24 and minute < 60 else None
+
+
+@quick_tool("phone_alarm", "Set an alarm on the owner's phone.", {"time": "e.g. 6:30, 6:30 pm, 18:45", "label": "optional"}, final=True)
+def phone_alarm(time: str, label: str = "") -> str:
+    parsed = _time(time)
+    if parsed is None:
+        return "What time should the alarm be?"
+    hour, minute = parsed
+    problem = send("alarm", hour=hour, minute=minute, label=str(label or "Jarvis")[:40])
+    return problem or f"Alarm set on your phone for {hour:02d}:{minute:02d}."
+
+
+@quick_tool("phone_timer", "Start a timer on the owner's phone.", {"minutes": "how many minutes"}, final=True)
+def phone_timer(minutes: str | int) -> str:
+    try:
+        seconds = int(round(float(str(minutes).split()[0]) * 60))
+    except (ValueError, IndexError):
+        return "How many minutes?"
+    if not 1 <= seconds <= 24 * 3600:
+        return "A timer has to be between a second and a day."
+    return send("timer", seconds=seconds) or f"Timer started on your phone for {seconds // 60} minutes."
+
+
+@quick_tool(
+    "phone_sound",
+    "Put the owner's phone on silent, vibrate or normal ring, or turn its Do Not Disturb on or off.",
+    {"mode": "silent, vibrate, normal, dnd_on or dnd_off"},
+    final=True,
+)
+def phone_sound(mode: str) -> str:
+    mode = str(mode or "").strip().lower().replace(" ", "_").replace("-", "_")
+    mode = {"do_not_disturb": "dnd_on", "dnd": "dnd_on", "ring": "normal", "loud": "normal"}.get(mode, mode)
+    if mode not in {"silent", "vibrate", "normal", "dnd_on", "dnd_off"}:
+        return "Silent, vibrate, normal, or Do Not Disturb on or off?"
+    words = {"silent": "on silent", "vibrate": "on vibrate", "normal": "ringing normally", "dnd_on": "on Do Not Disturb", "dnd_off": "off Do Not Disturb"}
+    return send("sound", mode=mode) or f"Your phone is {words[mode]}."
+
+
+@quick_tool("phone_volume", "Set the owner's phone media and ring volume, in percent.", {"level": "0 to 100"}, final=True)
+def phone_volume(level: str | int) -> str:
+    match = re.search(r"\d+", str(level))
+    if not match:
+        return "What volume, in percent?"
+    value = max(0, min(100, int(match.group())))
+    return send("volume", level=value) or f"Phone volume set to {value} percent."
+
+
+@quick_tool("phone_flashlight", "Turn the owner's phone flashlight on or off.", {"state": "on or off"}, final=True)
+def phone_flashlight(state: str = "on") -> str:
+    on = str(state or "on").strip().lower() not in {"off", "false", "0", "no"}
+    return send("torch", state="on" if on else "off") or f"Flashlight {'on' if on else 'off'}."
+
+
+def _place(lat: str, lon: str) -> str:
+    """A rough place name for coordinates (OpenStreetMap), or "" when unknown."""
+    try:
+        response = httpx.get(
+            "https://nominatim.openstreetmap.org/reverse",
+            params={"lat": lat, "lon": lon, "format": "json", "zoom": "16"},
+            headers={"User-Agent": "jarvis-desktop-assistant"}, timeout=10,
+        )
+        address = response.json().get("address", {})
+        parts = [address.get(key) for key in ("road", "suburb", "neighbourhood", "city", "town") if address.get(key)]
+        return ", ".join(dict.fromkeys(parts))[:120]
+    except Exception:
+        return ""
+
+
+@quick_tool(
+    "phone_status",
+    "The owner's phone battery and where it is (its last location), asked from the phone itself.",
+    {"what": "battery, location, or both"},
+)
+def phone_status(what: str = "both") -> str:
+    started = time.time() - 2
+    problem = send("status")
+    if problem:
+        return problem
+    answer = wait_for_reply(started)
+    if answer is None:
+        return "Your phone didn't answer within 30 seconds; it may be off or offline."
+    sentences, link = [], ""
+    if "battery" in answer:
+        charging = answer.get("charging", "").lower() in {"1", "true", "yes", "on", "charging"}
+        sentences.append(f"your phone's battery is at {answer['battery']} percent" + (" and charging" if charging else ""))
+    if str(what).lower() != "battery" and answer.get("lat") and answer.get("lon"):
+        place = _place(answer["lat"], answer["lon"])
+        accuracy = f", within about {answer['acc']} metres" if answer.get("acc") else ""
+        sentences.append(f"it's {'near ' + place if place else 'at the spot on the map'}{accuracy}")
+        link = f" (map: https://maps.google.com/?q={answer['lat']},{answer['lon']})"
+    if not sentences:
+        return "Your phone answered, but without battery or location."
+    text = ", and ".join(sentences)
+    return text[0].upper() + text[1:] + "." + link
+
+
+@quick_tool(
+    "send_to_phone",
+    "Send something to the owner's phone as a notification: a link (opens when tapped), a note, or what is on the "
+    "laptop's clipboard.",
+    {"text": "the link or text to send, or 'clipboard'"},
+    final=True,
+)
+def send_to_phone(text: str) -> str:
+    from jarvis.reminders.notify import notify_phone_message
+
+    text = str(text or "").strip()
+    if text.lower() in {"clipboard", "what i copied", "the clipboard", "copied"}:
+        try:
+            import win32clipboard
+
+            win32clipboard.OpenClipboard()
+            try:
+                text = win32clipboard.GetClipboardData(win32clipboard.CF_UNICODETEXT)
+            finally:
+                win32clipboard.CloseClipboard()
+        except Exception:
+            return "Your laptop's clipboard is empty or not text."
+    if not text:
+        return "What should I send to your phone?"
+    link = re.search(r"https?://\S+", text)
+    ok = notify_phone_message("From your laptop", text[:3000], click=link.group(0) if link else None)
+    return ("Sent to your phone" + (": tap it to open the link." if link else ".")) if ok else "I couldn't reach your phone's notifications."

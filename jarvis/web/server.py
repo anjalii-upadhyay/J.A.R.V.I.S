@@ -1614,7 +1614,7 @@ class JarvisHTTPServer(ThreadingHTTPServer):
 
     def _wire_wave_one(self, state) -> None:
         """Quick tools, meaning-based memory and reminders (Wave 1). Each part fails on its own, never Jarvis."""
-        for module in ("jarvis.tools.info", "jarvis.tools.desktop", "jarvis.tools.youtube", "jarvis.tools.screen", "jarvis.tools.chrome_bridge", "jarvis.tools.google", "jarvis.tools.proactive", "jarvis.tools.system_settings", "jarvis.tools.notes", "jarvis.tools.coding", "jarvis.tools.agents", "jarvis.reminders", "jarvis.memory.store"):
+        for module in ("jarvis.tools.info", "jarvis.tools.desktop", "jarvis.tools.youtube", "jarvis.tools.screen", "jarvis.tools.chrome_bridge", "jarvis.tools.google", "jarvis.tools.proactive", "jarvis.tools.system_settings", "jarvis.tools.notes", "jarvis.tools.coding", "jarvis.tools.agents", "jarvis.tools.phone", "jarvis.reminders", "jarvis.memory.store"):
             try:
                 __import__(module)  # importing registers the module's quick tools
             except Exception as error:

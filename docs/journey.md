@@ -6,11 +6,11 @@ L57 Roadmap (from 2026-11-26)
   L68 Done so far
   L80 Wave 1: quick wins (high impact, low risk, small effort)
   L100 Wave 2: bigger wins (medium effort, high impact)
-  L126 Wave 3: harder or riskier
-  L138 Later, maybe
-L143 Where we stand (2026-12-01)
-L177 Next up
-L189 Handy reference
+  L127 Wave 3: harder or riskier
+  L139 Later, maybe
+L144 Where we stand (2026-12-01)
+L178 Next up
+L190 Handy reference
 END FILE MAP -->
 # Jarvis journey
 
@@ -116,6 +116,7 @@ On 2026-12-01 the owner moved 3.4, 3.5, 3.6, 3.7, 3.10 and 3.11 into Wave 2. Bui
 | 2.11 | Emotional voice without a daily cap | test Chatterbox Nano on the laptop, or Azure free tier with Ryan; keep troy where possible | M | L | M | 1 to 2 days | To do |
 | 2.12 | WhatsApp, read only (D86) | incoming messages from WhatsApp Desktop's Windows notifications; the open chat in WhatsApp Web through the extension; "any messages from X?", "read my unread" | M | M | H | 1 to 2 days | Done 2026-12-01, checked live (D90) |
 | 2.13 | College deadlines (Moodle) | Moodle calendar and app login; "what's due?" with submitted / overdue; daily alerts: new assignment, 36 h reminder, overdue (D92, D93) | M | M | H | 1 day | Done 2026-12-01, checked live |
+| 2.14 | Phone actions (D111) | find my phone (rings on silent and locked), alarms and timers, silent / vibrate / DND, volume, flashlight, battery and location, send links, notes and the clipboard to the phone; MacroDroid webhook + ntfy reply topic | M | L | H | 1 day | Built 2026-12-01; owner sets up MacroDroid (phone-setup.md) |
 | 3.4 | Proactivity | speaks up on its own: due reminders, meeting soon, failed build, important mail; quiet hours; "not now" | L | M | H | 3 to 5 days | Done 2026-12-01 (D99, D106): briefing, meetings, important mail, Moodle, test results and failed builds |
 | 3.5 | Coding planner | goal → questions → plan → agents step by step → report (vision item 4) | L | H | H | 1 week | To do |
 | 3.6 | Everyday system settings | brightness, Do Not Disturb, Wi-Fi, Bluetooth (level 1); deeper settings always ask | M | M | M | 2 days | Done 2026-12-01 (D100): brightness, Do Not Disturb, Bluetooth, Wi-Fi, lock |

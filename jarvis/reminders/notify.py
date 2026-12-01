@@ -1,9 +1,11 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L33-40 def _get_toaster
-# L43-71 def notify_laptop
-# L74-75 def _profile_path
-# L78-92 def phone_topic: The private ntfy topic for the owner's phone; made up and saved in prof…
-# L102-115 def notify_phone
+# L35-42 def _get_toaster
+# L45-73 def notify_laptop
+# L76-77 def _profile_path
+# L80-94 def phone_topic: The private ntfy topic for the owner's phone; made up and saved in prof…
+# L104-117 def notify_phone
+# L120-121 def _ntfy_server
+# L124-134 def notify_phone_message: Something sent to the phone on purpose ("send this to my phone", D111):…
 # ==== END FILE MAP ====
 """Getting a reminder in front of the owner: a Windows toast with Snooze/Done buttons, and a phone push via ntfy.
 
@@ -112,4 +114,21 @@ def notify_phone(title: str, text: str, priority: str = "high", icon: str = "ala
         return response.status_code < 300
     except Exception:
         log.exception("phone push failed")
+        return False
+
+
+def _ntfy_server() -> str:
+    return (os.getenv("NTFY_SERVER") or "https://ntfy.sh").rstrip("/")
+
+
+def notify_phone_message(title: str, text: str, click: str | None = None) -> bool:
+    """Something sent to the phone on purpose ("send this to my phone", D111): opens `click` when tapped."""
+    try:
+        headers = {"Title": title.encode("latin-1", "replace").decode("latin-1"), "Priority": "high", "Tags": "iphone"}
+        if click:
+            headers["Click"] = click
+        response = httpx.post(f"{_ntfy_server()}/{phone_topic()}", content=text.encode("utf-8"), headers=headers, timeout=10)
+        return response.status_code < 300
+    except Exception:
+        log.exception("phone message failed")
         return False
