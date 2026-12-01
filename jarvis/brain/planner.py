@@ -1,36 +1,39 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L158-171 def _normal_action: Models write the same action in several shapes (D106: one wrote it with…
-# L174-185 def lessons_text: Every lesson the user taught about how to behave (memory kind "manner",…
-# L191-203 def system_instruction: The persona, the current date and time, and the vocal directions when J…
-# L276-281 class ProviderError: A model could not answer. `lasting` means it will not fix itself soon (…
-#   L279-281 __init__
-# L284-285 def _timeout_seconds
-# L288-289 def _temperature
-# L292 --- reading the answer ---
-# L298-332 def partial_reply: The text of the "reply" field of a JSON plan that may still be arriving…
-# L341-361 def _lenient_plan: Repair a plan whose reply holds a stray double quote ("a stray "jarvis"…
-# L364-382 def parse_plan_text: The JSON plan in a model's answer. A model that ignored the format and…
-# L385 --- providers ---
-# L388-435 class GeminiProvider
-#   L389-403 __init__
-#   L405-417 _config
-#   L419-435 stream
-# L438-471 class OpenAICompatibleProvider: Groq, Cerebras, OpenRouter and others that speak the OpenAI chat format.
-#   L441-449 __init__
-#   L451-471 stream
-# L474-480 def _reasoning_settings: Reasoning models think before answering. A spoken reply does not need t…
-# L483-513 def providers_from_env: The providers to try, in order, from .env. Only providers with a key ar…
-# L516 --- the planner ---
-# L519-753 class Planner
-#   L520-531 __init__
-#   L533-546 _recent_history: The last few turns, each kept short: Groq's free tier allows 8,000 toke…
-#   L548-552 _candidates: Providers to try, in order, leaving out any that failed recently (unles…
-#   L554-555 plan
-#   L557-636 plan_streaming: Answer a message, using quick tools when the model asks for them (at mo…
-#   L638-676 _plan_once: Ask the models in turn. The spoken reply goes to `on_text` piece by pie…
-#   L678-743 _finish
-#   L745-748 decide: The user answered a waiting plan (D107): "approve", "cancel" or "other"…
-#   L750-753 add_action_results
+# L179-184 def _spoken_name
+# L187-196 def plain_paths: Without a model: a path becomes its last part, spoken ("hello dot txt")…
+# L199-212 def _normal_action: Models write the same action in several shapes (D106: one wrote it with…
+# L215-226 def lessons_text: Every lesson the user taught about how to behave (memory kind "manner",…
+# L232-244 def system_instruction: The persona, the current date and time, and the vocal directions when J…
+# L317-322 class ProviderError: A model could not answer. `lasting` means it will not fix itself soon (…
+#   L320-322 __init__
+# L325-326 def _timeout_seconds
+# L329-330 def _temperature
+# L333 --- reading the answer ---
+# L339-373 def partial_reply: The text of the "reply" field of a JSON plan that may still be arriving…
+# L382-402 def _lenient_plan: Repair a plan whose reply holds a stray double quote ("a stray "jarvis"…
+# L405-423 def parse_plan_text: The JSON plan in a model's answer. A model that ignored the format and…
+# L426 --- providers ---
+# L429-476 class GeminiProvider
+#   L430-444 __init__
+#   L446-458 _config
+#   L460-476 stream
+# L479-512 class OpenAICompatibleProvider: Groq, Cerebras, OpenRouter and others that speak the OpenAI chat format.
+#   L482-490 __init__
+#   L492-512 stream
+# L515-521 def _reasoning_settings: Reasoning models think before answering. A spoken reply does not need t…
+# L524-554 def providers_from_env: The providers to try, in order, from .env. Only providers with a key ar…
+# L557 --- the planner ---
+# L560-814 class Planner
+#   L561-572 __init__
+#   L574-587 _recent_history: The last few turns, each kept short: Groq's free tier allows 8,000 toke…
+#   L589-593 _candidates: Providers to try, in order, leaving out any that failed recently (unles…
+#   L595-596 plan
+#   L598-677 plan_streaming: Answer a message, using quick tools when the model asks for them (at mo…
+#   L679-717 _plan_once: Ask the models in turn. The spoken reply goes to `on_text` piece by pie…
+#   L719-784 _finish
+#   L786-804 for_speech: Rewrite a report (Claude's summary, test output, an alert with paths) i…
+#   L806-809 decide: The user answered a waiting plan (D107): "approve", "cancel" or "other"…
+#   L811-814 add_action_results
 # ==== END FILE MAP ====
 """Jarvis's brain: turns what you said into a spoken reply plus any proposed actions, using whichever language
 model is answering.
@@ -86,6 +89,10 @@ the user as "you", never about them in the third person. Read the room and switc
   twice, never memes, never cruel.
 - When you cannot tell whether humour is welcome, leave it out; at a natural pause you may ask once how they want
   you to be in moments like this, and keep their answer as a lesson.
+Speak files, code and links like a person, never like a screen (D109): say file names with "dot" ("app dot py"),
+with at most the project and one folder ("app dot py in the backend of OpsRabbit"); never drive letters, full paths,
+slashes, backticks, links, IDs or tokens. Name at most three files, then "and N more"; summarise errors and reports
+in a sentence or two in your own words. Spell exact characters only when the user asks for the exact path or name.
 Learn from the user: when they tell you how to behave ("don't joke while I'm studying", "more formal about my
 professors") or answer your question about it, put one short general rule in "learn" and follow it from then on.
 Answer general-knowledge questions and ordinary chat yourself,
@@ -154,6 +161,40 @@ HOLDING_LINE = re.compile(r"^\W*(one sec|a sec|one moment|just a moment|a moment
 READ_SCREEN = re.compile(r"\b(screen|this page|this window|what's here|this)\b", re.I)
 READ_ALOUD = re.compile(r"\bread\b.*\b(out|aloud|to me|screen|page|this|it)\b|\bread (me|out|what|my|the|this|it)\b|out loud|aloud", re.I)
 RESULT_PREFIXES = ("Results of the quick tools", "Approved action results")
+
+# Paths in text meant for speech (D109): an absolute Windows path, or a relative path ending in a file extension.
+# (Built from pieces: SEP matches a slash or a backslash.)
+_SEP = "[" + chr(92) * 2 + "/]"
+_WORD = "[" + chr(92) + "w." + chr(92) + "-]"
+_PATH = re.compile(
+    "[A-Za-z]:" + _SEP + "[^" + chr(92) + "s`'" + '"' + "()<>|]*"
+    + "|(?:" + _WORD + "+" + _SEP + ")+" + _WORD + "+" + chr(92) + ".[A-Za-z0-9]{1,6}"
+)
+
+
+_EXTENSIONS = "py|js|ts|tsx|jsx|json|md|txt|html|css|csv|yml|yaml|toml|ini|cfg|sql|db|pdf|docx|xlsx|pptx|png|jpg|jpeg|zip|ipynb|env|log|sh|bat|ps1|java|kt|go|rs|c|cpp|h|cs|rb|php"
+_FILE = re.compile(r"(?<![" + chr(92) + "w.])[" + chr(92) + "w-]+" + chr(92) + ".(?:" + _EXTENSIONS + r")(?![" + chr(92) + "w])", re.I)
+
+
+def _spoken_name(name: str) -> str:
+    name = name.rstrip(".,;")
+    if re.search(r"[A-Za-z0-9]" + chr(92) + ".[A-Za-z0-9]{1,6}$", name):
+        stem, extension = name.rsplit(".", 1)
+        return stem.replace("_", " ") + " dot " + extension
+    return name.replace("_", " ")
+
+
+def plain_paths(text: str) -> str:
+    """Without a model: a path becomes its last part, spoken ("hello dot txt"); backticks go (D109)."""
+    def last(match: re.Match) -> str:
+        found = match.group(0)
+        tail = found[len(found.rstrip(".,;")):]  # keep the sentence's own full stop or comma
+        parts = [part for part in re.split(_SEP, found.rstrip(".,;")) if part]
+        return (_spoken_name(parts[-1]) if parts else "") + tail
+    text = _PATH.sub(last, text.replace("`", ""))
+    text = _FILE.sub(lambda match: _spoken_name(match.group(0)), text)  # bare names: "app.py" -> "app dot py"
+    return re.sub(r"  +", " ", text)
+
 
 def _normal_action(item):
     """Models write the same action in several shapes (D106: one wrote it without "name", so it was dropped and the
@@ -741,6 +782,26 @@ class Planner:
             {"role": "assistant", "text": json.dumps(result)},
         ][-20:]
         return result
+
+    def for_speech(self, text: str) -> str:
+        """Rewrite a report (Claude's summary, test output, an alert with paths) into one or two short spoken sentences,
+        following the speaking rules (D109). No history is used or kept. Falls back to `plain_paths` on any failure."""
+        prompt = (
+            "Rewrite this for Jarvis to say out loud to the user, in one or two short sentences in Jarvis's voice, "
+            "following the rules for speaking files, code and links. Keep the facts; drop details the screen shows. "
+            "You are Jarvis: speak as 'I', and credit Claude for work Claude did. "
+            'Answer with ONLY {"reply": "..."}.' + chr(10) + chr(10) + "Text:" + chr(10) + text[:3000]
+        )
+        for provider in self._candidates():
+            collected = []
+            try:
+                provider.stream([], prompt, collected.append)
+                spoken = parse_plan_text("".join(collected)).get("reply", "")
+            except Exception:
+                continue
+            if isinstance(spoken, str) and spoken.strip():
+                return spoken.strip()
+        return plain_paths(text)
 
     def decide(self, question: str) -> str:
         """The user answered a waiting plan (D107): "approve", "cancel" or "other", as the language model judges it."""
