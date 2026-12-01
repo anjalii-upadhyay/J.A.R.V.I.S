@@ -1,19 +1,19 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L90-97 class PendingPlan
-# L100-133 def _validate_action
-# L136-146 def _resolve_file_target
-# L149-173 def _validate_explicit_file_deletion
-# L176-224 def _calculate
-# L227-251 def _move_to_recycle_bin
-# L254-288 def _sync_action
-# L291-336 class BrowserActionLoop
-#   L292-297 __init__
-#   L299-302 _run
-#   L304-323 run
-#   L325-336 close
-# L339-350 def execute_action
-# L353-357 def validate_confirmation
-# L360-367 def confirmation_for
+# L91-98 class PendingPlan
+# L101-134 def _validate_action
+# L137-147 def _resolve_file_target
+# L150-174 def _validate_explicit_file_deletion
+# L177-225 def _calculate
+# L228-252 def _move_to_recycle_bin
+# L255-293 def _sync_action
+# L296-341 class BrowserActionLoop
+#   L297-302 __init__
+#   L304-307 _run
+#   L309-328 run
+#   L330-341 close
+# L344-355 def execute_action
+# L358-362 def validate_confirmation
+# L365-372 def confirmation_for
 # ==== END FILE MAP ====
 """The actions Jarvis can take: their definitions, the safety checks on a proposed plan, approval, and running them.
 
@@ -70,6 +70,7 @@ ACTION_PROPERTIES = {
     "wifi_off": {},
     "run_tests": {"project": "STRING"},
     "run_agent_task": {"project": "STRING", "prompt": "STRING"},  # Claude Code edits a project; always asks (D107)  # runs code, so it always asks (D66, D106)  # always asks (D100): with Wi-Fi off Jarvis cannot hear "turn it back on"
+    "run_coding_plan": {"plan_id": "STRING", "project": "STRING"},  # Claude Code runs a planned job step by step; always asks (D113)
 }
 REQUIRED_ARGUMENTS = {
     "open_app": {"name"},
@@ -277,6 +278,10 @@ def _sync_action(name: str, arguments: dict[str, Any]) -> str:
         from jarvis.tools.agents import run_agent_task
 
         return run_agent_task(arguments.get("project", ""), arguments.get("prompt", ""))
+    if name == "run_coding_plan":
+        from jarvis.tools.coding_plan import run_coding_plan
+
+        return run_coding_plan(arguments.get("plan_id", ""), arguments.get("project", ""))
     if name == "run_tests":
         from jarvis.tools.coding import run_tests
 

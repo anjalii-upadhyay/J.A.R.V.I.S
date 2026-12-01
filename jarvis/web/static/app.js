@@ -5,15 +5,15 @@
 // L112 function drawPlan
 // L190 function drawPipeline
 // L213 function drawVoicePrint: Setting up the voice print (the line to read) and how well the last voi…
-// L232 function drawState
-// L283 function request
-// L299 function post
-// L312 function showError
-// L342 function startVoice: itself when it opens; `quiet` then keeps a refusal off the screen). Ret…
-// L399 function updateClock
-// L409 function reloadIfStale: and a reload fixes both. It is limited to once every 15 seconds so a re…
-// L418 function refresh
-// L431 function refreshLoop: fallback for when that connection is down, and it stops by itself as so…
+// L233 function drawState
+// L284 function request
+// L300 function post
+// L313 function showError
+// L343 function startVoice: itself when it opens; `quiet` then keeps a refusal off the screen). Ret…
+// L400 function updateClock
+// L410 function reloadIfStale: and a reload fixes both. It is limited to once every 15 seconds so a re…
+// L419 function refresh
+// L432 function refreshLoop: fallback for when that connection is down, and it stops by itself as so…
 // ==== END FILE MAP ====
 "use strict";
 
@@ -214,7 +214,8 @@ function drawVoicePrint(next) {
   const enrollment = next.enrollment;
   enrollCard.hidden = !enrollment;
   if (enrollment) {
-    enrollCount.textContent = `${enrollment.index + 1} / ${enrollment.total}`;
+    enrollCount.textContent = `${enrollment.index + 1} / ${enrollment.total}`
+      + (enrollment.style ? ` · ${enrollment.style.toUpperCase()}` : "");
     enrollSentence.textContent = enrollment.sentence;
   }
   const print = next.voice_print || {};

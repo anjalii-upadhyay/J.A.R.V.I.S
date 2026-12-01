@@ -17,11 +17,11 @@
 # L504-519 class TypedWhileListeningTests
 # L522-544 class SnapshotTests
 # L547-584 class CheckVoiceTests
-# L587-690 class EnrollmentTests
-# L693-713 class EnrollmentThroughTheVoiceLoopTests
-# L716-838 class RegressionTests: Bugs the first version of the wake word had (found by these tests, fixe…
-# L841-884 class SleepFlagTests: The language model decides when you are done for now ("sleep": true in…
-# L887-951 class CallingJarvisWhileAsleepTests: Asleep, when the name did not come through but the voice print confirme…
+# L587-695 class EnrollmentTests
+# L698-718 class EnrollmentThroughTheVoiceLoopTests
+# L721-843 class RegressionTests: Bugs the first version of the wake word had (found by these tests, fixe…
+# L846-889 class SleepFlagTests: The language model decides when you are done for now ("sleep": true in…
+# L892-956 class CallingJarvisWhileAsleepTests: Asleep, when the name did not come through but the voice print confirme…
 # ==== END FILE MAP ====
 """Waking by name, going to sleep, and setting up the voice print, in conversation.py and the web server's voice loop.
 
@@ -602,8 +602,9 @@ class EnrollmentTests(ServerTestCase):
         snap = state.snapshot()
 
         self.assertFalse(snap["asleep"])
-        self.assertEqual(snap["enrollment"], {"index": 0, "total": len(ENROLLMENT_SENTENCES), "sentence": ENROLLMENT_SENTENCES[0]})
-        self.assertEqual(self.speaker.said, ["Let's learn your voice. Read each line on the screen out loud."])
+        self.assertEqual(snap["enrollment"], {"index": 0, "total": len(ENROLLMENT_SENTENCES), "sentence": ENROLLMENT_SENTENCES[0], "style": "normal"})
+        self.assertEqual(len(self.speaker.said), 1)
+        self.assertIn("Read each line on the screen. First, your normal voice", self.speaker.said[0])
 
     def test_a_long_enough_line_moves_on_to_the_next(self):
         state = self.enrolling_state()
@@ -670,10 +671,14 @@ class EnrollmentTests(ServerTestCase):
 
         with quiet():
             for index in range(len(ENROLLMENT_SENTENCES)):
-                state._enrollment_turn(read_line(index, match=0.65))
+                state._enrollment_turn(read_line(index, match=0.55))
 
-        self.assertLess(state.voice_gate.voice_print.threshold, voiceprint.DEFAULT_THRESHOLD)
-        self.assertTrue(any("going easy on the match" in line for line in self.lines("Jarvis")))
+        voice_print = state.voice_gate.voice_print
+        self.assertLess(voice_print.threshold, voiceprint.DEFAULT_THRESHOLD)
+        self.assertLess(voice_print.threshold, voice_print.calibration["owner_low"])  # every training line passes
+        self.assertEqual(len(voice_print.trained), len(ENROLLMENT_SENTENCES))
+        self.assertTrue(any("so the bar is" in line for line in self.lines("Jarvis")))
+        self.assertTrue(any(line.startswith("Now LOUD") for line in self.lines("Jarvis")))  # told when the way changes
 
     def test_forgetting_the_voice_print(self):
         state = self.make_state(voice_gate=VoiceGate(model_factory=FakeModel, voice_print=print_at(0), load=False))

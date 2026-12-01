@@ -3,7 +3,7 @@
 # L176-178 def _trusted_actions
 # L186-188 def _ask_again_before
 # L191-193 def _as_sentence
-# L196-1470 class JarvisState
+# L196-1506 class JarvisState
 #   L197-250 __init__
 #   L252-359 submit_message
 #   L361-366 reminder_due: A reminder came due (the scheduler already showed it on the laptop and…
@@ -36,62 +36,62 @@
 #   L968-976 wake: The Wake button: the same as saying "Hey Jarvis".
 #   L978-989 go_to_sleep: The Sleep button: stop talking and wait for "Hey Jarvis" again.
 # L991 --- your voice print ---
-#   L993-1015 _check_voice: Shown every recording before it is transcribed: is this your voice? (Se…
-#   L1017-1027 _adapt_voice_print: Let the voice print learn from clear cases (D83) and save it every few…
-#   L1029-1049 start_enrollment: Set up (or redo) your voice print: you read a few lines out loud, one a…
-#   L1051-1057 cancel_enrollment
-#   L1059-1078 forget_voice_print
-#   L1080-1126 _enrollment_turn: One line read for the voice print: keep it if it held enough speech, th…
-#   L1128-1151 _finish_enrollment
-#   L1153-1160 cancel_microphone: Turn voice mode off at any moment: stop listening, drop what is being t…
-# L1162 --- voice through the browser (phone) ---
-#   L1164-1171 set_voice_source: Remember where Jarvis should speak next: the laptop, or the browser tha…
-#   L1173-1180 _reset_browser_audio
-#   L1182-1194 browser_audio: Take microphone audio streamed from the browser (16 kHz, 16-bit mono).
-#   L1196-1211 _route_audio: Send live microphone audio (phone, or the laptop's always-open micropho…
-#   L1214-1227 _add_frames: Cut incoming audio into whole frames; if nobody keeps up, drop the olde…
-#   L1229-1260 _open_laptop_microphone: Keep the laptop microphone open for the whole of voice mode, so Jarvis…
-#   L1262-1266 _barge_in_enabled_for
-#   L1269-1273 _barge_in_enabled: Can you talk over Jarvis? On the phone by default, where the browser ca…
-#   L1275-1329 _run_barge_monitor: While Jarvis thinks or speaks, watch the phone's audio for you starting…
-#   L1331-1351 _interrupt: You talked over Jarvis: stop it at once and keep what you said for the…
-#   L1353-1364 open_voice_output: Where the next spoken reply goes: the laptop's speaker, or a clip for t…
-#   L1366-1377 publish_clip
-#   L1379-1393 wait_for_clip: Hold Jarvis in "speaking" until the browser reports the clip finished,…
-#   L1395-1399 clip_finished
-#   L1401-1403 get_clip
-#   L1405-1413 speech_failed: Called by the speaker when the voice breaks. Tell the user once; text r…
-#   L1416-1424 _plan_snapshot
-#   L1426-1431 _enrollment_snapshot
-#   L1433-1463 snapshot
-#   L1465-1470 close
-# L1476-1505 def laptop_barge_in_setting: Should the laptop microphone stay open so you can talk over Jarvis?
-# L1508-1577 def serve_websocket: Run one live connection until it ends.
-# L1580-1666 class JarvisHTTPServer
-#   L1584-1613 __init__
-#   L1615-1666 _wire_wave_one: Quick tools, meaning-based memory and reminders (Wave 1). Each part fai…
-# L1669-2089 class JarvisRequestHandler
-#   L1672-1673 log_message
-#   L1675-1697 _send
-#   L1699-1701 _send_json
-#   L1706-1707 _host
-#   L1709-1711 _is_remote
-#   L1713-1714 _host_ok
-#   L1716-1717 _session_ok
-#   L1719-1725 _origin_ok
-#   L1727-1736 _authorized
-#   L1738-1762 _websocket: GET /api/ws: the live connection. Same checks as any API call; the toke…
-#   L1764-1802 _extension_socket: GET /api/ext: the Jarvis Chrome extension's connection (D80). Only from…
-#   L1804-1857 do_GET
-#   L1859-1869 _content_length: The request body size, or None after answering with an error when it is…
-#   L1871-1887 _read_json: The JSON object in the request body, or None after answering with an er…
-#   L1889-1906 _login: Exchange the right PIN for a session cookie. Only for requests that cam…
-# L1908 --- guest mode: friends with the guest PIN (D73) ---
-#   L1910-1914 _guest: (session, token) of this request's guest pass. On the laptop itself, /g…
-#   L1916-1922 _guest_page
-#   L1924-1983 _guest_api
-#   L1985-2089 do_POST
-# L2092-2115 def main
+#   L993-1017 _check_voice: Shown every recording before it is transcribed: is this your voice? (Se…
+#   L1019-1029 _adapt_voice_print: Let the voice print learn from clear cases (D83) and save it every few…
+#   L1031-1053 start_enrollment: Set up (or redo) your voice print: you read a few lines out loud, one a…
+#   L1055-1061 cancel_enrollment
+#   L1063-1082 forget_voice_print
+#   L1084-1140 _enrollment_turn: One line read for the voice print: keep it if it held enough speech, th…
+#   L1142-1186 _finish_enrollment
+#   L1188-1195 cancel_microphone: Turn voice mode off at any moment: stop listening, drop what is being t…
+# L1197 --- voice through the browser (phone) ---
+#   L1199-1206 set_voice_source: Remember where Jarvis should speak next: the laptop, or the browser tha…
+#   L1208-1215 _reset_browser_audio
+#   L1217-1229 browser_audio: Take microphone audio streamed from the browser (16 kHz, 16-bit mono).
+#   L1231-1246 _route_audio: Send live microphone audio (phone, or the laptop's always-open micropho…
+#   L1249-1262 _add_frames: Cut incoming audio into whole frames; if nobody keeps up, drop the olde…
+#   L1264-1295 _open_laptop_microphone: Keep the laptop microphone open for the whole of voice mode, so Jarvis…
+#   L1297-1301 _barge_in_enabled_for
+#   L1304-1308 _barge_in_enabled: Can you talk over Jarvis? On the phone by default, where the browser ca…
+#   L1310-1364 _run_barge_monitor: While Jarvis thinks or speaks, watch the phone's audio for you starting…
+#   L1366-1386 _interrupt: You talked over Jarvis: stop it at once and keep what you said for the…
+#   L1388-1399 open_voice_output: Where the next spoken reply goes: the laptop's speaker, or a clip for t…
+#   L1401-1412 publish_clip
+#   L1414-1428 wait_for_clip: Hold Jarvis in "speaking" until the browser reports the clip finished,…
+#   L1430-1434 clip_finished
+#   L1436-1438 get_clip
+#   L1440-1448 speech_failed: Called by the speaker when the voice breaks. Tell the user once; text r…
+#   L1451-1459 _plan_snapshot
+#   L1461-1467 _enrollment_snapshot
+#   L1469-1499 snapshot
+#   L1501-1506 close
+# L1512-1541 def laptop_barge_in_setting: Should the laptop microphone stay open so you can talk over Jarvis?
+# L1544-1613 def serve_websocket: Run one live connection until it ends.
+# L1616-1712 class JarvisHTTPServer
+#   L1620-1649 __init__
+#   L1651-1712 _wire_wave_one: Quick tools, meaning-based memory and reminders (Wave 1). Each part fai…
+# L1715-2135 class JarvisRequestHandler
+#   L1718-1719 log_message
+#   L1721-1743 _send
+#   L1745-1747 _send_json
+#   L1752-1753 _host
+#   L1755-1757 _is_remote
+#   L1759-1760 _host_ok
+#   L1762-1763 _session_ok
+#   L1765-1771 _origin_ok
+#   L1773-1782 _authorized
+#   L1784-1808 _websocket: GET /api/ws: the live connection. Same checks as any API call; the toke…
+#   L1810-1848 _extension_socket: GET /api/ext: the Jarvis Chrome extension's connection (D80). Only from…
+#   L1850-1903 do_GET
+#   L1905-1915 _content_length: The request body size, or None after answering with an error when it is…
+#   L1917-1933 _read_json: The JSON object in the request body, or None after answering with an er…
+#   L1935-1952 _login: Exchange the right PIN for a session cookie. Only for requests that cam…
+# L1954 --- guest mode: friends with the guest PIN (D73) ---
+#   L1956-1960 _guest: (session, token) of this request's guest pass. On the laptop itself, /g…
+#   L1962-1968 _guest_page
+#   L1970-2029 _guest_api
+#   L2031-2135 do_POST
+# L2138-2161 def main
 # ==== END FILE MAP ====
 """Loopback-only Jarvis web application and approved action service."""
 
@@ -997,6 +997,8 @@ class JarvisState:
         check = self.voice_gate.check(samples, want_embedding=enrolling)
         if enrolling:
             check.accepted = True  # setting it up: everything you read is kept
+            check.samples = None
+            self._training_audio = samples  # kept as a file once the line is accepted (D112)
         elif check.score is not None:
             with self.lock:
                 self.last_voice = {
@@ -1034,18 +1036,20 @@ class JarvisState:
             if self.pending_plan is not None:
                 raise RuntimeError("Review or cancel the pending plan first.")
             self.asleep = False
-            self.enrollment = {"index": 0, "embeddings": []}
+            self.enrollment = {"index": 0, "embeddings": [], "styles": []}
             self.messages.append(
                 {
                     "speaker": "Jarvis",
                     "text": (
-                        f"Let's learn your voice. Read each of the {len(voiceprint.ENROLLMENT_SENTENCES)} lines that "
-                        "appear on screen out loud, at your normal pace. Say \"cancel\" to stop."
+                        f"Voice training: {len(voiceprint.ENROLLMENT_SENTENCES)} lines, read in the different ways you "
+                        "really talk to me: normal, loud, soft, fast, tired and in Hinglish. I'll tell you when the "
+                        "way changes. About three minutes. Say \"cancel\" to stop."
                     ),
                 }
             )
+            first_hint = voiceprint.TRAINING_LINES[0][1]
         threading.Thread(target=self.voice_gate.warm, name="Jarvis voice model", daemon=True).start()
-        self.speaker.say("Let's learn your voice. Read each line on the screen out loud.")
+        self.speaker.say(f"Let's train on your voice. Read each line on the screen. First, {first_hint}.")
         return self.snapshot()
 
     def cancel_enrollment(self) -> dict[str, Any]:
@@ -1117,19 +1121,36 @@ class JarvisState:
                     self.messages.append(
                         {"speaker": "Jarvis", "text": f"Noted: in your voice I hear my name as \"{learned}\", so I'll answer to that too."}
                     )
+                style = voiceprint.TRAINING_LINES[enrollment["index"]][0]
+                audio = getattr(self, "_training_audio", None)
+                if audio is not None:
+                    voiceprint.save_training_clip(audio, style, enrollment["index"])
                 enrollment["embeddings"].append(check.embedding)
+                enrollment.setdefault("styles", []).append(style)
                 enrollment["index"] += 1
                 if enrollment["index"] < len(sentences):
-                    reply = pick(("Got it.", "Good.", "Nice.", "Next one.", "Okay."))
+                    hint = voiceprint.TRAINING_LINES[enrollment["index"]][1]
+                    if hint:  # the way of speaking changes with this line
+                        reply = f"Good. Now {hint}."
+                        self.messages.append({"speaker": "Jarvis", "text": f"Now {hint}."})
+                    else:
+                        reply = pick(("Got it.", "Good.", "Nice.", "Next one.", "Okay."))
         if reply is None:  # that was the last line: make and save the voice print
-            reply = self._finish_enrollment(enrollment["embeddings"])
+            reply = self._finish_enrollment(enrollment["embeddings"], enrollment.get("styles"))
         self.speaker.say(reply)
 
-    def _finish_enrollment(self, embeddings) -> str:
+    def _finish_enrollment(self, embeddings, styles=None) -> str:
         try:
-            voice_print = voiceprint.build_print(embeddings)
-            if self.voice_gate.voice_print is not None:  # other people's voices are still not yours (D83)
-                voice_print.others = list(self.voice_gate.voice_print.others)
+            old = self.voice_gate.voice_print
+            if styles and len(embeddings) >= 4:
+                # Voice training (D112). Other people's voices are still not yours (D83), and they set the bar.
+                voice_print = voiceprint.build_trained_print(embeddings, styles, old.others if old else [])
+                if old is not None:  # your recordings learned since: still you, if they match the new training
+                    voice_print.learned = [v for v in old.learned if voice_print.enrolled_score(v) >= voiceprint.LEARN_MIN_ENROLLED]
+            else:
+                voice_print = voiceprint.build_print(embeddings)
+                if old is not None:
+                    voice_print.others = list(old.others)
             voiceprint.save_print(voice_print)
         except (OSError, ValueError) as error:
             with self.lock:
@@ -1139,7 +1160,21 @@ class JarvisState:
         scores = ", ".join(f"{score:.2f}" for score in voice_print.clip_scores)
         print(f"Jarvis: voice print saved; clip matches {scores}; threshold {voice_print.threshold:.2f}.")
         text = "Done. I know your voice now, so I'll only listen to you."
-        if voice_print.threshold < voiceprint.DEFAULT_THRESHOLD:
+        calibration = voice_print.calibration
+        if calibration:
+            print(f"Jarvis: voice training calibration {calibration}.")
+            weakest = min(calibration["by_style"].items(), key=lambda item: item[1])
+            text = (
+                f"Done, trained on {len(embeddings)} recordings. Your lowest match was {calibration['owner_low']:.2f} "
+                f"({weakest[0]} voice), so the bar is {voice_print.threshold:.2f}"
+                + (f"; the other voices I've heard reach {calibration['others_high']:.2f}" if calibration["others_high"] is not None else "")
+                + "."
+            )
+            if calibration["dropped_others"]:
+                text += f" {calibration['dropped_others']} recordings I had wrongly filed as someone else were really you; I fixed that."
+            if calibration["overlap"]:
+                text += " Some other voice comes close to yours; if a video ever wakes me, tell me."
+        elif voice_print.threshold < voiceprint.DEFAULT_THRESHOLD:
             text += (
                 " Those recordings were a little noisy, so I'm going easy on the match. If I start ignoring you,"
                 " set it up again somewhere quieter."
@@ -1428,7 +1463,8 @@ class JarvisState:
             return None
         sentences = voiceprint.ENROLLMENT_SENTENCES
         index = min(self.enrollment["index"], len(sentences) - 1)
-        return {"index": index, "total": len(sentences), "sentence": sentences[index]}
+        style = voiceprint.TRAINING_LINES[index][0] if len(sentences) == len(voiceprint.TRAINING_LINES) else "normal"
+        return {"index": index, "total": len(sentences), "sentence": sentences[index], "style": style}
 
     def snapshot(self) -> dict[str, Any]:
         with self.lock:
@@ -1614,7 +1650,7 @@ class JarvisHTTPServer(ThreadingHTTPServer):
 
     def _wire_wave_one(self, state) -> None:
         """Quick tools, meaning-based memory and reminders (Wave 1). Each part fails on its own, never Jarvis."""
-        for module in ("jarvis.tools.info", "jarvis.tools.desktop", "jarvis.tools.youtube", "jarvis.tools.screen", "jarvis.tools.chrome_bridge", "jarvis.tools.google", "jarvis.tools.proactive", "jarvis.tools.system_settings", "jarvis.tools.notes", "jarvis.tools.coding", "jarvis.tools.agents", "jarvis.tools.phone", "jarvis.reminders", "jarvis.memory.store"):
+        for module in ("jarvis.tools.info", "jarvis.tools.desktop", "jarvis.tools.youtube", "jarvis.tools.screen", "jarvis.tools.chrome_bridge", "jarvis.tools.google", "jarvis.tools.proactive", "jarvis.tools.system_settings", "jarvis.tools.notes", "jarvis.tools.coding", "jarvis.tools.agents", "jarvis.tools.coding_plan", "jarvis.tools.phone", "jarvis.reminders", "jarvis.memory.store"):
             try:
                 __import__(module)  # importing registers the module's quick tools
             except Exception as error:
@@ -1662,6 +1698,16 @@ class JarvisHTTPServer(ThreadingHTTPServer):
             from jarvis.tools import agents
 
             agents.announce = state.moodle_alert  # "Claude finished in X" (D107)
+            from jarvis.tools import coding_plan
+
+            coding_plan.announce = state.moodle_alert  # "Step 2 of 4 done", failures and the report (D113)
+            coding_plan.brain = state.planner  # writes the questions and the plan
+
+            def show_plan(text: str) -> None:  # the full plan goes in the chat; only a summary is spoken
+                with state.lock:
+                    state.messages.append({"speaker": "Jarvis", "text": text})
+
+            coding_plan.show = show_plan
         except Exception as error:
             print(f"Jarvis: the announcer is unavailable ({error}).")
 

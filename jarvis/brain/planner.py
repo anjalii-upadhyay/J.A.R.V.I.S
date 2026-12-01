@@ -1,39 +1,42 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L179-184 def _spoken_name
-# L187-196 def plain_paths: Without a model: a path becomes its last part, spoken ("hello dot txt")…
-# L199-212 def _normal_action: Models write the same action in several shapes (D106: one wrote it with…
-# L215-226 def lessons_text: Every lesson the user taught about how to behave (memory kind "manner",…
-# L232-244 def system_instruction: The persona, the current date and time, and the vocal directions when J…
-# L317-322 class ProviderError: A model could not answer. `lasting` means it will not fix itself soon (…
-#   L320-322 __init__
-# L325-326 def _timeout_seconds
-# L329-330 def _temperature
-# L333 --- reading the answer ---
-# L339-373 def partial_reply: The text of the "reply" field of a JSON plan that may still be arriving…
-# L382-402 def _lenient_plan: Repair a plan whose reply holds a stray double quote ("a stray "jarvis"…
-# L405-423 def parse_plan_text: The JSON plan in a model's answer. A model that ignored the format and…
-# L426 --- providers ---
-# L429-476 class GeminiProvider
-#   L430-444 __init__
-#   L446-458 _config
-#   L460-476 stream
-# L479-512 class OpenAICompatibleProvider: Groq, Cerebras, OpenRouter and others that speak the OpenAI chat format.
-#   L482-490 __init__
-#   L492-512 stream
-# L515-521 def _reasoning_settings: Reasoning models think before answering. A spoken reply does not need t…
-# L524-554 def providers_from_env: The providers to try, in order, from .env. Only providers with a key ar…
-# L557 --- the planner ---
-# L560-814 class Planner
-#   L561-572 __init__
-#   L574-587 _recent_history: The last few turns, each kept short: Groq's free tier allows 8,000 toke…
-#   L589-593 _candidates: Providers to try, in order, leaving out any that failed recently (unles…
-#   L595-596 plan
-#   L598-677 plan_streaming: Answer a message, using quick tools when the model asks for them (at mo…
-#   L679-717 _plan_once: Ask the models in turn. The spoken reply goes to `on_text` piece by pie…
-#   L719-784 _finish
-#   L786-804 for_speech: Rewrite a report (Claude's summary, test output, an alert with paths) i…
-#   L806-809 decide: The user answered a waiting plan (D107): "approve", "cancel" or "other"…
-#   L811-814 add_action_results
+# L184-189 def _spoken_name
+# L192-201 def plain_paths: Without a model: a path becomes its last part, spoken ("hello dot txt")…
+# L204-217 def _normal_action: Models write the same action in several shapes (D106: one wrote it with…
+# L220-231 def lessons_text: Every lesson the user taught about how to behave (memory kind "manner",…
+# L237-249 def system_instruction: The persona, the current date and time, and the vocal directions when J…
+# L323-328 class ProviderError: A model could not answer. `lasting` means it will not fix itself soon (…
+#   L326-328 __init__
+# L331-332 def _timeout_seconds
+# L335-336 def _temperature
+# L339 --- reading the answer ---
+# L345-379 def partial_reply: The text of the "reply" field of a JSON plan that may still be arriving…
+# L388-408 def _lenient_plan: Repair a plan whose reply holds a stray double quote ("a stray "jarvis"…
+# L411-429 def parse_plan_text: The JSON plan in a model's answer. A model that ignored the format and…
+# L432 --- providers ---
+# L435-497 class GeminiProvider
+#   L436-450 __init__
+#   L452-464 _config
+#   L466-482 stream
+#   L484-497 complete: One JSON answer in a shape of the caller's choosing (no persona, no pla…
+# L500-548 class OpenAICompatibleProvider: Groq, Cerebras, OpenRouter and others that speak the OpenAI chat format.
+#   L503-511 __init__
+#   L513-533 stream
+#   L535-548 complete: One JSON answer in a shape of the caller's choosing (no persona, no pla…
+# L551-557 def _reasoning_settings: Reasoning models think before answering. A spoken reply does not need t…
+# L560-590 def providers_from_env: The providers to try, in order, from .env. Only providers with a key ar…
+# L593 --- the planner ---
+# L596-878 class Planner
+#   L597-608 __init__
+#   L610-623 _recent_history: The last few turns, each kept short: Groq's free tier allows 8,000 toke…
+#   L625-629 _candidates: Providers to try, in order, leaving out any that failed recently (unles…
+#   L631-632 plan
+#   L634-713 plan_streaming: Answer a message, using quick tools when the model asks for them (at mo…
+#   L715-753 _plan_once: Ask the models in turn. The spoken reply goes to `on_text` piece by pie…
+#   L755-820 _finish
+#   L822-840 for_speech: Rewrite a report (Claude's summary, test output, an alert with paths) i…
+#   L842-868 ask_json: A JSON object written by the first model that manages it, in a shape th…
+#   L870-873 decide: The user answered a waiting plan (D107): "approve", "cancel" or "other"…
+#   L875-878 add_action_results
 # ==== END FILE MAP ====
 """Jarvis's brain: turns what you said into a spoken reply plus any proposed actions, using whichever language
 model is answering.
@@ -99,7 +102,9 @@ Answer general-knowledge questions and ordinary chat yourself,
 directly, with no actions. Only propose actions when the user asks you to open, play, search for, read,
 calculate, delete or run something on this computer (opening files, running a project's tests with run_tests, turning
 Wi-Fi off with wifi_off, handing a coding task to Claude Code with run_agent_task: give it the project and a complete,
-clear prompt; prefill_claude_code only types a prompt into VS Code for the user to send). The user may approve a plan
+clear prompt; prefill_claude_code only types a prompt into VS Code for the user to send). For a bigger coding job
+("plan a feature for X", several steps), use the quick tool plan_coding_task first and follow what it returns; once
+the plan is ready, propose run_coding_plan with its plan_id. The user may approve a plan
 by voice, so end the reply with a short question such as "Shall I send it?".
 You may propose actions only from the provided action list. Actions are never executed until the user
 reviews and approves the plan in the local UI. Never claim an action has already happened.
@@ -312,6 +317,7 @@ OPENAI_COMPATIBLE = {  # provider: (key setting, address)
 }
 RETRY_AFTER_SECONDS = 60  # a model that failed is skipped this long
 RETRY_AFTER_BROKEN_SECONDS = 600  # ...or this long when the problem will not fix itself (bad key, unknown model)
+COMPLETE_TIMEOUT_SECONDS = 60  # a longer written answer (a coding plan, D113) may take more than a spoken reply
 
 
 class ProviderError(Exception):
@@ -475,6 +481,21 @@ class GeminiProvider:
         except Exception as error:  # network trouble
             raise ProviderError(str(error)) from error
 
+    def complete(self, system: str, prompt: str, max_tokens: int) -> str:
+        """One JSON answer in a shape of the caller's choosing (no persona, no plan schema), e.g. a coding plan."""
+        from google.genai import errors, types
+
+        config = types.GenerateContentConfig(
+            system_instruction=system, response_mime_type="application/json", temperature=0.3,
+            max_output_tokens=max_tokens, http_options=types.HttpOptions(timeout=COMPLETE_TIMEOUT_SECONDS * 1000),
+        )
+        try:
+            return self.client.models.generate_content(model=self.model, contents=prompt, config=config).text or ""
+        except errors.APIError as error:
+            raise ProviderError(str(error), lasting=getattr(error, "code", None) in {400, 401, 403, 404}) from error
+        except Exception as error:
+            raise ProviderError(str(error)) from error
+
 
 class OpenAICompatibleProvider:
     """Groq, Cerebras, OpenRouter and others that speak the OpenAI chat format."""
@@ -507,6 +528,21 @@ class OpenAICompatibleProvider:
                 piece = choices[0].delta.content if choices and choices[0].delta else None
                 if piece:
                     on_chunk(piece)
+        except Exception as error:
+            status = getattr(error, "status_code", None)
+            raise ProviderError(f"{type(error).__name__}: {error}", lasting=status in {400, 401, 403, 404}) from error
+
+    def complete(self, system: str, prompt: str, max_tokens: int) -> str:
+        """One JSON answer in a shape of the caller's choosing (no persona, no plan schema), e.g. a coding plan."""
+        try:
+            answer = self.client.with_options(timeout=COMPLETE_TIMEOUT_SECONDS).chat.completions.create(
+                model=self.model,
+                messages=[{"role": "system", "content": system}, {"role": "user", "content": prompt}],
+                temperature=0.3,
+                max_tokens=max_tokens,
+                **({"extra_body": _reasoning_settings(self.model)} if _reasoning_settings(self.model) else {}),
+            )
+            return answer.choices[0].message.content or ""
         except Exception as error:
             status = getattr(error, "status_code", None)
             raise ProviderError(f"{type(error).__name__}: {error}", lasting=status in {400, 401, 403, 404}) from error
@@ -802,6 +838,34 @@ class Planner:
             if isinstance(spoken, str) and spoken.strip():
                 return spoken.strip()
         return plain_paths(text)
+
+    def ask_json(self, system: str, prompt: str, max_tokens: int = 2500) -> dict[str, Any]:
+        """A JSON object written by the first model that manages it, in a shape the caller describes in `system` (the
+        coding planner's questions and plans, D113). No history is used or kept. Raises RuntimeError when none does."""
+        last = "no model answered"
+        for provider in self._candidates():
+            try:
+                complete = getattr(provider, "complete", None)
+                if complete is not None:
+                    text = complete(system, prompt, max_tokens)
+                else:  # a provider without free-form answers: the usual call, with the instructions in the prompt
+                    collected: list[str] = []
+                    provider.stream([], system + chr(10) + chr(10) + prompt, collected.append)
+                    text = "".join(collected)
+            except Exception as error:
+                last = f"{getattr(provider, 'label', 'model')}: {str(error)[:160]}"
+                print(f"Jarvis brain: {last}")
+                continue
+            text = re.sub(r"(?is)<think>.*?</think>", "", text or "").strip()
+            text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text)
+            try:
+                result = json.loads(text[text.find("{") : text.rfind("}") + 1])
+            except (json.JSONDecodeError, ValueError):
+                last = f"{getattr(provider, 'label', 'model')}: not JSON"
+                continue
+            if isinstance(result, dict):
+                return result
+        raise RuntimeError(f"No language model could write that ({last}).")
 
     def decide(self, question: str) -> str:
         """The user answered a waiting plan (D107): "approve", "cancel" or "other", as the language model judges it."""

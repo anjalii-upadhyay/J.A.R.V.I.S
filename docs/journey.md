@@ -6,11 +6,11 @@ L57 Roadmap (from 2026-11-26)
   L68 Done so far
   L80 Wave 1: quick wins (high impact, low risk, small effort)
   L100 Wave 2: bigger wins (medium effort, high impact)
-  L127 Wave 3: harder or riskier
-  L139 Later, maybe
-L144 Where we stand (2026-12-01)
-L178 Next up
-L190 Handy reference
+  L128 Wave 3: harder or riskier
+  L140 Later, maybe
+L145 Where we stand (2026-12-01)
+L180 Next up
+L192 Handy reference
 END FILE MAP -->
 # Jarvis journey
 
@@ -117,8 +117,9 @@ On 2026-12-01 the owner moved 3.4, 3.5, 3.6, 3.7, 3.10 and 3.11 into Wave 2. Bui
 | 2.12 | WhatsApp, read only (D86) | incoming messages from WhatsApp Desktop's Windows notifications; the open chat in WhatsApp Web through the extension; "any messages from X?", "read my unread" | M | M | H | 1 to 2 days | Done 2026-12-01, checked live (D90) |
 | 2.13 | College deadlines (Moodle) | Moodle calendar and app login; "what's due?" with submitted / overdue; daily alerts: new assignment, 36 h reminder, overdue (D92, D93) | M | M | H | 1 day | Done 2026-12-01, checked live |
 | 2.14 | Phone actions (D111) | find my phone (rings on silent and locked), alarms and timers, silent / vibrate / DND, volume, flashlight, battery and location, send links, notes and the clipboard to the phone; MacroDroid webhook + ntfy reply topic | M | L | H | 1 day | Built 2026-12-01; owner sets up MacroDroid (phone-setup.md) |
+| 2.15 | Voice training (D112) | 20 lines read normal, loud, soft, fast, tired and in Hinglish; every clip kept and matched by its nearest clips; the bar measured from the owner's clips and the voices turned away; raw audio kept for a better model later | M | M | H | half a day | Built 2026-12-01; owner does the training (REDO VOICE) |
 | 3.4 | Proactivity | speaks up on its own: due reminders, meeting soon, failed build, important mail; quiet hours; "not now" | L | M | H | 3 to 5 days | Done 2026-12-01 (D99, D106): briefing, meetings, important mail, Moodle, test results and failed builds |
-| 3.5 | Coding planner | goal → questions → plan → agents step by step → report (vision item 4) | L | H | H | 1 week | To do |
+| 3.5 | Coding planner | goal → questions → plan → agents step by step → report (vision item 4) | L | H | H | 1 week | Done 2026-12-01 (D113), not yet tried live |
 | 3.6 | Everyday system settings | brightness, Do Not Disturb, Wi-Fi, Bluetooth (level 1); deeper settings always ask | M | M | M | 2 days | Done 2026-12-01 (D100): brightness, Do Not Disturb, Bluetooth, Wi-Fi, lock |
 | 3.7 | One brain everywhere | phone app with the same memory, context and push; "send this to my phone" | L | M | H | 1 to 2 weeks | To do |
 | 3.10 | Task mode (design from Gemini Tasks, D82) | skills as markdown files; task runner with plan, progress and cancel; permission gate and "your turn" hand-off; browser computer use in Jarvis's own profile; schedules, then event triggers. See `gemini-tasks-design.md` | L | H | H | 2 to 3 weeks | Designed 2026-12-01 |
@@ -143,6 +144,7 @@ everyone's consent).
 
 ## Where we stand (2026-12-01)
 
+- 2026-12-01 (D113): coding planner (3.5) built: "plan a feature for X" → up to 3 questions → a saved step plan → approved (voice OK) → Claude Code runs the steps one by one with progress, stop and status. Unit tests with a fake Claude pass; not yet tried live. Its plan object is the base for task mode (3.10).
 - 2026-12-01 (D99 to D103): morning briefing and proactivity, system settings, notes and to-dos, test mode for Claude's tests, and a personality that reads the room and learns lessons. Added 3.12 and 3.13 (Jarvis improving itself). Next: 2.8 coding status, 2.7 hand tasks to agents, 3.5 coding planner, 3.10 task mode.
 - 2026-12-01 (D92): both Google accounts signed in and read live (mail and calendars). The college uses Moodle, not Classroom: deadlines come from Moodle's calendar link once the owner adds it (`tools/setup_moodle.py`), with the college email as backup (checked live: tasks found, dates missing).
 - 2026-12-01 (D91): Google for two accounts (personal and college) with a dedicated Jarvis Google project, and Classroom assignments (due, overdue, turned in). Waiting on the owner: create the project and connect both accounts (`google-setup.md`). Next: morning briefing (2.6) with a reminder the day before each due date.

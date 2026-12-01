@@ -21,7 +21,7 @@
 # L487-496 class FakeWhisper
 # L502-587 class MicrophoneVoiceCheckTests
 # L591-596 class AsleepBarTests
-# L601-676 class AdaptiveVoicePrintTests: D83: the print learns how the owner sounds on other microphones, and wh…
+# L601-708 class AdaptiveVoicePrintTests: D83: the print learns how the owner sounds on other microphones, and wh…
 # ==== END FILE MAP ====
 """Voice print (speaker verification) tests. No real model is ever loaded: a fake one returns vectors we choose."""
 
@@ -658,7 +658,7 @@ class AdaptiveVoicePrintTests(Isolated):
 
     def test_the_banks_are_saved_capped_and_restored(self):
         voice_print = print_at(0)
-        for index in range(40):
+        for index in range(voiceprint.MAX_LEARNED + 10):
             voice_print.learn(toward(0, 1 + index % 5, 0.7))
         for index in range(70):
             voice_print.remember_other(axis(10 + index % 50))
@@ -667,6 +667,38 @@ class AdaptiveVoicePrintTests(Isolated):
         self.assertEqual(len(restored.learned), voiceprint.MAX_LEARNED)
         self.assertEqual(len(restored.others), voiceprint.MAX_OTHERS)
         np.testing.assert_allclose(restored.learned[-1], voice_print.learned[-1], atol=1e-3)
+
+    def test_voice_training_hears_a_shout_that_the_average_alone_would_miss(self):
+        # D112: normal clips near axis 0; shouted ones sound different (another direction); TV voices far away.
+        normal = [toward(0, 10 + k, 0.9) for k in range(8)]
+        shout_direction = voiceprint._unit(0.1 * axis(0) + 0.99 * axis(1))
+        shout = [voiceprint._unit(0.9 * shout_direction + 0.44 * axis(20 + k)) for k in range(4)]
+        tv = [toward(2, 40 + k, 0.9) for k in range(5)]
+        was_you = [voiceprint._unit(0.9 * shout_direction + 0.44 * axis(45))]  # turned away earlier, really you
+        voice_print = voiceprint.build_trained_print(normal + shout, ["normal"] * 8 + ["loud"] * 4, tv + was_you)
+        new_shout = voiceprint._unit(0.9 * shout_direction + 0.44 * axis(30))
+
+        self.assertLess(similarity(voice_print.centroid, new_shout), voice_print.threshold)  # the average misses it
+        with quiet():
+            self.assertTrue(gate_for(FakeModel(new_shout), voice_print).check(tone(2.0)).accepted)
+            self.assertFalse(gate_for(FakeModel(toward(2, 49, 0.9)), voice_print).check(tone(2.0)).accepted)
+        calibration = voice_print.calibration
+        self.assertEqual(calibration["dropped_others"], 1)
+        self.assertEqual(len(voice_print.others), 5)
+        self.assertLess(voice_print.threshold, calibration["owner_low"])
+        self.assertGreater(voice_print.threshold, calibration["others_high"])
+        self.assertEqual(set(calibration["by_style"]), {"normal", "loud"})
+        restored = VoicePrint.from_json(json.loads(json.dumps(voice_print.to_json())))
+        self.assertEqual((len(restored.trained), restored.styles, restored.calibration), (12, voice_print.styles, calibration))
+        self.assertAlmostEqual(restored.score(new_shout), voice_print.score(new_shout), places=2)
+
+    def test_training_keeps_the_raw_audio_for_a_better_model_later(self):
+        voiceprint.save_training_clip(tone(1.0), "soft", 3)
+        self.assertTrue((self.home / "voice_training" / "03-soft.wav").exists())
+
+    def test_a_quiet_voice_is_not_cut_away_as_silence(self):
+        soft = np.concatenate([silence(0.5) + 0.0003, tone(1.0, amplitude=0.004)])  # very quiet speech, faint hiss
+        self.assertGreater(len(voiced_part(soft)), 0.9 * SAMPLE_RATE)
 
     def test_an_old_print_without_banks_still_loads(self):
         data = print_at(0).to_json()

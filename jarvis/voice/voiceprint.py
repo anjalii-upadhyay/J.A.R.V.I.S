@@ -1,49 +1,51 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L91-92 def _home
-# L95-96 def model_path
-# L99-100 def print_path
-# L103-104 def enabled
-# L107 --- turning audio into a voice embedding ---
-# L109-122 def voiced_part: Keep only the parts of a recording where someone is actually speaking (…
-# L125-139 def _features: 80 log-mel filterbank values every 10 ms, the way the model was trained…
-# L142-161 class VoiceModel: The speaker-embedding network, loaded once (about 0.03 s per recording…
-#   L145-154 __init__
-#   L156-161 embed: One unit-length 512-number description of the voice in `samples` (16 kH…
-# L168-173 def voice_model
-# L176-179 def _unit
-# L182-183 def similarity
-# L186 --- your voice print ---
-# L197-202 def _top_mean: The average similarity of `embedding` to its `top` closest entries in `…
-# L206-267 class VoicePrint
-#   L216-217 enrolled_score
-#   L219-223 score: How much this sounds like you: the enrollment, or your closest recent r…
-#   L225-227 other_score: How much this sounds like the voices that were clearly not you (None un…
-#   L229-230 learn
-#   L232-233 remember_other
-#   L235-248 to_json
-#   L251-267 from_json
-# L270-289 def build_print: Make a voice print from the enrollment recordings and pick a threshold…
-# L292-298 def save_print
-# L301-309 def load_print
-# L312-313 def wake_names_path
-# L316-325 def load_wake_names: How the recognizer writes "Jarvis" in your voice, learned while you set…
-# L328-331 def save_wake_names
-# L334-339 def forget_print
-# L342 --- checking a recording ---
-# L345-353 class VoiceCheck: What the voice check found in one recording.
-# L356-360 def _env_float
-# L363-528 class VoiceGate: Decides whether a recording is you. Without a voice print every recordi…
-#   L371-374 __init__
-#   L376-381 warm: Load the voice model now (in the background), so the first check is not…
-#   L384-385 active
-#   L389-393 _window_bar: The bar for one-second windows when looking for the owner inside a mixe…
-#   L395-399 owner_bar: The score a short window needs to count as "the owner is speaking in th…
-#   L401-413 window_score: How much about 1 s of audio (16 kHz floats) sounds like the owner: the…
-#   L415-427 threshold
-#   L429-470 check: Check one recording. `want_embedding` also returns the voice embedding…
-#   L472-481 _closer_to_you: A borderline recording (a little under the bar) still counts as you whe…
-#   L483-506 adapt: Learn from one checked recording, so the print follows how you really s…
-#   L508-528 _your_parts: The parts of a recording that are your voice: one-second windows, half…
+# L108-109 def _home
+# L112-113 def model_path
+# L116-117 def print_path
+# L120-121 def enabled
+# L124 --- turning audio into a voice embedding ---
+# L126-140 def voiced_part: Keep only the parts of a recording where someone is actually speaking (…
+# L143-157 def _features: 80 log-mel filterbank values every 10 ms, the way the model was trained…
+# L160-179 class VoiceModel: The speaker-embedding network, loaded once (about 0.03 s per recording…
+#   L163-172 __init__
+#   L174-179 embed: One unit-length 512-number description of the voice in `samples` (16 kH…
+# L186-191 def voice_model
+# L194-197 def _unit
+# L200-201 def similarity
+# L204 --- your voice print ---
+# L215-220 def _top_mean: The average similarity of `embedding` to its `top` closest entries in `…
+# L224-299 class VoicePrint
+#   L239-243 enrolled_score: How close this is to what you recorded on purpose (the average, or your…
+#   L245-249 score: How much this sounds like you: the enrollment, or your closest recent r…
+#   L251-253 other_score: How much this sounds like the voices that were clearly not you (None un…
+#   L255-256 learn
+#   L258-259 remember_other
+#   L261-277 to_json
+#   L280-299 from_json
+# L302-321 def build_print: Make a voice print from the enrollment recordings and pick a threshold…
+# L327-365 def build_trained_print: The voice print from voice training (D112), with a bar measured on real…
+# L368-383 def save_training_clip: Keep the raw training audio (~/.jarvis/voice_training), so a better voi…
+# L386-392 def save_print
+# L395-403 def load_print
+# L406-407 def wake_names_path
+# L410-419 def load_wake_names: How the recognizer writes "Jarvis" in your voice, learned while you set…
+# L422-425 def save_wake_names
+# L428-433 def forget_print
+# L436 --- checking a recording ---
+# L439-447 class VoiceCheck: What the voice check found in one recording.
+# L450-454 def _env_float
+# L457-622 class VoiceGate: Decides whether a recording is you. Without a voice print every recordi…
+#   L465-468 __init__
+#   L470-475 warm: Load the voice model now (in the background), so the first check is not…
+#   L478-479 active
+#   L483-487 _window_bar: The bar for one-second windows when looking for the owner inside a mixe…
+#   L489-493 owner_bar: The score a short window needs to count as "the owner is speaking in th…
+#   L495-507 window_score: How much about 1 s of audio (16 kHz floats) sounds like the owner: the…
+#   L509-521 threshold
+#   L523-564 check: Check one recording. `want_embedding` also returns the voice embedding…
+#   L566-575 _closer_to_you: A borderline recording (a little under the bar) still counts as you whe…
+#   L577-600 adapt: Learn from one checked recording, so the print follows how you really s…
+#   L602-622 _your_parts: The parts of a recording that are your voice: one-second windows, half…
 # ==== END FILE MAP ====
 """Your voice print: lets Jarvis tell your voice apart from other people's (speaker verification).
 
@@ -75,16 +77,31 @@ MODEL_URL = (
     "https://huggingface.co/Wespeaker/wespeaker-voxceleb-campplus-LM/resolve/main/voxceleb_CAM%2B%2B_LM.onnx"
 )
 
-# Lines read out loud to set up the voice print: varied sounds, about three seconds each, two with the name.
-ENROLLMENT_SENTENCES = (
-    "Hey Jarvis, open YouTube in my Chrome profile.",
-    "The quick brown fox jumps over the lazy dog.",
-    "Could you search for the best coffee shops near me?",
-    "I usually start my mornings with a cup of tea and some music.",
-    "Remind me to call my friend about the project tomorrow evening.",
-    "Seven purple elephants were dancing quietly in the rain.",
-    "Jarvis, what is the weather like this weekend?",
+# Voice training (D112): lines read out loud in the ways the owner really talks to Jarvis, so a shout from the
+# kitchen, a quiet voice at night and a quick mumble all match. (style, what Jarvis asks for, the line).
+TRAINING_LINES = (
+    ("normal", "your normal voice, at your normal distance", "Hey Jarvis, open YouTube in my Chrome profile."),
+    ("normal", "", "Could you search for the best coffee shops near me?"),
+    ("normal", "", "Remind me to call my friend about the project tomorrow evening."),
+    ("normal", "", "Seven purple elephants were dancing quietly in the rain."),
+    ("normal", "", "Jarvis, what is the weather like this weekend?"),
+    ("loud", "LOUD now, as if you're shouting from another room", "Jarvis! Can you hear me from over here?"),
+    ("loud", "", "Turn the volume down, it's way too loud!"),
+    ("loud", "", "Hey Jarvis, stop the music right now!"),
+    ("loud", "", "Jarvis, what time is it? I'm in the kitchen!"),
+    ("soft", "softly now, as if someone next to you is asleep (quiet, not a whisper)", "Jarvis, set a quiet alarm for six thirty."),
+    ("soft", "", "Hey Jarvis, read my new messages, softly please."),
+    ("soft", "", "Pause the video, everyone is sleeping."),
+    ("soft", "", "Jarvis, what's on my calendar tomorrow morning?"),
+    ("fast", "fast and casual, the way you talk when you're busy", "Jarvis open Chrome and play some lo-fi real quick."),
+    ("fast", "", "Ugh, remind me to submit the assignment before midnight."),
+    ("fast", "", "Okay okay, skip this song and go to the next one."),
+    ("tired", "tired and low, leaning back away from the laptop", "Jarvis... can you turn the brightness down a bit."),
+    ("tired", "", "I'm done for today, what's left on my list?"),
+    ("hinglish", "in Hinglish, the way you'd say it to a friend", "Jarvis, kal ka schedule batao please."),
+    ("hinglish", "", "Arre Jarvis, music thoda slow kar do."),
 )
+ENROLLMENT_SENTENCES = tuple(line for _style, _hint, line in TRAINING_LINES)
 MIN_ENROLLMENT_SECONDS = 1.2  # a clip with less actual speech than this is read again
 
 
@@ -118,7 +135,8 @@ def voiced_part(samples: np.ndarray, frame_seconds: float = 0.02) -> np.ndarray:
         return samples[:0]
     frames = samples[: count * size].reshape(count, size)
     loudness = np.sqrt(np.mean(frames**2, axis=1))
-    gate = max(0.004, 0.12 * float(np.percentile(loudness, 95)))
+    # The fixed floor is low enough for a quiet voice on the laptop mic (D112: 0.004 cut parts of soft speech).
+    gate = max(0.002, 0.12 * float(np.percentile(loudness, 95)))
     return frames[loudness > gate].reshape(-1)
 
 
@@ -185,7 +203,7 @@ def similarity(first: np.ndarray, second: np.ndarray) -> float:
 
 # --- your voice print -----------------------------------------------------------------------------------------
 
-MAX_LEARNED = 30  # your own recent, confidently matched recordings (D83)
+MAX_LEARNED = 60  # your own recent, confidently matched recordings (D83; 60 since D112)
 MAX_OTHERS = 60  # recordings that were clearly someone else: a series, guests, a call (D83)
 LEARN_MIN_SCORE = 0.5  # a recording is learned from only when it matched at least this well ...
 LEARN_MIN_ENROLLED = 0.42  # ... and still matches the enrollment itself this well, so the print cannot drift away
@@ -212,9 +230,17 @@ class VoicePrint:
     # you actually sound to Jarvis (earbuds, laptop mic, a noisy room) and with which voices are around you (D83).
     learned: list[np.ndarray] = field(default_factory=list)
     others: list[np.ndarray] = field(default_factory=list)
+    # Voice training (D112): every training clip is kept with its style, because one average cannot describe both
+    # a shout and a quiet voice. A recording matches when it is close to the two nearest training clips.
+    trained: list[np.ndarray] = field(default_factory=list)
+    styles: list[str] = field(default_factory=list)
+    calibration: dict = field(default_factory=dict)
 
     def enrolled_score(self, embedding: np.ndarray) -> float:
-        return similarity(self.centroid, embedding)
+        """How close this is to what you recorded on purpose (the average, or your nearest training clips)."""
+        average = similarity(self.centroid, embedding)
+        nearest = _top_mean(self.trained, embedding, top=2) if len(self.trained) >= 4 else None
+        return average if nearest is None else max(average, nearest)
 
     def score(self, embedding: np.ndarray) -> float:
         """How much this sounds like you: the enrollment, or your closest recent recordings, whichever is closer."""
@@ -245,6 +271,9 @@ class VoicePrint:
             "created": self.created,
             "learned": vectors(self.learned),
             "others": vectors(self.others),
+            "trained": vectors(self.trained),
+            "styles": list(self.styles),
+            "calibration": self.calibration,
         }
 
     @classmethod
@@ -264,6 +293,9 @@ class VoicePrint:
             created=str(data.get("created", "")),
             learned=bank("learned", MAX_LEARNED),
             others=bank("others", MAX_OTHERS),
+            trained=bank("trained", 200),
+            styles=[str(style) for style in data.get("styles") or []],
+            calibration=dict(data.get("calibration") or {}),
         )
 
 
@@ -287,6 +319,68 @@ def build_print(embeddings: list[np.ndarray]) -> VoicePrint:
     if lowest - 0.1 < threshold:
         threshold = max(MIN_THRESHOLD, lowest - 0.1)
     return VoicePrint(centroid, threshold, scores, time.strftime("%Y-%m-%d %H:%M"))
+
+
+LIKELY_YOU = 0.45  # a saved "other voice" this close to the new training was probably you, turned away before
+
+
+def build_trained_print(embeddings: list[np.ndarray], styles: list[str], others: list[np.ndarray] = ()) -> VoicePrint:
+    """The voice print from voice training (D112), with a bar measured on real data instead of guessed.
+
+    Each training clip is scored as if it were new (against all the OTHER clips), so `owner_low` is how low your
+    own voice really goes. Saved voices that were not you (a series, guests) are scored the same way: `others_high`.
+    The bar sits under your lowest clip, above the other voices, and never above the old default. When the two
+    overlap (it can happen with a TV voice like yours), the bar goes halfway and the overlap is reported.
+    """
+    if len(embeddings) < 4:
+        raise ValueError("Voice training needs at least four recordings.")
+    vectors = [_unit(vector) for vector in embeddings]
+    styles = (list(styles) + ["normal"] * len(vectors))[: len(vectors)]
+    loo, by_style = [], {}
+    for index, vector in enumerate(vectors):
+        rest = [other for position, other in enumerate(vectors) if position != index]
+        trial = VoicePrint(_unit(np.mean(rest, axis=0)), trained=rest)
+        score = trial.enrolled_score(vector)
+        loo.append(score)
+        by_style[styles[index]] = round(min(by_style.get(styles[index], 1.0), score), 3)
+    voice_print = VoicePrint(_unit(np.mean(vectors, axis=0)), DEFAULT_THRESHOLD, [round(s, 3) for s in loo],
+                             time.strftime("%Y-%m-%d %H:%M"), trained=vectors, styles=styles[: len(vectors)])
+    kept = [_unit(o) for o in others if voice_print.enrolled_score(o) < LIKELY_YOU]
+    voice_print.others = kept[-MAX_OTHERS:]
+    owner_low = min(loo)
+    others_high = max((voice_print.enrolled_score(o) for o in kept), default=None)
+    threshold = min(DEFAULT_THRESHOLD, owner_low - 0.05)
+    overlap = others_high is not None and others_high + 0.03 > threshold
+    if overlap and others_high < owner_low:
+        threshold = (owner_low + others_high) / 2
+    # When an other voice scores above your lowest clip, you still win: the owner asked to be heard every time.
+    voice_print.threshold = float(min(DEFAULT_THRESHOLD, max(SHORT_CLIP_FLOOR, threshold)))
+    voice_print.calibration = {
+        "owner_low": round(owner_low, 3),
+        "others_high": None if others_high is None else round(others_high, 3),
+        "by_style": by_style,
+        "dropped_others": len(others) - len(kept),
+        "overlap": bool(overlap),
+    }
+    return voice_print
+
+
+def save_training_clip(samples: np.ndarray, style: str, index: int) -> None:
+    """Keep the raw training audio (~/.jarvis/voice_training), so a better voice model later can re-learn from it
+    without asking the owner to read everything again. Never raises."""
+    try:
+        import wave
+
+        folder = _home() / "voice_training"
+        folder.mkdir(parents=True, exist_ok=True)
+        pcm = (np.clip(np.asarray(samples, dtype=np.float32), -1, 1) * 32767).astype("<i2").tobytes()
+        with wave.open(str(folder / f"{index:02d}-{style}.wav"), "wb") as out:
+            out.setnchannels(1)
+            out.setsampwidth(2)
+            out.setframerate(SAMPLE_RATE)
+            out.writeframes(pcm)
+    except Exception as error:
+        print(f"Jarvis: could not keep the training clip ({error}).")
 
 
 def save_print(voice_print: VoicePrint) -> Path:

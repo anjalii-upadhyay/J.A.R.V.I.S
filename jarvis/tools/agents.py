@@ -1,11 +1,12 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L39-40 def claude_path
-# L43-48 def command
-# L51-57 def _changed_files
-# L60-65 def _first_sentences
-# L68-105 def _run
-# L108-124 def run_agent_task: The approved action: Claude Code works on the project in the background…
-# L132-145 def agent_report
+# L40-41 def claude_path
+# L44-49 def command
+# L52-58 def _changed_files
+# L61-66 def _first_sentences
+# L69-108 def run_claude: Run Claude Code once on the project and wait for it (the coding planner…
+# L111-125 def _run
+# L128-144 def run_agent_task: The approved action: Claude Code works on the project in the background…
+# L152-165 def agent_report
 # ==== END FILE MAP ====
 """Handing coding tasks to an AI agent (Roadmap 2.7, D107): Claude Code works on a project in the background.
 
@@ -65,21 +66,35 @@ def _first_sentences(text: str, limit: int = 280) -> str:
     return (cut[: cut.rfind(". ") + 1] if ". " in cut else cut.rstrip() + "…")
 
 
-def _run(path: Path, prompt: str) -> None:
+def run_claude(path: Path, prompt: str, on_process: Callable[[subprocess.Popen], None] | None = None) -> dict:
+    """Run Claude Code once on the project and wait for it (the coding planner runs its steps with this, D113).
+    `on_process` receives the running process, so a caller can stop it. Returns the report: ok, result, changed…"""
     started = time.monotonic()
     before = set(_changed_files(path))
     timeout = float(os.getenv("JARVIS_AGENT_TIMEOUT_MINUTES", "30")) * 60
     report: dict = {"project": path.name, "prompt": prompt, "started": time.time()}
     try:
-        done = subprocess.run(command(), input=prompt, cwd=path, capture_output=True, text=True, encoding="utf-8",
-                              errors="replace", timeout=timeout, creationflags=_NO_WINDOW)
+        process = subprocess.Popen(command(), cwd=path, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                   stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace",
+                                   creationflags=_NO_WINDOW)
+        if on_process is not None:
+            on_process(process)
         try:
-            data = json.loads(done.stdout.strip().splitlines()[-1]) if done.stdout.strip() else {}
+            stdout, stderr = process.communicate(prompt, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.communicate()
+            raise
+        stdout, stderr = stdout or "", stderr or ""
+        try:
+            data = json.loads(stdout.strip().splitlines()[-1]) if stdout.strip() else {}
         except (ValueError, IndexError):
             data = {}
+        if not isinstance(data, dict):
+            data = {}
         report.update(
-            ok=done.returncode == 0 and not data.get("is_error"),
-            result=str(data.get("result") or done.stdout or done.stderr or "").strip()[:6000],
+            ok=process.returncode == 0 and not data.get("is_error"),
+            result=str(data.get("result") or stdout or stderr or "").strip()[:6000],
             turns=data.get("num_turns"), cost=data.get("total_cost_usd"),
         )
     except subprocess.TimeoutExpired:
@@ -87,9 +102,14 @@ def _run(path: Path, prompt: str) -> None:
     except Exception as error:
         report.update(ok=False, result=f"Claude Code could not be started: {error}")
     after = set(_changed_files(path))
-    report["changed"] = sorted(after - before) or sorted(after & before)[:0]
+    report["changed"] = sorted(after - before)
     report["seconds"] = time.monotonic() - started
     report["finished"] = time.time()
+    return report
+
+
+def _run(path: Path, prompt: str) -> None:
+    report = run_claude(path, prompt)
     _reports[path.name.lower()] = report
     _running.discard(path.name.lower())
     minutes = report["seconds"] / 60

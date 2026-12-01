@@ -32,7 +32,7 @@ have.
 MacroDroid → **Macros → +**. Name it `Jarvis`.
 
 ### Trigger
-**Add trigger → Connectivity (or Applications) → Webhook (URL)**. Set the identifier to `jarvis`. MacroDroid shows a
+**Add trigger → Connectivity → Webhook (URL)** (it is not under Applications; or tap 🔍 and type `webhook`). Set the identifier to `jarvis`. MacroDroid shows a
 link like `https://trigger.macrodroid.com/abcd-1234-…/jarvis`. **Copy it** (you will give it to Jarvis in step 3).
 
 ### Local variables
