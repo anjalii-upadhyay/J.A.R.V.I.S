@@ -1,0 +1,367 @@
+# ==== FILE MAP (python tools/file_map.py refreshes it) ====
+# L90-97 class PendingPlan
+# L100-133 def _validate_action
+# L136-146 def _resolve_file_target
+# L149-173 def _validate_explicit_file_deletion
+# L176-224 def _calculate
+# L227-251 def _move_to_recycle_bin
+# L254-288 def _sync_action
+# L291-336 class BrowserActionLoop
+#   L292-297 __init__
+#   L299-302 _run
+#   L304-323 run
+#   L325-336 close
+# L339-350 def execute_action
+# L353-357 def validate_confirmation
+# L360-367 def confirmation_for
+# ==== END FILE MAP ====
+"""The actions Jarvis can take: their definitions, the safety checks on a proposed plan, approval, and running them.
+
+The planning itself (asking a language model) is in jarvis/brain/planner.py."""
+
+import asyncio
+import ctypes
+import json
+import os
+import re
+import shutil
+import threading
+from concurrent.futures import TimeoutError as FutureTimeout
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+from urllib.parse import quote
+
+from dotenv import load_dotenv
+
+from jarvis.actions import chat_commands
+from jarvis.actions import laptop_tools
+from jarvis.actions.web_tools import (
+    close_browser,
+    open_result,
+    open_website,
+    read_page,
+    set_browser,
+    web_search,
+    youtube_search,
+)
+
+load_dotenv()
+
+MAX_PLAN_ACTIONS = 5
+MAX_INPUT_LENGTH = 4000
+MAX_ACTION_TEXT_LENGTH = 4000
+ACTION_PROPERTIES = {
+    "open_app": {"name": "STRING"},
+    "open_project": {"name": "STRING"},
+    "open_chrome_profile": {"name": "STRING", "url": "STRING"},
+    "open_claude_code": {},
+    "prefill_claude_code": {"prompt": "STRING", "project": "STRING"},
+    "youtube_search": {"query": "STRING", "play_first": "BOOLEAN", "count": "INTEGER"},
+    "web_search": {"query": "STRING", "count": "INTEGER"},
+    "open_website": {"url": "STRING"},
+    "open_result": {"number": "INTEGER"},
+    "read_page": {"max_chars": "INTEGER"},
+    "close_browser": {},
+    "set_browser": {"browser": "STRING"},
+    "calculator": {"expression": "STRING"},
+    "delete_file": {"path": "STRING"},
+    "open_path": {"path": "STRING"},
+    "wifi_off": {},
+    "run_tests": {"project": "STRING"},
+    "run_agent_task": {"project": "STRING", "prompt": "STRING"},  # Claude Code edits a project; always asks (D107)  # runs code, so it always asks (D66, D106)  # always asks (D100): with Wi-Fi off Jarvis cannot hear "turn it back on"
+}
+REQUIRED_ARGUMENTS = {
+    "open_app": {"name"},
+    "open_project": {"name"},
+    "prefill_claude_code": {"prompt"},
+    "youtube_search": {"query"},
+    "web_search": {"query"},
+    "open_website": {"url"},
+    "open_result": {"number"},
+    "calculator": {"expression"},
+    "delete_file": {"path"},
+    "set_browser": {"browser"},
+    "open_path": {"path"},
+}
+DESTRUCTIVE_ACTIONS = {"delete_file"}
+
+@dataclass
+class PendingPlan:
+    id: str
+    request: str
+    reply: str
+    actions: list[dict[str, Any]]
+    status: str = "pending"
+    confirmation_phrase: str | None = None
+    results: list[str] = field(default_factory=list)
+
+
+def _validate_action(action: Any, user_request: str) -> dict[str, Any]:
+    if not isinstance(action, dict):
+        raise RuntimeError("Gemini proposed an action with an invalid shape.")
+    name = action.get("name")
+    arguments = action.get("arguments")
+    if not isinstance(name, str) or name not in ACTION_PROPERTIES or not isinstance(arguments, dict):
+        raise RuntimeError("Gemini proposed an action that is not available.")
+    allowed = ACTION_PROPERTIES[name]
+    required = REQUIRED_ARGUMENTS.get(name, set())
+    if not required.issubset(arguments) or set(arguments) - set(allowed):
+        raise RuntimeError(f"Gemini proposed invalid arguments for {name}.")
+    for key, value in arguments.items():
+        kind = allowed[key]
+        if kind == "STRING" and (not isinstance(value, str) or len(value) > MAX_ACTION_TEXT_LENGTH):
+            raise RuntimeError(f"Gemini proposed an invalid {key} value.")
+        if kind == "BOOLEAN" and not isinstance(value, bool):
+            raise RuntimeError(f"Gemini proposed an invalid {key} value.")
+        if kind == "INTEGER" and (not isinstance(value, int) or isinstance(value, bool)):
+            raise RuntimeError(f"Gemini proposed an invalid {key} value.")
+
+    if name == "delete_file":
+        _validate_explicit_file_deletion(arguments["path"], user_request)
+    if name == "prefill_claude_code":
+        link = laptop_tools.CLAUDE_CODE_LINK + quote(arguments["prompt"], safe="")
+        if len(link) > laptop_tools.MAX_LINK_LENGTH:
+            raise RuntimeError(
+                "That prompt is too long for the VS Code link. Shorten it and try again; "
+                "Jarvis won't write it to a project file."
+            )
+    return {
+        "name": name,
+        "arguments": arguments,
+        "destructive": name in DESTRUCTIVE_ACTIONS,
+    }
+
+
+def _resolve_file_target(path_text: str) -> Path:
+    target = Path(path_text).expanduser()
+    if not target.is_absolute():
+        raise RuntimeError("For safety, a deletion request must name the file by its full path.")
+    try:
+        resolved = target.resolve(strict=True)
+    except OSError as error:
+        raise RuntimeError(f"The requested file cannot be found: {path_text}") from error
+    if target.is_symlink() or not resolved.is_file():
+        raise RuntimeError("Jarvis can only move one regular file to the Recycle Bin.")
+    return resolved
+
+
+def _validate_explicit_file_deletion(path_text: str, user_request: str) -> Path:
+    target = Path(path_text).expanduser()
+    resolved = _resolve_file_target(path_text)
+    request_path = user_request.replace("/", "\\").casefold()
+    target_path = str(target).replace("/", "\\").casefold()
+    path_match = re.search(
+        r"(?<![\w/\\.-])" + re.escape(target_path) + r"(?![\w/\\-]|\.[\w-])",
+        request_path,
+    )
+    if path_match is None:
+        raise RuntimeError("The exact file path must appear in the original delete request.")
+    before_path = request_path[:path_match.start()]
+    deletion_request = re.search(
+        r"\b(delete|remove|erase|trash)\b[^.!?\r\n]{0,100}$",
+        before_path,
+        re.IGNORECASE,
+    )
+    negated_request = re.search(
+        r"\b(not|never|don't|dont|keep|retain)\b",
+        before_path,
+        re.IGNORECASE,
+    )
+    if deletion_request is None or negated_request is not None:
+        raise RuntimeError("A file deletion can only be proposed after a direct delete request.")
+    return resolved
+
+
+def _calculate(expression: str) -> str:
+    import ast
+    import operator
+
+    if len(expression) > 160:
+        raise ValueError("That calculation is too long.")
+    try:
+        tree = ast.parse(expression, mode="eval")
+    except SyntaxError as error:
+        raise ValueError("That is not a valid arithmetic expression.") from error
+    operations = {
+        ast.Add: operator.add,
+        ast.Sub: operator.sub,
+        ast.Mult: operator.mul,
+        ast.Div: operator.truediv,
+        ast.FloorDiv: operator.floordiv,
+        ast.Mod: operator.mod,
+        ast.Pow: operator.pow,
+    }
+    unary = {ast.UAdd: operator.pos, ast.USub: operator.neg}
+
+    def evaluate(node):
+        if isinstance(node, ast.Expression):
+            return evaluate(node.body)
+        if (
+            isinstance(node, ast.Constant)
+            and isinstance(node.value, (int, float))
+            and not isinstance(node.value, bool)
+        ):
+            if abs(node.value) > 10**100:
+                raise ValueError("That number is too large.")
+            return node.value
+        if isinstance(node, ast.BinOp) and type(node.op) in operations:
+            left = evaluate(node.left)
+            right = evaluate(node.right)
+            if isinstance(node.op, ast.Pow) and abs(right) > 100:
+                raise ValueError("That exponent is too large.")
+            try:
+                result = operations[type(node.op)](left, right)
+            except (OverflowError, ZeroDivisionError) as error:
+                raise ValueError("That calculation is undefined or too large.") from error
+            if abs(result) > 10**100:
+                raise ValueError("That result is too large.")
+            return result
+        if isinstance(node, ast.UnaryOp) and type(node.op) in unary:
+            return unary[type(node.op)](evaluate(node.operand))
+        raise ValueError("I can only calculate arithmetic expressions.")
+
+    return str(evaluate(tree))
+
+
+def _move_to_recycle_bin(path_text: str) -> str:
+    path = _resolve_file_target(path_text)
+    if os.name != "nt":
+        raise RuntimeError("Moving files to the Recycle Bin is supported on Windows only.")
+
+    class SHFILEOPSTRUCTW(ctypes.Structure):
+        _fields_ = [
+            ("hwnd", ctypes.c_void_p),
+            ("wFunc", ctypes.c_uint),
+            ("pFrom", ctypes.c_wchar_p),
+            ("pTo", ctypes.c_wchar_p),
+            ("fFlags", ctypes.c_ushort),
+            ("fAnyOperationsAborted", ctypes.c_int),
+            ("hNameMappings", ctypes.c_void_p),
+            ("lpszProgressTitle", ctypes.c_wchar_p),
+        ]
+
+    operation = SHFILEOPSTRUCTW()
+    operation.wFunc = 3  # FO_DELETE
+    operation.pFrom = str(path) + "\0\0"
+    operation.fFlags = 0x0040 | 0x0010 | 0x0004 | 0x0400  # undo, quiet, no prompt, no error UI
+    result = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(operation))
+    if result != 0 or operation.fAnyOperationsAborted:
+        raise RuntimeError(f"Windows could not move {path} to the Recycle Bin (error {result}).")
+    return f"Moved {path} to the Recycle Bin."
+
+
+def _sync_action(name: str, arguments: dict[str, Any]) -> str:
+    if name == "open_app":
+        return chat_commands.handle_message(f"open {arguments['name']}")
+    if name == "open_project":
+        return laptop_tools.open_project(arguments["name"])
+    if name == "open_chrome_profile":
+        return chat_commands.open_chrome_profile(arguments.get("name"), url=arguments.get("url"))
+    if name == "open_claude_code":
+        return laptop_tools.open_claude_code()
+    if name == "prefill_claude_code":
+        return laptop_tools.prefill_claude_code(
+            arguments["prompt"],
+            project=arguments.get("project"),
+        )
+    if name == "calculator":
+        return f"{arguments['expression']} = {_calculate(arguments['expression'])}"
+    if name == "delete_file":
+        return _move_to_recycle_bin(arguments["path"])
+    if name == "open_path":
+        from jarvis.tools.desktop import open_path
+
+        return open_path(arguments["path"])
+    if name == "run_agent_task":
+        from jarvis.tools.agents import run_agent_task
+
+        return run_agent_task(arguments.get("project", ""), arguments.get("prompt", ""))
+    if name == "run_tests":
+        from jarvis.tools.coding import run_tests
+
+        return run_tests(arguments.get("project", ""))
+    if name == "wifi_off":
+        from jarvis.tools.system_settings import wifi_off
+
+        return wifi_off()
+    raise RuntimeError(f"Action {name} has no local handler.")
+
+
+class BrowserActionLoop:
+    def __init__(self):
+        self.loop = asyncio.new_event_loop()
+        self.ready = threading.Event()
+        self.thread = threading.Thread(target=self._run, name="Jarvis browser actions", daemon=True)
+        self.thread.start()
+        self.ready.wait()
+
+    def _run(self):
+        asyncio.set_event_loop(self.loop)
+        self.ready.set()
+        self.loop.run_forever()
+
+    def run(self, action):
+        name, arguments = action["name"], action["arguments"]
+        handlers = {
+            "youtube_search": youtube_search,
+            "web_search": web_search,
+            "open_website": open_website,
+            "open_result": open_result,
+            "read_page": read_page,
+            "close_browser": close_browser,
+            "set_browser": set_browser,
+        }
+        handler = handlers.get(name)
+        if handler is None:
+            raise RuntimeError(f"Browser action {name} has no handler.")
+        future = asyncio.run_coroutine_threadsafe(handler(**arguments), self.loop)
+        try:
+            return future.result(timeout=65)
+        except FutureTimeout as error:
+            future.cancel()
+            raise RuntimeError(f"Browser action {name} exceeded its time limit.") from error
+
+    def close(self):
+        if self.thread.is_alive():
+            future = asyncio.run_coroutine_threadsafe(close_browser(), self.loop)
+            try:
+                future.result(timeout=5)
+            except FutureTimeout:
+                future.cancel()
+            finally:
+                self.loop.call_soon_threadsafe(self.loop.stop)
+                self.thread.join(timeout=2)
+                if not self.thread.is_alive():
+                    self.loop.close()
+
+
+def execute_action(action: dict[str, Any], browser_loop: BrowserActionLoop) -> str:
+    if action["name"] in {
+        "youtube_search",
+        "web_search",
+        "open_website",
+        "open_result",
+        "read_page",
+        "close_browser",
+        "set_browser",
+    }:
+        return browser_loop.run(action)
+    return _sync_action(action["name"], action["arguments"])
+
+
+def validate_confirmation(plan: PendingPlan, phrase: str) -> None:
+    if not any(action["destructive"] for action in plan.actions):
+        raise RuntimeError("This plan does not contain a destructive action.")
+    if plan.confirmation_phrase is None or phrase != plan.confirmation_phrase:
+        raise RuntimeError("Confirmation text must exactly match the displayed file target.")
+
+
+def confirmation_for(actions: list[dict[str, Any]]) -> str | None:
+    destructive = [action for action in actions if action["destructive"]]
+    if not destructive:
+        return None
+    if len(actions) != 1 or len(destructive) != 1:
+        raise RuntimeError("Destructive actions must be requested and confirmed one at a time.")
+    target = _resolve_file_target(destructive[0]["arguments"]["path"])
+    return f"DELETE {target}"

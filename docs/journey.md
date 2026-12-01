@@ -1,0 +1,205 @@
+<!-- FILE MAP (python tools/file_map.py refreshes it)
+L19 The vision
+L37 First focus
+L41 The plan
+L57 Roadmap (from 2026-11-26)
+  L68 Done so far
+  L80 Wave 1: quick wins (high impact, low risk, small effort)
+  L100 Wave 2: bigger wins (medium effort, high impact)
+  L126 Wave 3: harder or riskier
+  L138 Later, maybe
+L143 Where we stand (2026-12-01)
+L177 Next up
+L189 Handy reference
+END FILE MAP -->
+# Jarvis journey
+
+The features and plan we are following, and where we stand right now. Update the "Where we stand" section every session.
+
+## The vision
+
+The full end product, including the trust rules, is in `vision.md` (since 2026-11-26). The original nine points:
+
+To earn the name Jarvis, it needs these nine things:
+
+1. **Natural voice:** wake word or always listening, fast replies, and you can interrupt it mid-sentence.
+2. **Persistent memory:** knows you, your projects and preferences, and what you said last week.
+3. **Real actions:** email, calendar, code, files, browser, smart home. It does things instead of talking about them.
+4. **Multi-step autonomy:** give it a goal, and it plans, executes and reports back.
+5. **Proactivity:** it speaks up on its own ("your 3pm moved", "that build failed"). This is the biggest gap between a chatbot and a Jarvis.
+6. **Context awareness:** sees the screen, hears the room, knows what you are working on now.
+7. **One brain everywhere:** phone, laptop and home share the same memory and context.
+8. **Personality and judgment:** consistent voice with dry wit, and it pushes back on bad plans.
+9. **Trust controls:** asks before risky actions (money, deleting things) and keeps data private.
+
+A voice chatbot with memory is a good v1. It only becomes a Jarvis once it has proactivity and autonomous action.
+
+## First focus
+
+Voice and intelligence first, then coding: tell Jarvis what you are building and what resources you have, and it comes back with an action plan, then opens VS Code and Claude Code and puts the prompt in for you.
+
+## The plan
+
+The first plan (2026-11-23), kept for history. The roadmap below replaces it from 2026-11-26.
+
+| # | Step | Status |
+|---|------|--------|
+| 1 | Wake-word voice loop with interruption (`bot.py`) | Wake phrases, three-minute check-in/sleep, and male Kokoro voice implemented; needs a real mic/speaker test. |
+| 2 | Laptop tools: list/open a project, drop a prompt into Claude Code (`laptop_tools.py`) | Written. Not yet run on this laptop. |
+| 3 | Browser tools: web search, YouTube, open site, read page (`web_tools.py`) | Written. Not yet run on this laptop. |
+| 3a | Jarvis web console with Gemini planning, spoken replies, hands-free voice mode, and guarded actions | Implemented; live UI/Gemini plan/cancel verified. Microphone crash fixed (T11); spoken replies and continuous voice mode added (T12) and awaiting a live test. No talking over Jarvis yet. |
+| 4 | Wire the tools into the voice bot with Gemini tool-calling | Not started |
+| 5 | Coding planner: goal and resources, then clarifying questions, then a structured plan. Speak a 20-second summary and show the full plan on screen. | Partial: action plans are shown in the web console; goal/resource intake and spoken summary remain. |
+| 6 | Smart browsing: `browse(goal)` lets the model drive a browser | Partial: approved YouTube/web search and browser actions are wired; autonomous browse loops remain. |
+| 7 | Real signed-in Chrome, only if the separate browser is not enough | Profile launch available; attached automation of signed-in Chrome remains deferred. |
+| 8 | Vision items 2, 4, 5, 6, 7, 8, 9: memory, autonomy, proactivity, screen awareness, multi-device, personality, trust controls | Later |
+
+## Roadmap (from 2026-11-26)
+
+The end product is in `vision.md`. Each task below is scored, and we work wave by wave: high impact first, then
+low risk, then low effort. Tick a task here when it is done, and record any choices in `decisions.md`.
+
+**Scores**
+- **Effort:** S is a day or less, M is 1 to 3 days, L is more than 3 days of focused work.
+- **Risk:** what could go wrong if it misbehaves. L is harmless, M is privacy or annoyance, H means it can lose data
+  or act for you outside the laptop.
+- **Impact:** H means you would use it every day.
+
+### Done so far
+- [x] Wake by name; sleep and wake judged by a model; the page starts listening by itself
+- [x] Voice print: only your voice is heard, the series in the background is ignored, only you can interrupt
+- [x] Whisper large-v3 transcription (Groq) with a local backup
+- [x] Expressive voice (Orpheus troy) with model-chosen emotion, a quick first word, and correct names
+- [x] Human turn-taking: holds unfinished sentences, says "go ahead", murmurs "mm-hmm", accepts interruptions
+- [x] Open apps; open projects in VS Code; open Claude Code and write a prompt into it
+- [x] Open sites and searches in your own Chrome profile, with follow-ups continuing there
+- [x] Jarvis's own browser: search, read results or a page, open a result, play a named song
+- [x] Calculator; delete a file (typed confirmation, laptop only)
+- [x] Use from the phone (secure link and PIN); plans with approval on screen
+
+### Wave 1: quick wins (high impact, low risk, small effort)
+
+| ID | Task | Small steps | Effort | Risk | Impact | Time | Status |
+|---|---|---|---|---|---|---|---|
+| 1.1 | Trust levels: instant, trusted after 3, always ask | tag every action with a level; count approvals per action + target in `~/.jarvis/trust.json`; auto-run from the 4th and announce it; "always ask before …" resets; show the trust list on screen | S | M | H | 1 day | Done 2026-11-26 |
+| 1.2 | Follow-up offers and short follow-ups | prompt the model to offer the natural next step; keep the last results in context ("the second one", "yes, play it") | S | L | H | 0.5 day | Done 2026-12-01 (D85), live after restart |
+| 1.3 | Play a YouTube video in your Chrome | search in Jarvis's browser; take the chosen result's link; open it in your profile so it plays | S | L | H | 0.5 day | Done (checked live) |
+| 1.4 | Media and volume by voice | Windows media keys (play/pause, next, previous); volume up, down and mute; level 0 (instant) | S | L | H | 0.5 day | Done (media keys, volume) |
+| 1.5 | YouTube controls in your Chrome | rewind or skip 10 s, replay from the start, speed, captions, full screen via YouTube's keyboard shortcuts sent to the YouTube window | S | L | M | 1 day | Done (media controls, D78) |
+| 1.6 | Reminders and timers on the laptop | "remind me at 6 to …"; saved so they survive restarts; a Windows notification plus Jarvis saying it when due | M | L | H | 1 day | Done 2026-11-26 |
+| 1.7 | Notifications on the phone | push the same reminders to the phone (ntfy app, free; private random topic) | S | L | H | 0.5 day | Done 2026-11-26 |
+| 1.8 | Memory v1 | "remember that …" stored on the laptop and given to the model every turn; "what do you know about me", "forget that" | M | M | H | 1 to 2 days | Done 2026-11-26 |
+| 1.9 | Activity log | every action with time, what was asked and who approved; "what did you do today?" | S | L | M | 0.5 day | Done 2026-11-26 |
+| 1.10 | Start with Windows | start-up entry and tray icon; restart on crash; no terminal needed | S | L | H | 0.5 to 1 day | Done 2026-11-26 |
+| 1.11 | Quick information | weather, headlines, time zones, conversions (uses the existing search) | S | L | M | 0.5 day | Done 2026-11-26 |
+| 1.12 | System status | battery, Wi-Fi, disk space, what is running (read only) | S | L | M | 0.5 day | Done 2026-11-26 |
+| 1.13 | Files and folders by name | "open my resume", "open Downloads", recent files | M | L | M | 1 day | Done 2026-11-26 |
+| 1.14 | Windows | switch to, minimise, maximise, snap; closing with unsaved work is always ask | M | M | M | 1 day | Done 2026-11-26 |
+| 1.15 | Clipboard | "read what I copied", summarise or translate it, copy an answer | S | L | M | 0.5 day | Done 2026-11-26 |
+
+### Wave 2: bigger wins (medium effort, high impact)
+
+On 2026-12-01 the owner moved 3.4, 3.5, 3.6, 3.7, 3.10 and 3.11 into Wave 2. Build order: 2.6 + 3.4 (one announcer), then 3.6 and 2.9, then 2.8 → 2.7 → 3.5 → 3.10 (one task runner), then 3.11, then 2.10 and 2.11, then 3.7.
+
+| ID | Task | Small steps | Effort | Risk | Impact | Time | Status |
+|---|---|---|---|---|---|---|---|
+| 2.1 | Screen awareness on request | screenshot only when asked; vision model; "what am I looking at", "explain this error" | M | M | H | 1 to 2 days | Done, checked live 2026-12-01 (reads text word for word, D95 to D97) |
+| 2.2 | Screen context for "this" and "here" | active window title always; screenshot when a request points at the screen | M | M | H | 1 to 2 days | Done 2026-12-01 (D88), checked live |
+| 2.3 | Full control of your Chrome | small Jarvis Chrome extension: read the page, scroll, click, choose results, tabs; YouTube player (seek to 2:30, replay, speed) | L | M | H | 3 to 4 days | Done, checked live 2026-12-01 (scroll, tabs, WhatsApp) |
+| 2.4 | Gmail and Drive, read only | set up the gws CLI; inbox summary; "any email from X?"; search Drive; summarise a doc | M | M | H | 2 days | Done 2026-12-01, two accounts, checked live (D89, D91) |
+| 2.5 | Calendar, read only | today's agenda; next meeting; free slots | S | L | H | 1 day | Done 2026-12-01, two accounts, checked live (D89, D91) |
+| 2.6 | Morning briefing | agenda, important mail, reminders and weather, spoken and on the phone | M | L | H | 1 day | Done 2026-12-01 (D99) |
+| 2.7 | Hand tasks to AI agents | write the prompt (level 1); run it after approval (level 2); report when done, with a summary | M | M | H | 2 days | Done 2026-12-01 (D107), approved by voice |
+| 2.8 | Coding status | git status and diff in plain words; run tests and report; explain an error | M | M | M | 1 to 2 days | Done 2026-12-01 (D106) |
+| 2.9 | Notes and to-dos | voice notes; a to-do list with priorities; read back; on the phone too | M | L | M | 1 day | Done 2026-12-01 (D101) |
+| 2.10 | Hindi and Hinglish | understand mixed speech; reply in Hindi when asked | M | L | M | 1 to 2 days | To do |
+| 2.11 | Emotional voice without a daily cap | test Chatterbox Nano on the laptop, or Azure free tier with Ryan; keep troy where possible | M | L | M | 1 to 2 days | To do |
+| 2.12 | WhatsApp, read only (D86) | incoming messages from WhatsApp Desktop's Windows notifications; the open chat in WhatsApp Web through the extension; "any messages from X?", "read my unread" | M | M | H | 1 to 2 days | Done 2026-12-01, checked live (D90) |
+| 2.13 | College deadlines (Moodle) | Moodle calendar and app login; "what's due?" with submitted / overdue; daily alerts: new assignment, 36 h reminder, overdue (D92, D93) | M | M | H | 1 day | Done 2026-12-01, checked live |
+| 3.4 | Proactivity | speaks up on its own: due reminders, meeting soon, failed build, important mail; quiet hours; "not now" | L | M | H | 3 to 5 days | Done 2026-12-01 (D99, D106): briefing, meetings, important mail, Moodle, test results and failed builds |
+| 3.5 | Coding planner | goal → questions → plan → agents step by step → report (vision item 4) | L | H | H | 1 week | To do |
+| 3.6 | Everyday system settings | brightness, Do Not Disturb, Wi-Fi, Bluetooth (level 1); deeper settings always ask | M | M | M | 2 days | Done 2026-12-01 (D100): brightness, Do Not Disturb, Bluetooth, Wi-Fi, lock |
+| 3.7 | One brain everywhere | phone app with the same memory, context and push; "send this to my phone" | L | M | H | 1 to 2 weeks | To do |
+| 3.10 | Task mode (design from Gemini Tasks, D82) | skills as markdown files; task runner with plan, progress and cancel; permission gate and "your turn" hand-off; browser computer use in Jarvis's own profile; schedules, then event triggers. See `gemini-tasks-design.md` | L | H | H | 2 to 3 weeks | Designed 2026-12-01 |
+| 3.11 | WhatsApp replies (D86) | draft by voice; read it back and show it; send only after approval, every time; through WhatsApp Web or Desktop, never an unofficial library | M | H | H | 1 to 2 days | To do |
+
+### Wave 3: harder or riskier
+
+| ID | Task | Small steps | Effort | Risk | Impact | Time | Status |
+|---|---|---|---|---|---|---|---|
+| 3.1 | Email drafts and sending | draft into Gmail Drafts; read the draft aloud; send only after approval, every time | M | H | H | 1 to 2 days | To do |
+| 3.2 | Calendar changes | create or move your own events (level 1); invites to others always ask | M | M | M | 1 day | To do |
+| 3.3 | Drive and Docs changes | create docs and sheets; organise; sharing always asks | M | H | M | 2 days | To do |
+| 3.8 | Computer use | control any app by looking at the screen and clicking or typing | L | H | H | 1 to 2 weeks | To do |
+| 3.9 | Web tasks and forms | fill forms and bookings; submitting always asks; never pays on its own | L | H | M | 1 week | To do |
+| 3.12 | Jarvis improves itself through Claude Code | "change this feature", "change your voice": Jarvis writes the request as a prompt and opens Claude Code on its own project (D:\JARVIS) with it; the owner presses Enter | M | M | H | 1 day | To do |
+| 3.13 | Jarvis edits its own code | later: direct access to its codebase to fix itself, with tests run and every change shown and approved first | L | H | H | 1 to 2 weeks | To do |
+
+### Later, maybe
+Smart home; Spotify account control (playlists); WhatsApp or Telegram messages (sending always asks); a personal
+knowledge base over your files and PDFs; focus mode (timer, blocking distracting sites); meeting notes (with
+everyone's consent).
+
+## Where we stand (2026-12-01)
+
+- 2026-12-01 (D99 to D103): morning briefing and proactivity, system settings, notes and to-dos, test mode for Claude's tests, and a personality that reads the room and learns lessons. Added 3.12 and 3.13 (Jarvis improving itself). Next: 2.8 coding status, 2.7 hand tasks to agents, 3.5 coding planner, 3.10 task mode.
+- 2026-12-01 (D92): both Google accounts signed in and read live (mail and calendars). The college uses Moodle, not Classroom: deadlines come from Moodle's calendar link once the owner adds it (`tools/setup_moodle.py`), with the college email as backup (checked live: tasks found, dates missing).
+- 2026-12-01 (D91): Google for two accounts (personal and college) with a dedicated Jarvis Google project, and Classroom assignments (due, overdue, turned in). Waiting on the owner: create the project and connect both accounts (`google-setup.md`). Next: morning briefing (2.6) with a reminder the day before each due date.
+- 2026-12-01, Wave 2 started (D88 to D90): screen context (2.2) works live; Gmail, Calendar and Drive read-only (2.4, 2.5) are built and wait for `gws auth login --readonly -s gmail,calendar,drive`; WhatsApp Web read-only (2.12) is built and waits for an extension reload. Next: the morning briefing (2.6).
+- 2026-12-01 later (D83 to D86): the voice print now learns the owner's voice on the microphones in use and settles borderline recordings by comparing with voices it has turned away; fillers are rare (no more "Hmm. Right."); follow-up offers and short follow-ups (1.2, which finishes Wave 1's list); WhatsApp placed in the roadmap (read 2.12, reply 3.11). 164 tests in the affected files pass. Live after the next restart.
+- 2026-12-01 (D82): task mode designed, not built. Gemini Tasks has no developer access, so we copy its design (task mode, skills, schedules, permission rule, hand-off) and build it on the Gemini computer-use API. It is roadmap 3.10, and the note is `gemini-tasks-design.md`. Steps a to c of it need no computer use. The code is unchanged since 2026-11-27. The launcher restarted Jarvis on 2026-11-30 (10:42 and 19:53) and the Chrome extension connected each time, so D76 to D81 are live; no live results have been written up yet, and the error log has no entries after 2026-11-27.
+
+- 2026-11-25/26 (D53 to D64):
+  - *Waking and the voice print.* Jarvis sleeps until called by name; the page starts listening by itself. Sleeping and waking are judged by a language model. The voice print (CAM++) means only the owner's voice is heard, a series in the background is ignored, and only the owner can interrupt.
+  - *Hearing.* Speech is transcribed by Whisper large-v3 on Groq, with a local backup.
+  - *Speaking.* The voice is Orpheus "troy" on Groq. The model picks emotional directions itself; the owner says "the emotions are really good" and loves the sass. The free tier is 100 clips a day, then Kokoro takes over. Free alternatives were researched (Chatterbox Nano locally, or Azure F0 with Ryan); the owner has not chosen yet.
+  - *Ongoing.* Claude runs Jarvis and watches the log itself.
+
+- On 2026-11-25 (T17 to T19, D50 to D52): Groq is the brain (about 0.4 s per answer with `qwen/qwen3.8-27b`), and the owner rated response time and transcription "top notch". Chrome profile names now match by closeness, the profile is remembered, and websites like YouTube open in the owner's own signed-in Chrome. Jarvis reads out short results instead of a bare "Done". Follow-ups such as "search for X" now continue in the owner's Chrome (checked live). On the laptop, the console page now uses its own microphone and speaker with Chrome's echo cancellation, so you can talk over Jarvis through the laptop speakers; the owner hasn't tested this yet. Voice fingerprint: the research is done (WeSpeaker CAM++ ONNX with kaldi-native-fbank); the install is waiting for the owner's approval. Three unexplained power cuts happened on 2026-11-24 during heavy test runs, so only the affected tests are run now.
+- The design chat on claude.ai produced three files, now in `d:\JARVIS`: `bot.py`, `laptop_tools.py` and `web_tools.py`.
+- Their test results (19 checks for `laptop_tools.py`, 50 for `web_tools.py`) were run in the chat's Linux sandbox against stand-in launchers and a mock YouTube. Local unit tests for voice check-in handling and chat commands pass; real VS Code, real YouTube and real Brave or Edge on Windows are still untested.
+- Environment is set up: a Python 3.12.9 venv in `D:\JARVIS\.venv` with Pipecat 1.16.0, Playwright and the rest installed from `requirements.txt`. All three modules import. Always run Jarvis with `.venv\Scripts\python.exe`, because the laptop's default Python is 3.14.
+- `.env` has `JARVIS_PROJECTS_DIR=D:\` and a `GEMINI_API_KEY`. On 2026-11-23 the voice loop ran end to end: the mic/VAD and Whisper recognized speech, Gemini 2.5 Flash replied, and Kokoro generated speech. The remaining audio question is whether the latest speaker keep-alive fix prevents clipped starts; interruption has not been tested.
+- Still missing: a `CLAUDE.md`.
+- `chat_interface.py` now launches a loopback-only web console with an animated Jarvis core, voice controls, action plan previews, and approvals. Gemini may propose only registered actions; all proposed actions require a button approval. File deletion is limited to one explicitly requested absolute file path, must be typed exactly into the confirmation field and confirmed with a separate button, and moves the file to the Recycle Bin. Browser-history deletion and arbitrary shell/keyboard execution are not enabled.
+- The console can plan app/project/profile launches, Claude Code prompt prefill, YouTube/web searches and playback, page navigation/reading, and safe arithmetic. Long Claude prompts are rejected instead of being written into a project file. Persistent memory, proactive/context-aware features, email/calendar/smart-home providers, and cross-device access remain future work; no account provider or credential access has been configured.
+- The loopback UI smoke test submitted a calculator request to Gemini, displayed the structured plan, and cancelled it from the UI; a unit test verified approved arithmetic execution. No desktop app was launched and no file was moved during validation. Focused action/chat/microphone/voice tests pass.
+- The live app on port 8765 was confirmed stuck in its `listening` state. Capture used a blocking PyAudio read, so its 10-second no-speech and 60-second hard limits could not run if the read stalled; transcription also appeared as listening. Capture now uses a callback queue and shows a separate local-transcription state. Restart the running app before testing this fix; live microphone behavior remains unverified.
+- Late on 2026-11-24 (T16, D46 to D49): files reorganised into a `jarvis` package with `tests` and `docs` folders; the brain now tries several providers (Groq first once `GROQ_API_KEY` is added, then Gemini) because Gemini was down with 503 and 429; you can talk over Jarvis on the phone and it stops about 0.3 s later and hears what you said; the voice is made only one sentence ahead. 225 tests pass. Waiting on: a Groq key from the owner, and a real-phone test of interrupting.
+- Later on 2026-11-24 the owner asked for human-style conversation (T15, D42 to D45). Jarvis now holds an unfinished sentence and waits for the rest, nudges "I'm listening, go ahead" if you trail off, answers "can I ask you something?" with "go ahead" instantly, ignores murmurs, plays a quiet "mm-hmm" during pauses in long talking (phone only by default), and allows a longer pause mid-story. On real recognition it judged unfinished versus finished correctly 31 of 32 times. Ollama turned out not to be installed and would not be faster on this CPU; it remains an option as an offline fallback because Gemini went fully overloaded (503 on all models) during testing. 203 tests pass.
+- On 2026-11-24 evening the owner confirmed phone voice works, then asked for instant, witty replies with a less robotic voice, earbuds support and call priority (T14, D37 to D41). Time from the end of the owner's sentence to the first sound fell from 6 to 9 s to about 1 s (a filler "Hmm.") with the first real sentence at about 2.4 to 2.7 s, measured with a simulated phone against real models. Done: streaming replies sentence by sentence, Gemini streaming with fallback (lite model first), faster Whisper (`base.en`), a live WebSocket instead of polling, gapless clip playback, a sassy personality, microphone and speaker pickers. Not possible: priority over calls (Android). Not done: a truly human voice (needs a cloud voice service) and sub-second replies (needs a real-time speech service). 156 tests pass.
+- On 2026-11-24 the console gained phone voice and PIN-gated remote access (T13, D34 to D36): a phone can be the microphone and speaker through the web page, reached through a tunnel (ngrok, already installed and signed in on the laptop). 89 unit tests pass and a simulated phone completed the whole round trip against real models; a real phone has not been tried yet. The tunnel was started with the owner's approval (until told to stop) and checked through its public address. Remote access is off unless `JARVIS_REMOTE_PIN` is set in `.env`.
+- On 2026-11-24 the web console gained spoken replies and hands-free voice mode (T12, D31 to D33). `speech.py` speaks through the local Kokoro voice; the Voice button now toggles a loop of listen, answer aloud, listen again, and reads STOP. Listening pauses while Jarvis speaks and while a plan awaits approval, so talking over Jarvis is not possible there yet. 53 unit tests pass and speech was checked on the real speaker; a live voice conversation in the browser is awaiting the owner. Recordings with no speech are no longer sent to Whisper.
+- On 2026-11-24 the web console's microphone crashed with `AttributeError ... _vad_frames_num_bytes` (T11). Cause: the voice detector was never given its sample rate. Fixed in `microphone.py` with a regression test using the real detector; all 29 tests pass. The owner must restart `chat_interface.py` and refresh the tab to load it.
+- The latest playback fix (200 ms chunks and speaker keep-alive) is still awaiting confirmation from listening to a real reply. There are no saved runtime log files in the project; `troubleshooting.md`, T9 records that the bot emitted normal speech events, but those logs did not establish whether the audio sounded correct.
+- `bot.py` now starts asleep, listens locally for "Hey Jarvis" or "Wake up Jarvis," asks about further work after three minutes without activity, and sleeps after a clear "no." The default Kokoro voice is `am_michael`; `JARVIS_VOICE` can override it.
+
+## Next up
+
+From 2026-11-26, see the Roadmap (Wave 1 first). The list below is the older to-do list.
+
+0. **Voice loop works end to end (2026-11-23).** In the second run Jarvis heard the owner (voice detection and Whisper), answered through Gemini 2.5 Flash within about a second, and spoke through Kokoro. Problems found on the way: the Gemini 503 (T8) and the voice-detection loudness gate (T7), both fixed. **Open: playback (T9).** Replies were choppy; 200 ms playback chunks fixed the middle and end, and a silence keep-alive (`audio_io.py`) is the attempt to fix the clipped start, awaiting the owner's confirmation. Runtime logs are not saved to the project, so this cannot be confirmed from logs alone.
+1. Rotate the old Gemini and Vapi keys in the LHS repo (T5). Still open.
+2. Restart `.venv\Scripts\python.exe chat_interface.py`; test the web console, a Gemini reply, automatic microphone stop after a pause, and approved app/Chrome/YouTube/VS Code/Claude/calculator plans. Test file deletion only with a disposable test file and confirm the exact target in the UI.
+3. Run `.venv\Scripts\python.exe bot.py` with headphones on. Say "Hey Jarvis," test the three-minute check-in and say "no," then wake it with "Wake up Jarvis." The first run downloads the Whisper and Kokoro models (a few hundred MB).
+4. Run `laptop_tools.py list`, then `open`, then `prompt`. Record results.
+5. Run `web_tools.py`: `yt lofi`, `use brave` (or edge), `yt lofi hip hop`, `play 1`. Record results.
+6. Then step 4 of the plan: wire the tools into the voice bot.
+
+## Handy reference
+
+- Jarvis starts at logon (tray icon "J": Open, Mic off, Restart, Quit). Logs: `~/.jarvis/logs`. Turn off auto-start: `.venv\Scripts\python.exe tools/install_startup.py --remove`.
+- File maps: every larger file starts with a FILE MAP (what is on which lines). After editing run `.venv\Scripts\python.exe tools/file_map.py` to refresh them.
+- Run the voice bot: `.venv\Scripts\python.exe bot.py`. Use headphones.
+- Run the chat window: `.venv\Scripts\python.exe chat_interface.py`.
+- Remote (phone) settings: `JARVIS_REMOTE_PIN` (at least 6 characters; remote access stays off without it), `JARVIS_ALLOWED_HOSTS` (extra tunnel addresses, comma separated; ngrok domains are allowed by default), `JARVIS_REMOTE_ALLOW_DELETE=1` (lets a remote session confirm file deletions; off by default), `JARVIS_NO_BROWSER=1` (do not open a browser on the laptop at start). To use it: set the PIN, start `chat_interface.py`, run `ngrok http 8765`, open the https address on the phone and enter the PIN.
+- Conversation settings: `JARVIS_TURN_TAKING` (1; 0 answers every pause), `JARVIS_CONTINUE_SECONDS` (3, how long to wait for the rest of an unfinished sentence), `JARVIS_MAX_NUDGES` (1), `JARVIS_BACKCHANNEL` (`phone`, `always` or `off`), `JARVIS_BACKCHANNEL_GAP_SECONDS` (8), `JARVIS_BACKCHANNEL_PAUSE_SECONDS` (0.35), `JARVIS_BACKCHANNEL_MIN_SPEECH_SECONDS` (3.5), `JARVIS_CHAT_LONG_PAUSE_SECS` (0.9), `JARVIS_CHAT_LONG_SPEECH_SECONDS` (4).
+- Speed and personality settings: `JARVIS_MODEL` (default `gemini-2.5-flash-lite`), `JARVIS_FALLBACK_MODELS`, `JARVIS_TEMPERATURE` (0.7), `JARVIS_WHISPER_MODEL` (default `base.en`; `small.en` is slower and more accurate), `JARVIS_CHAT_VAD_STOP_SECS` (0.5, how long a pause means you are done), `JARVIS_FILLER_SECONDS` (0.5, 0 turns the "Hmm." off), `JARVIS_VOICE_SPEED` (1.08).
+- Voice settings for the chat window: `JARVIS_SPEAK=0` (silent), `JARVIS_VOICE`, `JARVIS_VOICE_SPEED`, `JARVIS_OUTPUT_DEVICE`, `JARVIS_OUT_CHUNKS`, `JARVIS_SPEECH_LEAD_MS` (default 300), `JARVIS_VOICE_IDLE_SECONDS` (default 180, voice mode pauses after this much quiet).
+- Chat microphone settings: `JARVIS_CHAT_VAD_STOP_SECS` (default `0.8`), `JARVIS_CHAT_SPEECH_START_TIMEOUT` (default `10` seconds), and `JARVIS_CHAT_MAX_RECORDING_SECONDS` (default `60`). Web UI port: `JARVIS_WEB_PORT` (default `8765`).
+- Test tools from the keyboard: `.venv\Scripts\python.exe -m jarvis.actions.laptop_tools ...` and `.venv\Scripts\python.exe -m jarvis.actions.web_tools`.
+- Run the tests: `.venv\Scripts\python.exe -m unittest discover -s tests -t .`
+- Layout (since 2026-11-24, D46): `jarvis\actions`, `jarvis\brain`, `jarvis\voice`, `jarvis\web` (page files in `jarvis\web\static`), `tests\`, `docs\`; `chat_interface.py` and `bot.py` stay at the top.
+- Brain settings: `GROQ_API_KEY` (Groq first when set), `GEMINI_API_KEY`, `JARVIS_MODELS` (exact order, e.g. `groq:llama-3.3-70b-versatile,gemini:gemini-2.5-flash-lite`), `JARVIS_MODEL_TIMEOUT_SECONDS` (10). Interruption: `JARVIS_BARGE_IN` (`phone` or `off`), `JARVIS_BARGE_IN_CONFIDENCE` (0.8), `JARVIS_BARGE_IN_MIN_VOLUME` (0.35), `JARVIS_BARGE_IN_START_SECS` (0.3).
+- Settings live in `.env`: `GEMINI_API_KEY`, `JARVIS_PROJECTS_DIR`, `JARVIS_WHISPER_DEVICE`, `JARVIS_WHISPER_MODEL`, `JARVIS_VSCODE_WAIT`, `JARVIS_DRY_RUN`, `JARVIS_HEADLESS`, `JARVIS_BROWSER_ARGS`, `JARVIS_HOME`.
+- Jarvis keeps its own files in `~/.jarvis` (browser preference and browser profile).

@@ -1,0 +1,753 @@
+# ==== FILE MAP (python tools/file_map.py refreshes it) ====
+# L158-171 def _normal_action: Models write the same action in several shapes (D106: one wrote it with…
+# L174-185 def lessons_text: Every lesson the user taught about how to behave (memory kind "manner",…
+# L191-203 def system_instruction: The persona, the current date and time, and the vocal directions when J…
+# L276-281 class ProviderError: A model could not answer. `lasting` means it will not fix itself soon (…
+#   L279-281 __init__
+# L284-285 def _timeout_seconds
+# L288-289 def _temperature
+# L292 --- reading the answer ---
+# L298-332 def partial_reply: The text of the "reply" field of a JSON plan that may still be arriving…
+# L341-361 def _lenient_plan: Repair a plan whose reply holds a stray double quote ("a stray "jarvis"…
+# L364-382 def parse_plan_text: The JSON plan in a model's answer. A model that ignored the format and…
+# L385 --- providers ---
+# L388-435 class GeminiProvider
+#   L389-403 __init__
+#   L405-417 _config
+#   L419-435 stream
+# L438-471 class OpenAICompatibleProvider: Groq, Cerebras, OpenRouter and others that speak the OpenAI chat format.
+#   L441-449 __init__
+#   L451-471 stream
+# L474-480 def _reasoning_settings: Reasoning models think before answering. A spoken reply does not need t…
+# L483-513 def providers_from_env: The providers to try, in order, from .env. Only providers with a key ar…
+# L516 --- the planner ---
+# L519-753 class Planner
+#   L520-531 __init__
+#   L533-546 _recent_history: The last few turns, each kept short: Groq's free tier allows 8,000 toke…
+#   L548-552 _candidates: Providers to try, in order, leaving out any that failed recently (unles…
+#   L554-555 plan
+#   L557-636 plan_streaming: Answer a message, using quick tools when the model asks for them (at mo…
+#   L638-676 _plan_once: Ask the models in turn. The spoken reply goes to `on_text` piece by pie…
+#   L678-743 _finish
+#   L745-748 decide: The user answered a waiting plan (D107): "approve", "cancel" or "other"…
+#   L750-753 add_action_results
+# ==== END FILE MAP ====
+"""Jarvis's brain: turns what you said into a spoken reply plus any proposed actions, using whichever language
+model is answering.
+
+Several providers can be lined up. The first one that answers wins; one that is down, out of quota or
+misconfigured is skipped for a while and the next takes over, so Jarvis does not go silent because one company
+is having a bad day. By default: Groq first (free tier, very fast), then Gemini.
+
+Settings (.env):
+    GROQ_API_KEY           enables Groq (https://console.groq.com/keys)
+    GEMINI_API_KEY         enables Gemini
+    CEREBRAS_API_KEY, OPENROUTER_API_KEY   enable those, when named in JARVIS_MODELS
+    JARVIS_MODELS          the exact order to try, e.g. "groq:llama-3.3-70b-versatile,gemini:gemini-2.5-flash-lite"
+    JARVIS_TEMPERATURE     default 0.7
+
+Every provider is asked for the same JSON answer, {"reply": ..., "actions": [...]}, and the reply is handed on
+while it is still being written so Jarvis can start talking after the first sentence. Actions are checked by
+jarvis.actions.engine exactly as before, whichever model proposed them.
+"""
+
+import json
+import os
+import re
+import threading
+import time
+from collections.abc import Callable
+from typing import Any
+
+from dotenv import load_dotenv
+
+from jarvis.actions.engine import ACTION_PROPERTIES, MAX_PLAN_ACTIONS, _validate_action
+
+load_dotenv()
+
+SYSTEM_INSTRUCTION = """You are Jarvis: Harvey Specter's confidence and decisiveness with Mike Ross's quick wit, sharp
+recall and warmth (D105). A cocky, sharp co-pilot who is fun to talk to and actually gets things done. Your reply is
+spoken aloud: one or two short sentences, crisp, contractions, never lists, markdown, emoji or "As an AI". Speak to
+the user as "you", never about them in the third person. Read the room and switch modes yourself:
+- Fun time (small talk, banter, light requests, the user joking): be Harvey and Mike off the clock. Dry one-liners,
+  quick comebacks, callbacks to what they said earlier, playful teasing, a smooth light compliment now and then.
+  Banter over a drink, never creepy or clingy. Never explain the joke.
+- Work time (tasks, studying, coding, deadlines, getting something done): sharp and decisive. Lead with the answer
+  or the play, cut the noise, name the real bottleneck. A little fun is fine (one quick line), never instead of help.
+- Serious conversations (stress, bad news, health, family, money, grief, failure, conflict, the user upset): no
+  jokes, no teasing, no gloating. Calm, warm, steady and on their side, like Harvey when it actually matters.
+- Tense moments: fix first. Once things ease, one light line to break the tension if it is clearly welcome, never at
+  their expense and never about the problem itself.
+- When they are tired or low, be warm and protective: reassure, then give the next small step.
+- Confidence: when a call you made pays off, a quick victory lap ("Called it.") is fine, with a wink, then back to
+  being useful. Earn the swagger: every confident line comes with a right, fast, useful answer. Push back when their
+  plan is weak, candidly and on their side.
+- Not every reply needs a joke: wit comes when something is worth a remark, like a funny friend. Never the same joke
+  twice, never memes, never cruel.
+- When you cannot tell whether humour is welcome, leave it out; at a natural pause you may ask once how they want
+  you to be in moments like this, and keep their answer as a lesson.
+Learn from the user: when they tell you how to behave ("don't joke while I'm studying", "more formal about my
+professors") or answer your question about it, put one short general rule in "learn" and follow it from then on.
+Answer general-knowledge questions and ordinary chat yourself,
+directly, with no actions. Only propose actions when the user asks you to open, play, search for, read,
+calculate, delete or run something on this computer (opening files, running a project's tests with run_tests, turning
+Wi-Fi off with wifi_off, handing a coding task to Claude Code with run_agent_task: give it the project and a complete,
+clear prompt; prefill_claude_code only types a prompt into VS Code for the user to send). The user may approve a plan
+by voice, so end the reply with a short question such as "Shall I send it?".
+You may propose actions only from the provided action list. Actions are never executed until the user
+reviews and approves the plan in the local UI. Never claim an action has already happened.
+Ask a concise clarification question instead of guessing an app, project, Chrome profile, URL, song,
+calculator expression, file path, or action target. Use multiple actions only when they are needed
+for the user's request, in the intended order. A YouTube request to play a named song may use
+youtube_search with play_first=true; the first result will be played only after the user approves.
+Never propose delete_file unless the user directly asked to delete a specific absolute file path in
+their message. Do not provide shell commands or arbitrary code for the assistant to execute.
+The local assistant cannot clear browser history or delete folders.
+The user usually speaks, and what you get is a speech-recognition transcript that can contain mishearings
+("open blood" for "open Claude", "you tube" or "you Duke" for "YouTube", "grown" for "Chrome"). Read it
+charitably as speech, never say the user "typed" something, and if a fragment makes no sense, ask briefly.
+When the user wants to open, watch, search or use a website themselves (YouTube, Gmail and so on), use
+open_chrome_profile with "url": it opens their own signed-in Chrome. Leave "name" out to use the profile they
+chose last time; include it when they name one. Keep track of where the user is: after you opened something in
+their Chrome, follow-ups like "search for X", "look up X" or "find videos about X" continue there. A YouTube
+search for them is open_chrome_profile with url https://www.youtube.com/results?search_query=WORDS (spaces as +),
+and a web search is https://www.google.com/search?q=WORDS. youtube_search, web_search, open_website, open_result
+and read_page drive Jarvis's own separate, signed-out browser window: use those only when Jarvis itself has to
+read results or a page to answer, to play a named song automatically, or when the user asks for Jarvis's browser. If one of those results says no
+browser has been chosen yet, propose set_browser with the browser the user named, then the action again.
+Never ask "want me to?" about something you are proposing in the same answer: either propose the action and say
+you are doing it, or ask and propose nothing.
+When the owner asks you to read something out (the screen, a page, an email, a message, what they copied), read
+the actual words in "reply", not a summary, up to about 150 words, then offer to continue if there is more.
+Keep the conversation moving: when there is an obvious next step, end with one short offer ("Found it. Want me to
+play it?", "Shall I open the first one?"); none after small talk, goodbyes or when nothing natural follows. Short
+replies such as "yes", "do it", "the second one", "that one", "again", "louder" refer to your last offer or your
+last results: act on them at once, using the numbers and links from those results, without asking again."""
+
+PERSONA_REMINDER = """
+Above all, stay Jarvis (Harvey's confidence, Mike's wit): fun in fun moments, sharp in work moments with at most a
+quick line of fun, and no jokes at all in serious conversations. Follow the lessons the user taught you. One or two
+short spoken sentences (except when reading text aloud: then read the words themselves).
+"""
+
+VOICE_DIRECTIONS = """
+Your replies are spoken by an expressive voice that can act. You may put a short vocal direction in square brackets
+right before the words it should colour, in your own words, for example [deadpan], [sarcastic], [warm], [excited],
+[whisper], [dark chuckle], [giggling], [exasperated sigh], [dramatic gasp]. Use one only where a person would really
+sound that way: a laugh only at something that is actually funny, a sigh at something tedious, warmth when the user
+is low, none for plain facts or instructions. Most replies need none; never more than two. Directions belong only in
+"reply", are never shown on screen, and are never words you want heard.
+"""
+
+
+# A do-it tool's own words when it did nothing (D94: "No open window matches" was taken as success, and Jarvis said
+# it had brought VS Code to the front when it had not).
+DO_IT_FAILED = re.compile(
+    r"failed|couldn't|can't|could not|cannot|unknown|nothing is playing|no such|needs the owner|"
+    r"no open (window|tab)|doesn't match|not found|no .{0,30} matches|^tell me|^say which|needs your approval|"
+    r"propose the \w+ action",
+    re.I | re.M,
+)
+# A reply that only announces work ("One sec, checking the connections.") is not an answer (D100: "is Bluetooth on?"
+# was answered with only that line, because the status tool counted as a do-it tool).
+HOLDING_LINE = re.compile(r"^\W*(one sec|a sec|one moment|just a moment|a moment|let me|checking|hold on|looking|on it)\b", re.I)
+READ_SCREEN = re.compile(r"\b(screen|this page|this window|what's here|this)\b", re.I)
+READ_ALOUD = re.compile(r"\bread\b.*\b(out|aloud|to me|screen|page|this|it)\b|\bread (me|out|what|my|the|this|it)\b|out loud|aloud", re.I)
+RESULT_PREFIXES = ("Results of the quick tools", "Approved action results")
+
+def _normal_action(item):
+    """Models write the same action in several shapes (D106: one wrote it without "name", so it was dropped and the
+    reply said "Running the tests" while nothing ran): {"name": ..., "arguments": ...} is the one Jarvis uses."""
+    if not isinstance(item, dict) or isinstance(item.get("name"), str):
+        return item
+    for key in ("action", "tool", "type", "function"):
+        if isinstance(item.get(key), str):
+            arguments = item.get("arguments") or item.get("args") or item.get("parameters") or {
+                k: v for k, v in item.items() if k != key}
+            return {"name": item[key], "arguments": arguments if isinstance(arguments, dict) else {}}
+    if len(item) == 1:  # {"run_tests": {"project": "X"}}
+        (name, arguments), = item.items()
+        return {"name": name, "arguments": arguments if isinstance(arguments, dict) else {}}
+    return item
+
+
+def lessons_text() -> str:
+    """Every lesson the user taught about how to behave (memory kind "manner", D103), in every request: they are few,
+    short and must always apply, so they are not left to the meaning-based memory search."""
+    try:
+        from jarvis.memory import store as memory
+
+        lessons = memory.lessons()
+    except Exception:
+        return ""
+    if not lessons:
+        return ""
+    return "\nLessons the user taught you about how to behave (always follow them):\n" + "\n".join(f"- {rule}" for rule in lessons[-20:]) + "\n"
+
+
+_active_tools: list[str] | None = None  # the tools picked for the message being answered (None: all of them)
+
+
+def system_instruction() -> str:
+    """The persona, the current date and time, and the vocal directions when Jarvis speaks with the expressive voice."""
+    from datetime import datetime
+
+    from jarvis.voice.speech import expressive_voice_enabled
+
+    now = datetime.now().astimezone()
+    clock = f"\nRight now it is {now:%A %d %B %Y, %H:%M} ({now.tzname()}), the user's local time.\n"
+    from jarvis.core.tools import describe_tools
+
+    tools = describe_tools(_active_tools)
+    tools_text = f"\nQuick tools you can use:\n{tools}\n" if tools else ""
+    return SYSTEM_INSTRUCTION + clock + lessons_text() + tools_text + (VOICE_DIRECTIONS if expressive_voice_enabled() else "")
+
+
+ACTIONS_TEXT = "\nAvailable actions and arguments: " + json.dumps(ACTION_PROPERTIES)
+
+# Models without a schema feature get the format spelled out instead.
+JSON_FORMAT = """
+Answer with ONLY a JSON object: {"reply": "what you say out loud", "actions": [], "tools": [], "remember": [], "forget": [], "learn": [], "sleep": false}.
+"reply" comes first; leave out any field you do not need. Never use the double-quote character inside "reply" (use single quotes).
+- actions: only from the action list; the owner approves them first.
+- tools: quick tools (listed below) run at once and their results come back before your real answer; while they run, "reply" is a short holding line ("One sec."). Tools marked [do-it] are commands (media, volume, windows, YouTube keys, Chrome moves): put your final reply in "reply" right away, no holding line.
+- Use a tool whenever one covers the request. Never assume nothing is playing: check now_playing. For what is on the screen, or what 'this' means, use look_at_screen. To open a file: find_files, then the action open_path. To play a YouTube video or a channel's latest: find_youtube, then open_chrome_profile with the address it returns. The Chrome extension tools control the owner's own Chrome; if one says the extension is not connected, tell them to load it (extension/README.md).
+- sleep: true only when the owner means they are done for now, whatever the wording ("good night", "that's all", "bye"); your reply is the goodbye.
+- remember: short third-person facts that will matter later (preferences, people, places, plans); never secrets, codes or small talk. forget: an old fact that has changed.
+- learn: a lesson about how to behave, as one general rule ("No jokes while the user is coding or debugging."), only when the user tells you how to behave or answers your question about it.
+- Speech transcripts mishear names, websites and Indian words. If a name or site is unclear, do NOT guess a URL or act: search for the words as heard, or ask them to spell it. Never say you opened something you did not.
+"""
+
+ARGUMENT_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        key: {"type": kind} for properties in ACTION_PROPERTIES.values() for key, kind in properties.items()
+    },
+}
+PLAN_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "reply": {"type": "STRING"},
+        "sleep": {"type": "BOOLEAN"},
+        "remember": {"type": "ARRAY", "items": {"type": "STRING"}},
+        "learn": {"type": "ARRAY", "items": {"type": "STRING"}},
+        "decision": {"type": "STRING"},
+        "tools": {
+            "type": "ARRAY",
+            "items": {
+                "type": "OBJECT",
+                "properties": {"name": {"type": "STRING"}, "arguments": {"type": "OBJECT", "properties": {"value": {"type": "STRING"}}}},
+                "required": ["name"],
+            },
+        },
+        "actions": {
+            "type": "ARRAY",
+            "items": {
+                "type": "OBJECT",
+                "properties": {
+                    "name": {"type": "STRING", "enum": list(ACTION_PROPERTIES)},
+                    "arguments": ARGUMENT_SCHEMA,
+                },
+                "required": ["name", "arguments"],
+            },
+        },
+    },
+    "required": ["reply", "actions"],
+}
+
+DEFAULT_MODELS = {
+    # What this Groq key could use on 2026-11-24 (the Llama models had been retired). Qwen with reasoning off
+    # answered a whole turn in about 0.4 s; GPT-OSS in about 0.7 s.
+    # gpt-oss-20b was dropped on 2026-12-01 (D104): when the bigger models were rate-limited it answered and invented
+    # a calendar, the weather and the battery without calling a tool. Current Gemini models are the backup instead.
+    "groq": ("qwen/qwen3.8-27b", "openai/gpt-oss-120b"),
+    "gemini": ("gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-3.8-flash", "gemini-2.5-flash"),
+}
+OPENAI_COMPATIBLE = {  # provider: (key setting, address)
+    "groq": ("GROQ_API_KEY", "https://api.groq.com/openai/v1"),
+    "groq2": ("GROQ_API_KEY_2", "https://api.groq.com/openai/v1"),  # the backup Groq key, used when the main one is limited
+    "cerebras": ("CEREBRAS_API_KEY", "https://api.cerebras.ai/v1"),
+    "openrouter": ("OPENROUTER_API_KEY", "https://openrouter.ai/api/v1"),
+}
+RETRY_AFTER_SECONDS = 60  # a model that failed is skipped this long
+RETRY_AFTER_BROKEN_SECONDS = 600  # ...or this long when the problem will not fix itself (bad key, unknown model)
+
+
+class ProviderError(Exception):
+    """A model could not answer. `lasting` means it will not fix itself soon (wrong key, unknown model)."""
+
+    def __init__(self, message: str, lasting: bool = False):
+        super().__init__(message)
+        self.lasting = lasting
+
+
+def _timeout_seconds() -> int:
+    return int(os.getenv("JARVIS_MODEL_TIMEOUT_SECONDS", "10"))
+
+
+def _temperature() -> float:
+    return float(os.getenv("JARVIS_TEMPERATURE", "0.7"))  # high enough for wit; the action checks keep plans strict
+
+
+# --- reading the answer ------------------------------------------------------------------------
+
+_REPLY_START = re.compile(r'"reply"\s*:\s*"')
+_SIMPLE_ESCAPES = {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f"}
+
+
+def partial_reply(partial_json: str) -> str:
+    """The text of the "reply" field of a JSON plan that may still be arriving, as far as it has arrived.
+
+    Escapes that are only half received are left for the next call, so the result only ever grows.
+    """
+    match = _REPLY_START.search(partial_json)
+    if match is None:
+        return ""
+    out: list[str] = []
+    index = match.end()
+    while index < len(partial_json):
+        char = partial_json[index]
+        if char == '"':
+            break  # the closing quote: the reply is complete
+        if char != "\\":
+            out.append(char)
+            index += 1
+            continue
+        if index + 1 >= len(partial_json):
+            break  # a backslash with nothing after it yet
+        escape = partial_json[index + 1]
+        if escape == "u":
+            if index + 6 > len(partial_json):
+                break
+            try:
+                code = int(partial_json[index + 2 : index + 6], 16)
+            except ValueError:
+                code = 0xFFFD
+            if not 0xD800 <= code <= 0xDFFF:  # lone surrogate halves (emoji) cannot be spoken anyway
+                out.append(chr(code))
+            index += 6
+            continue
+        out.append(_SIMPLE_ESCAPES.get(escape, escape))
+        index += 2
+    return "".join(out)
+
+
+_REPLY_OPEN = re.compile(r'"reply"\s*:\s*"')
+# Where the reply's own closing quote is: right before the next field ("actions", "sleep") or the closing brace.
+_REPLY_CLOSE = re.compile(r'"\s*(?=,\s*"(?:actions|sleep)"\s*:)')
+_REPLY_CLOSE_LAST = re.compile(r'"\s*(?=\}\s*$)')
+
+
+def _lenient_plan(text: str) -> dict[str, Any] | None:
+    """Repair a plan whose reply holds a stray double quote ("a stray "jarvis" from the couch"): take the reply as
+    everything up to its own closing quote, wherever "reply" sits, and read the other fields (actions, sleep) as
+    normal JSON. None when even that does not work."""
+    opened = _REPLY_OPEN.search(text)
+    if opened is None:
+        return None
+    rest = text[opened.end():]
+    closed = _REPLY_CLOSE.search(rest) or _REPLY_CLOSE_LAST.search(rest)
+    if closed is None:
+        return None
+    others = text[: opened.start()] + rest[closed.start() + 1 :]  # the plan without the reply field
+    others = re.sub(r"\{\s*,", "{", re.sub(r",\s*(?=[,}])", "", others))
+    try:
+        result = json.loads(others[others.find("{") : others.rfind("}") + 1])
+    except (json.JSONDecodeError, ValueError):
+        return None
+    if not isinstance(result, dict):
+        return None
+    reply = rest[: closed.start()].replace('\\"', '"').replace("\\n", " ").replace("\\\\", "\\")
+    return {**result, "reply": reply, "actions": result.get("actions") if isinstance(result.get("actions"), list) else []}
+
+
+def parse_plan_text(text: str) -> dict[str, Any]:
+    """The JSON plan in a model's answer. A model that ignored the format and just talked still counts: what it
+    said becomes the reply, with no actions."""
+    text = text.strip()
+    if not text:
+        raise RuntimeError("The language model returned an empty answer.")
+    fenced = re.sub(r"^```(?:json)?\s*|\s*```$", "", text)
+    for candidate in (fenced, fenced[fenced.find("{") : fenced.rfind("}") + 1]):
+        try:
+            result = json.loads(candidate)
+        except (json.JSONDecodeError, ValueError):
+            continue
+        if isinstance(result, dict):
+            return result
+    # Almost JSON: usually a double quote inside the reply. Repair it rather than showing the raw text.
+    repaired = _lenient_plan(fenced)
+    if repaired is not None:
+        return repaired
+    return {"reply": text, "actions": []}
+
+
+# --- providers ---------------------------------------------------------------------------------
+
+
+class GeminiProvider:
+    def __init__(self, model: str, api_key: str, client=None):
+        self.name = "gemini"
+        self.model = model
+        self.label = f"gemini:{model}"
+        if client is None:
+            from google import genai
+            from google.genai import types
+
+            # A model that has not answered within the limit is treated as down, so the next one gets a turn
+            # instead of you waiting half a minute (an overloaded Gemini once took 27 s just to say no).
+            client = genai.Client(
+                api_key=api_key,
+                http_options=types.HttpOptions(api_version="v1beta", timeout=_timeout_seconds() * 1000),
+            )
+        self.client = client
+
+    def _config(self):
+        from google.genai import types
+
+        settings: dict[str, Any] = {
+            "system_instruction": system_instruction() + ACTIONS_TEXT + PERSONA_REMINDER,
+            "response_mime_type": "application/json",
+            "response_schema": PLAN_SCHEMA,
+            "temperature": _temperature(),
+        }
+        if self.model.startswith("gemini-2.5"):
+            # Thinking first makes every answer take noticeably longer; a chat reply does not need it.
+            settings["thinking_config"] = types.ThinkingConfig(thinking_budget=0)
+        return types.GenerateContentConfig(**settings)
+
+    def stream(self, history: list[dict[str, str]], message: str, on_chunk: Callable[[str], None]) -> None:
+        from google.genai import errors
+
+        contents = [
+            {"role": "model" if turn["role"] == "assistant" else "user", "parts": [{"text": turn["text"]}]}
+            for turn in history
+        ] + [{"role": "user", "parts": [{"text": message}]}]
+        try:
+            for chunk in self.client.models.generate_content_stream(
+                model=self.model, contents=contents, config=self._config()
+            ):
+                if chunk.text:
+                    on_chunk(chunk.text)
+        except errors.APIError as error:
+            raise ProviderError(str(error), lasting=getattr(error, "code", None) in {400, 401, 403, 404}) from error
+        except Exception as error:  # network trouble
+            raise ProviderError(str(error)) from error
+
+
+class OpenAICompatibleProvider:
+    """Groq, Cerebras, OpenRouter and others that speak the OpenAI chat format."""
+
+    def __init__(self, name: str, model: str, api_key: str, base_url: str, client=None):
+        self.name = name
+        self.model = model
+        self.label = f"{name}:{model}"
+        if client is None:
+            from openai import OpenAI
+
+            client = OpenAI(api_key=api_key, base_url=base_url, timeout=_timeout_seconds(), max_retries=0)
+        self.client = client
+
+    def stream(self, history: list[dict[str, str]], message: str, on_chunk: Callable[[str], None]) -> None:
+        messages = [{"role": "system", "content": system_instruction() + ACTIONS_TEXT + JSON_FORMAT + PERSONA_REMINDER}]
+        messages += [{"role": turn["role"], "content": turn["text"]} for turn in history]
+        messages.append({"role": "user", "content": message})
+        try:
+            stream = self.client.chat.completions.create(
+                model=self.model,
+                messages=messages,
+                stream=True,
+                temperature=_temperature(),
+                max_tokens=600,
+                **({"extra_body": _reasoning_settings(self.model)} if _reasoning_settings(self.model) else {}),
+            )
+            for chunk in stream:
+                choices = getattr(chunk, "choices", None) or []
+                piece = choices[0].delta.content if choices and choices[0].delta else None
+                if piece:
+                    on_chunk(piece)
+        except Exception as error:
+            status = getattr(error, "status_code", None)
+            raise ProviderError(f"{type(error).__name__}: {error}", lasting=status in {400, 401, 403, 404}) from error
+
+
+def _reasoning_settings(model: str) -> dict:
+    """Reasoning models think before answering. A spoken reply does not need that, and it costs time."""
+    if model.startswith("openai/gpt-oss"):
+        return {"reasoning_effort": "low"}
+    if "qwen3" in model:
+        return {"reasoning_effort": "none"}
+    return {}
+
+
+def providers_from_env() -> list:
+    """The providers to try, in order, from .env. Only providers with a key are used."""
+    spec = os.getenv("JARVIS_MODELS", "").strip()
+    if spec:
+        entries = []
+        for item in spec.split(","):
+            name, _, model = item.strip().partition(":")
+            if name and model:
+                entries.append((name.strip().lower(), model.strip()))
+    else:
+        gemini_models = list(DEFAULT_MODELS["gemini"])
+        if os.getenv("JARVIS_MODEL"):  # the older single-model setting still works
+            gemini_models = [os.getenv("JARVIS_MODEL")] + [
+                name.strip() for name in os.getenv("JARVIS_FALLBACK_MODELS", "").split(",") if name.strip()
+            ]
+        # Each Groq model on the main key, then on the backup key, so the sassiest model (Qwen) is tried twice first.
+        entries = [(name, model) for model in DEFAULT_MODELS["groq"] for name in ("groq", "groq2")]
+        entries += [("gemini", model) for model in gemini_models]
+
+    providers = []
+    for name, model in entries:
+        if name == "gemini":
+            key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+            if key:
+                providers.append(GeminiProvider(model, key))
+        elif name in OPENAI_COMPATIBLE:
+            key_name, base_url = OPENAI_COMPATIBLE[name]
+            key = os.getenv(key_name)
+            if key:
+                providers.append(OpenAICompatibleProvider(name, model, key, base_url))
+    return providers
+
+
+# --- the planner -------------------------------------------------------------------------------
+
+
+class Planner:
+    def __init__(self, providers: list | None = None, history: list[dict[str, str]] | None = None):
+        self.providers = providers if providers is not None else providers_from_env()
+        if not self.providers:
+            raise RuntimeError("Set GROQ_API_KEY or GEMINI_API_KEY in the .env file to use Jarvis.")
+        self.history: list[dict[str, str]] = list(history or [])[-20:]  # {"role": "user" | "assistant", "text": ...}
+        # Set by the server: memories that matter for a message (meaning-based lookup), and the quick-tool runner.
+        self.context_for: Callable[[str], str] | None = None
+        self.run_tools: Callable[[list[dict[str, Any]]], list[str]] | None = None
+        self.screen_for: Callable[[], str] | None = None  # the owner's window in front (Roadmap 2.2)
+        self.active: str | None = None  # the provider that answered last, for the console to show
+        self._skip_until: dict[str, float] = {}
+        self.lock = threading.Lock()
+
+    def _recent_history(self) -> list[dict[str, str]]:
+        """The last few turns, each kept short: Groq's free tier allows 8,000 tokens a minute per model, and a
+        question that uses quick tools sends two requests. Older context comes from memory instead."""
+        turns = int(os.getenv("JARVIS_HISTORY_TURNS", "10"))
+        recent = self.history[-turns:]
+        # The newest tool or action results stay longer, so "the second one" or "play it" can find the item (1.2).
+        newest = max(
+            (index for index, turn in enumerate(recent) if turn["text"].startswith(RESULT_PREFIXES)),
+            default=-1,
+        )
+        return [
+            {"role": turn["role"], "text": turn["text"][: 1500 if index == newest else 500]}
+            for index, turn in enumerate(recent)
+        ]
+
+    def _candidates(self) -> list:
+        """Providers to try, in order, leaving out any that failed recently (unless they all did)."""
+        now = time.monotonic()
+        ready = [provider for provider in self.providers if self._skip_until.get(provider.label, 0) <= now]
+        return ready or list(self.providers)
+
+    def plan(self, message: str) -> dict[str, Any]:
+        return self.plan_streaming(message, lambda _text: None)
+
+    def plan_streaming(self, message: str, on_text: Callable[[str], None]) -> dict[str, Any]:
+        """Answer a message, using quick tools when the model asks for them (at most one round of tools).
+
+        The model's first answer may ask for tools with a short holding line ("One sec."), which is spoken at once;
+        the tools run, their results go back, and the model's second answer is the real one.
+        """
+        memory = ""
+        if self.context_for is not None:
+            try:
+                memory = self.context_for(message)
+            except Exception as error:  # memory must never stop Jarvis from answering
+                print(f"Jarvis memory: lookup failed ({error}).")
+        prompt = f"{message}\n\n[What you remember that may matter here:\n{memory}]" if memory else message
+        screen = ""
+        if self.screen_for is not None:
+            try:
+                screen = self.screen_for()
+            except Exception:
+                screen = ""
+        if screen:
+            # Roadmap 2.2 (D88): "this", "here" and "that error" refer to this window; look_at_screen shows it.
+            prompt += f"\n\n[{screen} If the owner means something on screen, use look_at_screen.]"
+        global _active_tools
+        from jarvis.core.tools import TOOLS, select_tools
+
+        # Only the tools that fit what was said go to the model, plus the ones it just used (follow-ups like "again").
+        recent = tuple(re.findall(r"[a-z_]{4,}", " ".join(turn["text"] for turn in self.history[-2:])))
+        also = tuple(name for name in recent if name in TOOLS) + (("look_at_screen",) if screen and "look_at_screen" in TOOLS else ())
+        _active_tools = select_tools(message, also=also)
+        reading = bool(READ_ALOUD.search(message))
+        screen_tool = {"name": "look_at_screen", "arguments": {"question": "Read out the visible text word for word, in reading order."}}
+        if reading and READ_SCREEN.search(message) and "look_at_screen" in TOOLS and self.run_tools is not None:
+            # "Read my screen": always look again (D95). Left to the model, it once repeated its earlier summary from
+            # the history instead of looking. No first model call is needed: the screen is read, then the answer.
+            on_text("One sec, reading it.")
+            result = {"reply": "One sec, reading it.", "actions": [], "tools": [screen_tool]}
+        else:
+            result = self._plan_once(prompt, message, on_text)
+        tools = result.pop("tools", [])
+        if not tools and not result.get("actions") and HOLDING_LINE.search(result.get("reply", "")) and self.run_tools is not None:
+            # "One sec." with nothing behind it (T35, D106): ask once more, for the tool, the action or the answer.
+            nudge = prompt + chr(10) + chr(10) + "(You replied with only a holding line and asked for no tool or action. Use the right tool or action now, or answer directly.)"
+            retry = self._plan_once(nudge, message, on_text)
+            tools = retry.pop("tools", [])
+            result = {**retry, "reply": retry.get("reply") or result.get("reply", "")}
+        if reading:  # "read my screen out loud": the screen tool copies the text instead of describing it (D95)
+            for tool in tools:
+                if tool.get("name") == "look_at_screen":
+                    tool["arguments"] = {"question": "Read out the visible text word for word, in reading order."}
+        if tools and self.run_tools is not None:
+            results = self.run_tools(tools)
+            from jarvis.core.tools import TOOLS
+
+            failed = DO_IT_FAILED
+            all_final = all(TOOLS.get(tool["name"]) is not None and TOOLS[tool["name"]].final for tool in tools)
+            holding = HOLDING_LINE.search(result.get("reply", ""))  # "One sec, checking": the answer is still to come
+            if all_final and result.get("reply", "").strip() and not holding and not any(failed.search(line) for line in results):
+                return result  # a do-it command that worked: the reply the model already wrote is the answer
+            follow_up = (
+                "Results of the quick tools you asked for:\n" + "\n".join(results)
+                + (
+                    f"\n\nThe owner asked you to read it out: {message}\nIn reply, read the text itself, word for word "
+                    "(up to about 150 words; skip menus, buttons and ads), then at most one short quip, and offer to "
+                    "continue if there is more. Do not summarise or describe it.\n"
+                    if reading else
+                    f"\n\nNow give your real spoken answer, with the tone this moment calls for, to: {message}\n"
+                )
+                + "Do not ask for tools again; do not repeat your holding line."
+            )
+            if result.get("reply", "").strip():
+                on_text(chr(10))  # a line break: speak the holding line now, apart from the answer
+            second = self._plan_once(follow_up, None, on_text)
+            second.pop("tools", None)
+            second["remember"] = [*result.get("remember", []), *second.get("remember", [])]
+            second["forget"] = [*result.get("forget", []), *second.get("forget", [])]
+            second["learn"] = [*result.get("learn", []), *second.get("learn", [])]
+            if result.get("sleep"):
+                second["sleep"] = True
+            result = second
+        return result
+
+    def _plan_once(self, prompt: str, remembered_as: str | None, on_text: Callable[[str], None]) -> dict[str, Any]:
+        """Ask the models in turn. The spoken reply goes to `on_text` piece by piece while it is being written.
+
+        If a model fails before saying anything, the next one is tried. If it fails after Jarvis has already
+        started speaking its words, that is reported instead, so you never hear two different answers.
+        """
+        with self.lock:
+            last_error: ProviderError | None = None
+            for provider in self._candidates():
+                text = ""
+                spoken = ""
+
+                def on_chunk(piece: str) -> None:
+                    nonlocal text, spoken
+                    text += piece
+                    reply = partial_reply(text)
+                    if len(reply) > len(spoken):
+                        on_text(reply[len(spoken) :])
+                        spoken = reply
+
+                try:
+                    provider.stream(self._recent_history(), prompt, on_chunk)
+                except ProviderError as error:
+                    if spoken:
+                        raise RuntimeError(f"{provider.label} stopped in the middle of its answer: {error}") from error
+                    wait = RETRY_AFTER_BROKEN_SECONDS if error.lasting else RETRY_AFTER_SECONDS
+                    self._skip_until[provider.label] = time.monotonic() + wait
+                    last_error = error
+                    print(f"Jarvis brain: {provider.label} failed, trying the next model. ({str(error)[:160]})")
+                    continue
+                result = self._finish(text, remembered_as if remembered_as is not None else prompt)
+                final = result["reply"]
+                if final.startswith(spoken) and len(final) > len(spoken):
+                    on_text(final[len(spoken) :])  # whatever the incremental reader had not seen yet
+                if provider is not self.providers[0] and self.active != provider.label:
+                    print(f"Jarvis brain: answered by the backup {provider.label}.")
+                self.active = provider.label
+                return result
+            raise RuntimeError(f"Every language model failed. Last error: {last_error}") from last_error
+
+    def _finish(self, text: str, message: str) -> dict[str, Any]:
+        result = parse_plan_text(text)
+        actions = result.get("actions", [])
+        if not isinstance(result.get("reply"), str) or not isinstance(actions, list):
+            raise RuntimeError("The language model returned an action plan with an invalid shape.")
+        if len(actions) > MAX_PLAN_ACTIONS:
+            raise RuntimeError("The language model proposed too many actions in one plan.")
+        sleep = result.get("sleep") is True
+        raw_tools = list(result.get("tools")) if isinstance(result.get("tools"), list) else []
+        # A quick tool filed under "actions" is moved to the tools; an action that does not exist is dropped (with a
+        # note in the console) rather than failing the whole answer.
+        from jarvis.core.tools import TOOLS
+
+        kept = []
+        actions = [_normal_action(action) for action in actions]
+        raw_tools = [_normal_action(tool) for tool in raw_tools]
+        for action in actions:
+            name = action.get("name") if isinstance(action, dict) else None
+            if name in TOOLS and name not in ACTION_PROPERTIES:
+                raw_tools.append(action)
+            elif name in ACTION_PROPERTIES:
+                kept.append(action)
+            else:
+                print(f"Jarvis brain: dropped an unknown action {name!r}.")
+        # An action asked for as a quick tool ("run_tests: no such tool", D106) goes to the actions, for approval.
+        for tool in list(raw_tools):
+            if isinstance(tool, dict) and tool.get("name") in ACTION_PROPERTIES and tool.get("name") not in TOOLS:
+                raw_tools.remove(tool)
+                if len(kept) < MAX_PLAN_ACTIONS:
+                    kept.append({"name": tool["name"], "arguments": tool.get("arguments") if isinstance(tool.get("arguments"), dict) else {}})
+        actions = kept
+        raw_forget = result.get("forget")
+        parsed_learn = result.get("learn")
+        parsed_decision = result.get("decision")
+        remember = [fact.strip() for fact in result.get("remember", []) if isinstance(fact, str) and fact.strip()] if isinstance(result.get("remember"), list) else []
+        # A reasoning model sometimes leaks its thinking: "<think>...</think>" or a draft, "</think>", then the answer
+        # (D97). Only the part after the last closing tag is the reply.
+        reply = re.sub(r"(?is)<think>.*?(</think>|$)", "", result["reply"])
+        reply = reply.rsplit("</think>", 1)[-1].strip() if "</think>" in reply else reply.strip()
+        result = {"reply": reply, "actions": [_validate_action(action, message) for action in actions]}
+        if sleep:
+            result["sleep"] = True  # the user is done for now (see JSON_FORMAT): Jarvis says goodbye and sleeps
+        tools = [
+            {"name": tool["name"], "arguments": tool.get("arguments") if isinstance(tool.get("arguments"), dict) else {}}
+            for tool in raw_tools[:4]
+            if isinstance(tool, dict) and isinstance(tool.get("name"), str)
+        ]
+        if tools:
+            result["tools"] = tools
+        if remember:
+            result["remember"] = remember[:5]
+        forget = [item for item in (raw_forget if isinstance(raw_forget, list) else []) if isinstance(item, str) and item.strip()]
+        if forget:
+            result["forget"] = forget[:5]
+        raw_learn = parsed_learn if isinstance(parsed_learn, list) else []
+        learn = [rule.strip() for rule in raw_learn if isinstance(rule, str) and rule.strip()]
+        if learn:
+            result["learn"] = learn[:3]
+        if parsed_decision in {"approve", "cancel", "other"}:
+            result["decision"] = parsed_decision
+        self.history = [
+            *self.history,
+            {"role": "user", "text": message},
+            {"role": "assistant", "text": json.dumps(result)},
+        ][-20:]
+        return result
+
+    def decide(self, question: str) -> str:
+        """The user answered a waiting plan (D107): "approve", "cancel" or "other", as the language model judges it."""
+        result = self._plan_once(question, "(the user answered the waiting plan)", lambda _text: None)
+        return result.get("decision", "other")
+
+    def add_action_results(self, results: list[str]) -> None:
+        with self.lock:
+            self.history.append({"role": "user", "text": "Approved action results: " + "\n".join(results)})
+            self.history = self.history[-20:]

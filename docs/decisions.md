@@ -1,0 +1,846 @@
+<!-- FILE MAP (python tools/file_map.py refreshes it)
+  L117 D1. Jarvis is a new, separate Python project
+  L122 D2. Pipecat, self-hosted, for the voice pipeline
+  L127 D3. No state machine; the LLM runs the conversation
+  L132 D4. Interruption handling
+  L137 D5. Speech and LLM stack
+  L142 D6. End of turn = 0.6 seconds of silence
+  L147 D7. Headphones, not hardware voice detection
+  L152 D8. Laptop control through a short list of named tools
+  L157 D9. Hand coding prompts to Claude Code through its link
+  L162 D10. The prompt is pre-filled but never sent automatically
+  L167 D11. Only folders inside one projects folder can be opened
+  L172 D12. Intelligence comes from LLM tool-calling, in two layers
+  L177 D13. Separate Playwright browser first, real Chrome later
+  L182 D14. The browser is never hardcoded
+  L187 D15. Every tool has a 60-second limit
+  L192 D16. Build in Claude Code in VS Code; claude.ai chat is for design and…
+  L197 D17. Three living project docs
+  L202 D18. Run Jarvis from a Python 3.12 venv, with Pipecat pinned to 1.16.0
+  L207 D19. `JARVIS_PROJECTS_DIR` is `D:\` for now
+  L212 D20. Default LLM is `gemini-2.5-flash`, not Pipecat's default
+  L217 D21. Lower the voice-detection loudness gate to 0.2
+  L222 D22. Choose microphone and speaker explicitly in `.env`
+  L227 D23. Play speech in 200 ms chunks
+  L232 D24. Keep the speaker stream fed with silence between replies
+  L237 D25. Use a local chat window to test Jarvis without speaking commands a…
+  L242 D26. Add explicit actions for Claude Code and named Chrome profiles
+  L247 D27. Plan before acting and require a second typed confirmation for des…
+  L252 D28. Use a loopback web console for the assistant experience
+  L257 D29. Do not write long Claude prompts into a project automatically
+  L262 D30. Keep microphone timeouts independent of blocking audio reads
+  L267 D31. The web console speaks its replies with the local Kokoro voice
+  L272 D32. Voice mode listens continuously, but never while Jarvis is speaking
+  L277 D33. Never send recordings without speech to Whisper
+  L282 D34. A phone can be the microphone and speaker, through the web page
+  L287 D35. Remote access is off by default and needs a PIN
+  L292 D36. ngrok is the tunnel for phone testing; a private network is the be…
+  L297 D37. Speak a reply as it is written, sentence by sentence, instead of a…
+  L302 D38. Gemini: fastest model first, automatic fallback, no thinking
+  L307 D39. One live WebSocket instead of polling and fetching
+  L312 D40. A filler reaction and a sassy personality
+  L317 D41. Choose earbuds or another microphone and speaker on the phone
+  L323 D42. Human-style turn taking: wait for unfinished sentences, "go ahead"…
+  L328 D43. Quiet "mm-hmm" while you talk, on the phone by default
+  L333 D44. A longer pause is allowed in the middle of a long stretch of talki…
+  L338 D45. Keep Gemini; a local model would be a fallback, not a speed-up
+  L343 D46. A proper file structure
+  L348 D47. Several model providers, Groq first, chosen in .env
+  L353 D48. Talking over Jarvis (barge-in), on the phone
+  L358 D49. Make the voice only one sentence ahead of what is playing
+  L363 D50. Fixes from the owner's laptop test: browser choice, mishearing, lo…
+  L368 D51. Your own Chrome for sites you want to see; say what really happene…
+  L373 D52. The page handles voice on the laptop too; Jarvis continues where y…
+  L378 D53. Wake Jarvis by name in the console; it sleeps instead of switching…
+  L383 D54. Voice print: Jarvis only listens to the owner's voice
+  L388 D55. Looser name matching, and Jarvis shows what it heard while asleep
+  L393 D56. The newest open page owns voice mode
+  L398 D57. While asleep the recognizer is told to expect "Jarvis", and setup…
+  L403 D58. Transcription moves to Whisper large-v3-turbo on Groq, with the lo…
+  L408 D59. Names said properly: a pronunciation list for the voice
+  L413 D60. A series in the background must not reach Jarvis: no unjudged shor…
+  L418 D61. Jarvis speaks with Orpheus "troy" on Groq and decides for itself w…
+  L423 D62. For your verified voice: the "Jarvis" hint again, and "... wake up…
+  L428 D63. Your voice is separated from background voices a second at a time;…
+  L433 D64. Sleeping and waking are judged by a language model, not phrase lis…
+  L445 D65. Three trust levels: instant, trusted after three approvals, always…
+  L455 D66. What always needs the owner's approval
+  L473 D67. The roadmap and how it is ordered
+  L485 D68. Every larger file starts with a generated map of what is where
+  L495 D69. Wave 1 choices: meaning-based memory from day one, ntfy, the Jarvi…
+  L510 D70. Wave 1 built: quick tools, trust levels, activity log, meaning-bas…
+  L536 D71. Jarvis starts at logon, hidden, in its own window, with a tray icon
+  L546 D72. Keep the sass: a personality reminder at the end of the instructio…
+  L555 D73. Guest mode: friends get Jarvis's voice and personality, never the…
+  L572 D74. One troy request per reply; a backup Groq key
+  L580 D75. Errors in their own log; passes survive restarts; guest language h…
+  L590 D76. Play a channel's latest video, list apps, look at the screen, and…
+  L608 D77. Short commands over a playing video; the calling judge no longer t…
+  L617 D78. Media control through Windows' own media controls
+  L627 D79. Talking over a playing video: other apps turn down, turns end by t…
+  L636 D80. The Jarvis Chrome extension controls the owner's own Chrome
+  L644 D81. Smaller instructions by meaning, the owner's own vocabulary for th…
+  L659 D82. Task mode: copy the design of Gemini Tasks and build it on the Gem…
+  L669 D83. The voice print learns from use and compares against voices it has…
+  L679 D84. Fewer fillers and murmurs: no more "Hmm. Right." on every reply
+  L684 D85. Follow-up offers and short follow-ups (Roadmap 1.2)
+  L689 D86. WhatsApp: reading in Wave 2, replying in Wave 3
+  L697 D87. Cutting Jarvis off needs a clearer match of the owner's voice
+  L703 D88. Screen context: the owner's window goes with every message (Roadma…
+  L708 D89. Gmail, Calendar and Drive, read only, through the gws CLI (Roadmap…
+  L714 D90. WhatsApp Web, read only, through the Jarvis Chrome extension (Road…
+  L720 D91. Two Google accounts (personal and college), a dedicated Jarvis Goo…
+  L730 D92. College deadlines from Moodle's calendar export, with professors'…
+  L739 D93. Moodle alerts: new assignment, one reminder before the deadline, o…
+  L749 D94. Fixes from the owner's first full test run
+  L761 D95. Faster speech, and reading text aloud word for word
+  L768 D96. "Read my screen" pictures the owner's window, even when Jarvis's o…
+  L773 D97. The screen reader survives an overloaded Google, and leaked "</thi…
+  L780 D98. Window tools start COM on their own thread; Claude tested "read my…
+  L785 D99. Wave 2 reshaped; morning briefing and proactivity (2.6, 3.4)
+  L796 D100. Everyday system settings by voice (Roadmap 3.6)
+  L802 D101. Notes and to-dos (Roadmap 2.9)
+  L807 D102. Test mode: the laptop voice while Claude tests
+  L812 D103. Jarvis reads the room, and learns how to behave
+  L821 D104. The weak backup model is gone; current Gemini models are the back…
+  L826 D105. Jarvis's character: Harvey Specter and Mike Ross
+  L832 D106. Coding status (Roadmap 2.8), and planner fixes found while testin…
+  L840 D107. Hand coding tasks to Claude Code, approved by voice (Roadmap 2.7)
+END FILE MAP -->
+# Decisions
+
+Every decision we make for Jarvis, and why. Newest at the bottom. Add an entry in the same session the decision is made.
+Entries D1 to D16 were carried over on 2026-11-20 from the design chat on claude.ai that started the project. Where the chat did not state a reason, that is marked.
+
+---
+
+### D1. Jarvis is a new, separate Python project
+- **Date:** 2026-11-20
+- **Decision:** Jarvis lives in `d:\JARVIS` as its own Python project. It is not an upgrade to the LHS-Voice-Agent repo (Node.js).
+- **Why:** Pipecat is a Python library, and Jarvis has a different goal from the LHS phone agent.
+
+### D2. Pipecat, self-hosted, for the voice pipeline
+- **Date:** 2026-11-20
+- **Decision:** Build the voice loop on Pipecat (`pipecat-ai`), running on the laptop. Vapi stays for the LHS phone agent only.
+- **Why:** Pipecat is free and open source (BSD 2-Clause), handles interruption out of the box, and self-hosting costs only the model APIs. LiveKit Agents is the equivalent alternative. The chat did not record why Pipecat was picked over LiveKit.
+
+### D3. No state machine; the LLM runs the conversation
+- **Date:** 2026-11-20
+- **Decision:** A system prompt plus tools drives the conversation. Any state we keep is an optional guardrail, not the driver.
+- **Why:** The LHS agent only returns hardcoded replies from `stateMachine.js`. The goal is for Jarvis to reply freely.
+
+### D4. Interruption handling
+- **Date:** 2026-11-20
+- **Decision:** When voice detection fires while Jarvis is speaking, audio stops immediately, generation is cancelled, and only what was actually spoken stays in the history.
+- **Why:** This is what makes it feel like a conversation. Pipecat provides this.
+
+### D5. Speech and LLM stack
+- **Date:** 2026-11-20
+- **Decision:** Silero VAD, then Whisper for speech-to-text (local, `small.en`, CPU by default, `JARVIS_WHISPER_DEVICE=cuda` once the GPU works), then Gemini as the LLM (cloud), then Kokoro for text-to-speech (local).
+- **Why:** The laptop has a 6GB GPU: fine for local speech-to-text, tight for heavy local text-to-speech, so the LLM stays in the cloud. The chat did not state a separate reason for Kokoro.
+
+### D6. End of turn = 0.6 seconds of silence
+- **Date:** 2026-11-20
+- **Decision:** Use a simple silence timer (`SpeechTimeoutUserTurnStopStrategy`) instead of Pipecat's smart turn detection.
+- **Why:** Smart turn detection pulls in torch. We can add it later.
+
+### D7. Headphones, not hardware voice detection
+- **Date:** 2026-11-20
+- **Decision:** Use headphones or a headset/speakerphone with echo cancellation. Do not buy dedicated voice-detection hardware.
+- **Why:** Voice detection already runs in milliseconds on a CPU. The delay comes from the LLM's first token, text-to-speech and the network. What hardware does fix is echo, which is what breaks interruption on a laptop.
+
+### D8. Laptop control through a short list of named tools
+- **Date:** 2026-11-20
+- **Decision:** Jarvis acts through small, named, individually testable tools. No free shell access.
+- **Why:** A misheard sentence must not be able to delete things. Screen control (clicking like a person) is a possible later option but is slower, more fragile and riskier.
+
+### D9. Hand coding prompts to Claude Code through its link
+- **Date:** 2026-11-20
+- **Decision:** `laptop_tools.py` opens the project folder in VS Code, waits a few seconds, then fires the extension's `vscode://anthropic.claude-code/open?prompt=` link (added in extension v2.1.72). Prompts too long for a link are saved as `.jarvis-prompt.md` in the project and the link tells Claude Code to read it.
+- **Why:** Much more reliable than clicking into VS Code's UI, which breaks whenever the UI changes.
+
+### D10. The prompt is pre-filled but never sent automatically
+- **Date:** 2026-11-20
+- **Decision:** The owner reads the prompt and presses Enter.
+- **Why:** Safety step for anything that writes or runs code. Easy to change later.
+
+### D11. Only folders inside one projects folder can be opened
+- **Date:** 2026-11-20
+- **Decision:** Names are matched against the real folder list in `JARVIS_PROJECTS_DIR`. Nothing from the LLM is ever run as a shell command.
+- **Why:** A spoken or typed path can never point anywhere else.
+
+### D12. Intelligence comes from LLM tool-calling, in two layers
+- **Date:** 2026-11-20
+- **Decision:** The model chooses tools and their order. A fast layer (`youtube_search`, `open_website`) launches URLs instantly. A smart layer, `browse(goal)`, will let the model drive a browser, taking 10 to 60 seconds while Jarvis says "on it" and stays interruptible.
+- **Why:** Named tools alone make it a voice remote. It should handle requests nobody scripted, and ask one question when a request is vague.
+
+### D13. Separate Playwright browser first, real Chrome later
+- **Date:** 2026-11-20
+- **Decision:** Jarvis uses its own empty profile in `~/.jarvis/browser-profile`. Give it the real signed-in Chrome only if needed, after testing.
+- **Why:** A mistake cannot touch the owner's accounts.
+
+### D14. The browser is never hardcoded
+- **Date:** 2026-11-20
+- **Decision:** On first use Jarvis finds the installed browsers and asks which to use, then saves the answer in `~/.jarvis/preferences.json`. It re-asks if the saved browser is uninstalled. "Switch to Edge" changes it. Any Chromium-based browser works (Brave, Edge, Chrome, Vivaldi, Chromium, or a full `.exe` path). Firefox and WebKit work only as Playwright's own builds (`playwright install firefox`).
+- **Why:** The owner asked for this. Playwright cannot drive an installed Firefox or Safari.
+
+### D15. Every tool has a 60-second limit
+- **Date:** 2026-11-20
+- **Decision:** No single tool may hold up the voice conversation for more than 60 seconds.
+- **Why:** A test found a video player with no source waiting forever, which would freeze Jarvis mid-sentence. See troubleshooting.md, T2.
+
+### D16. Build in Claude Code in VS Code; claude.ai chat is for design and research
+- **Date:** 2026-11-20
+- **Decision:** Development moves to Claude Code in `d:\JARVIS`.
+- **Why:** Every change is visible as a diff, code runs and is tested on the real Windows laptop with its mic and browser, and there is no more downloading files from a chat.
+
+### D17. Three living project docs
+- **Date:** 2026-11-20
+- **Decision:** Maintain `decisions.md` (decisions and why), `troubleshooting.md` (problems and solutions, or open) and `journey.md` (the plan and where we stand), updated every session.
+- **Why:** The owner works across many sessions and chats and wants nothing re-explained.
+
+### D18. Run Jarvis from a Python 3.12 venv, with Pipecat pinned to 1.16.0
+- **Date:** 2026-11-20
+- **Decision:** Dependencies live in `D:\JARVIS\.venv` (Python 3.12.9), listed in `requirements.txt`. `pipecat-ai` is pinned to 1.16.0. `.env` and `.venv` are listed in `.gitignore`.
+- **Why:** The default Python here is 3.14, and the design chat recommended 3.12 for the voice dependencies. The code was written against Pipecat 1.16's API, so the pin stops a later release from breaking it silently. The `.gitignore` keeps keys out of version control (see T5).
+
+### D19. `JARVIS_PROJECTS_DIR` is `D:\` for now
+- **Date:** 2026-11-20
+- **Decision:** Jarvis may open any folder directly inside `D:\`.
+- **Why:** The owner's projects (LHS Voice Agent, CardiacDigitalTwin and others) all sit directly on D:. The downside is that non-project folders such as Movies and Documents are also reachable, but only to open them in VS Code. Narrow it in `.env` if that bothers the owner. Not yet confirmed by the owner.
+
+### D20. Default LLM is `gemini-2.5-flash`, not Pipecat's default
+- **Date:** 2026-11-23
+- **Decision:** `bot.py` uses `gemini-2.5-flash` unless `JARVIS_MODEL` is set in `.env`.
+- **Why:** Pipecat's default `gemini-3.6-flash`, and the newer 3.5, 3.7 and 3.8 Flash models, returned 503 "high demand" during the first real run, while 2.5 Flash answered (see troubleshooting.md, T8). A voice assistant that is silent is worse than a slightly older model. Revisit when the newer models are reliable, or add a retry or fallback.
+
+### D21. Lower the voice-detection loudness gate to 0.2
+- **Date:** 2026-11-23
+- **Decision:** `SileroVADAnalyzer` runs with `min_volume=0.2` (env `JARVIS_VAD_MIN_VOLUME`), instead of Pipecat's 0.6.
+- **Why:** The laptop mic is quiet (peaks 0.005 to 0.02), and 0.6 is about -50 LUFS, so speech would be filtered out before it was ever detected. The Silero confidence check (0.7) still has to pass. Trade-off: more chance that background noise triggers it, which headphones or a higher value would fix. Confirmed working in the next run.
+
+### D22. Choose microphone and speaker explicitly in `.env`
+- **Date:** 2026-11-23
+- **Decision:** `bot.py` reads `JARVIS_INPUT_DEVICE` and `JARVIS_OUTPUT_DEVICE` (a device number or part of a device name, empty means the Windows default). `python bot.py --devices` lists the choices.
+- **Why:** This laptop's Windows default output is FxSound, a virtual audio enhancer, and replies were choppy through it (see troubleshooting.md, T9). The owner also has Bluetooth earbuds and a laptop mic with very different behaviour. Being able to pick the device without editing code lets us test and keep the one that works.
+
+### D23. Play speech in 200 ms chunks
+- **Date:** 2026-11-23
+- **Decision:** `bot.py` sets `audio_out_10ms_chunks=20` (200 ms) by default, overridable with `JARVIS_OUT_CHUNKS`. Pipecat's default is 4 (40 ms).
+- **Why:** Replies came out choppy through the default FxSound output. In beep tests 200 ms chunks played cleanly every time. 40 ms chunks failed once and passed once, so the cause is not proven. The cost is a slightly later start of speech (up to about 160 ms more). Revisit if latency matters or if the choppiness turns out to have another cause.
+
+### D24. Keep the speaker stream fed with silence between replies
+- **Date:** 2026-11-23
+- **Decision:** `audio_io.py` adds `KeepAliveAudioTransport`, which writes 40 ms of silence to the speakers whenever nothing else is playing (`JARVIS_KEEPALIVE_MS`, 0 turns it off). `bot.py` uses it instead of Pipecat's `LocalAudioTransport`.
+- **Why:** After the 200 ms chunk change (D23) the owner heard more of each reply, but the beginning was still clipped. Pipecat's local output writes nothing between replies, and the FxSound virtual device is a likely culprit for swallowing the start after sitting idle. Keeping the stream busy is a standard fix. Cost: a reply can start up to 40 ms later. This is a hypothesis until the owner confirms the start is clean.
+
+### D25. Use a local chat window to test Jarvis without speaking commands aloud
+- **Date:** 2026-11-24
+- **Decision:** `chat_interface.py` provides a Tkinter conversation window using the configured Gemini model, with microphone input transcribed locally by Whisper and Silero VAD automatically detecting the end of each turn after 0.8 seconds of silence. Speech must start within 10 seconds, and a recording is capped at 60 seconds. Text and transcripts are sent to Gemini; raw audio stays local. App launches are limited to discovered Windows Start Menu shortcuts; projects continue to use `laptop_tools.py`'s configured-folder guard. No user text is passed to a shell.
+- **Why:** The voice loop needs testing in an office where speaking commands aloud is inconvenient. Text and optional microphone input exercise the conversation and safe opening actions without enabling arbitrary command execution.
+
+### D26. Add explicit actions for Claude Code and named Chrome profiles
+- **Date:** 2026-11-24
+- **Decision:** The chat can open the installed Claude Code CLI in a new PowerShell window and launch a named Chrome profile from Chrome's local profile metadata. These actions use fixed executable paths and validated profile names; arbitrary chat text is never executed.
+- **Why:** The office testing flow needs to reach Claude Code and select a specific Chrome profile without manual profile-picker interaction.
+
+### D27. Plan before acting and require a second typed confirmation for destructive file actions
+- **Date:** 2026-11-24
+- **Decision:** Jarvis uses a local web console and a fixed action registry; the model proposes structured plans but cannot execute arbitrary shell commands. Every action waits for UI approval. The only destructive action enabled initially is moving one explicitly named absolute file path to the Windows Recycle Bin. The original request must directly name the path; Jarvis then displays that target, requires the exact `DELETE <path>` text, and waits for a separate confirmation button. Browsing-history deletion and arbitrary screen/shell control remain unavailable until separately designed and tested.
+- **Why:** The owner wants natural multi-step assistance while ensuring no destructive action can happen from a single possibly-misheard request or an LLM inference.
+
+### D28. Use a loopback web console for the assistant experience
+- **Date:** 2026-11-24
+- **Decision:** `chat_interface.py` serves an animated, accessible web UI from `127.0.0.1`; Gemini text, user-approval state, and locally captured voice turns pass through the local Python process. The model receives chat text/transcripts through Google's Gemini API; raw microphone audio remains local.
+- **Why:** The owner asked for a more alive, tech-oriented assistant UI and selected a local web UI over continuing with Tkinter.
+
+### D29. Do not write long Claude prompts into a project automatically
+- **Date:** 2026-11-24
+- **Decision:** Overlong Claude Code prompts are rejected instead of being saved as `.jarvis-prompt.md`. Jarvis never creates or overwrites a project file as a side effect of pre-filling a prompt.
+- **Why:** The owner requires explicit safeguards around destructive file changes; a long prompt must not overwrite an existing workspace file without a separate, visible request and confirmation.
+
+### D30. Keep microphone timeouts independent of blocking audio reads
+- **Date:** 2026-11-24
+- **Decision:** Chat microphone capture uses PyAudio's callback to enqueue frames; the recorder checks cancellation and start/maximum-duration deadlines while waiting for frames. Once capture stops, the UI reports local Whisper transcription separately from listening.
+- **Why:** The live UI remained in `listening`; the previous blocking `stream.read()` could prevent its timeout checks from running, and Whisper work was mislabeled as continued listening.
+
+### D31. The web console speaks its replies with the local Kokoro voice
+- **Date:** 2026-11-24
+- **Decision:** `speech.py` adds a `Speaker` that queues replies and plays them on its own thread through the speaker chosen by `JARVIS_OUTPUT_DEVICE`, using the same Kokoro model files and voice (`am_michael`, `JARVIS_VOICE`) as `bot.py`. It speaks plain replies, plans ("Approve it on screen when you're ready"), completion ("Done." plus a result only if it is short) and cancellations. Long results such as page text stay on screen. `JARVIS_SPEAK=0` turns it off. Playback reuses the T9 fixes: 200 ms chunks and 300 ms of silence before each reply. `JarvisState` is silent by default (`NullSpeaker`); only the real server turns the voice on, so tests never make noise.
+- **Why:** The console showed text only, so Jarvis never talked back. Playing on a separate thread keeps the web server responsive while a reply is spoken, and the same voice keeps the console and `bot.py` sounding like one assistant.
+
+### D32. Voice mode listens continuously, but never while Jarvis is speaking
+- **Date:** 2026-11-24
+- **Decision:** The Voice button now toggles voice mode instead of recording once. In a loop it waits until Jarvis has finished speaking and no plan is awaiting approval, listens for one sentence, answers aloud, and listens again. The button reads STOP and works at any moment, including while transcribing. After 3 minutes (`JARVIS_VOICE_IDLE_SECONDS`) with nothing heard it pauses itself. A microphone error ends voice mode with the reason shown. Plans still need an on-screen click, so listening pauses until the plan is approved or cancelled.
+- **Why:** The owner had to click Voice before every sentence. Not listening while Jarvis talks stops it hearing itself (see T3). The cost is that speech during Jarvis's reply is not captured, so there is no talking over it yet; that needs a different design (echo cancellation or headphones plus a live pipeline) and belongs to the `bot.py` track.
+
+### D33. Never send recordings without speech to Whisper
+- **Date:** 2026-11-24
+- **Decision:** `_record_until_silence` returns nothing unless the voice detector actually heard speech, and before speech it keeps only about one second of audio.
+- **Why:** Whisper invents words for silence (a recording with no speech returned "Thank you." in testing). With always-on listening that would make Jarvis answer things nobody said.
+
+### D34. A phone can be the microphone and speaker, through the web page
+- **Date:** 2026-11-24
+- **Decision:** When the page is not opened on the laptop itself (or with `?voice=browser`), it uses the device's own microphone and speaker. The phone captures audio with an AudioWorklet (`pcm-worklet.js`), averages it to 16 kHz 16-bit mono, and POSTs about 256 ms chunks to `/api/audio`, but only while Jarvis is in its listening state. The server cuts them into the same frames the laptop microphone produces and feeds the same voice detector and Whisper (`transcribe_microphone(frame_queue=...)`). Replies are synthesized as one WAV clip per reply (`ClipOutput`), announced in the state as `speech`, fetched and played by the phone, and the phone reports `/api/speech/done` so Jarvis stays "speaking" until playback ends and only then listens again. The Voice button asks for the screen to stay on (Wake Lock) because a locked phone stops the microphone. On the laptop the page behaves as before (laptop microphone and speaker).
+- **Why:** The owner wants to test the voice conversation from the phone while away from the laptop. Plain HTTP POSTs and polling reuse the existing server with no WebSocket library. The cost is latency (about 0.4 s polling plus whole-reply clips) and that Jarvis never listens while it speaks, which also prevents echo. Browsers only allow microphone access on https, so the phone must use the tunnel's https address.
+
+### D35. Remote access is off by default and needs a PIN
+- **Date:** 2026-11-24
+- **Decision:** The server still listens only on 127.0.0.1. A request whose Host is not the laptop's own address is accepted only if `JARVIS_REMOTE_PIN` (at least 6 characters) is set, the address is in the allowed list (ngrok domains by default, plus `JARVIS_ALLOWED_HOSTS`), and the visitor has a session cookie from `/api/login` (`remote_access.py`). Visitors without a session only get a PIN page, never the page holding the API token. The cookie is HttpOnly, Secure and SameSite=Strict, lasts 12 hours, and logins are locked out for 10 minutes after 5 wrong PINs (global, because behind a tunnel every request looks local). Remote sessions cannot confirm destructive file actions unless `JARVIS_REMOTE_ALLOW_DELETE=1`. The Host check now applies to every route, not just the API.
+- **Why:** The console can open apps and move files to the Recycle Bin, so reaching it from outside must be deliberate and authenticated. Keeping the loopback binding means the only way in is the tunnel the owner starts. The global lockout trades some risk of someone else locking the owner out for much stronger protection against PIN guessing.
+
+### D36. ngrok is the tunnel for phone testing; a private network is the better long-term answer
+- **Date:** 2026-11-24
+- **Decision:** For phone access from outside the home network, use the ngrok already installed and signed in on the laptop (`ngrok http 8765`). Nothing is exposed until the owner agrees to start it. Tailscale or a similar private network would be safer long term, because it is not reachable from the public internet and gives a valid https address for the microphone.
+- **Why:** The owner is away from the laptop on mobile data, so the phone cannot reach the local network. ngrok needs no installation or account step, gives an https address (required for the phone microphone), and works from anywhere. Its drawback is that the address is public (protected by the PIN), and on the free plan the first visit shows an ngrok notice page to click through. Tailscale is not installed; a NetBird service is running but has no https address for the microphone.
+
+### D37. Speak a reply as it is written, sentence by sentence, instead of after it is finished
+- **Date:** 2026-11-24
+- **Decision:** `speech.py` plays a reply as a stream: each finished sentence is synthesized at once (short fragments are joined, abbreviations and numbers are not split, a long run-on is split at a comma) and playback starts with the first sentence. On a phone, each sentence becomes its own audio clip, pushed as soon as it exists and played back to back without gaps. `GeminiPlanner.plan_streaming` hands the "reply" part of the structured answer over while Gemini is still writing it. Whisper defaults to `base.en` instead of `small.en`, and the pause that ends a turn is 0.5 s instead of 0.8 s (`JARVIS_CHAT_VAD_STOP_SECS`). The recognizer and the voice are loaded when the console starts.
+- **Why:** Measured on this laptop (AMD Ryzen 7, no NVIDIA GPU, so everything local runs on the CPU): Whisper `small.en` took 1.8 s for a 3 s sentence against 0.6 s for `base.en` with the same words, Kokoro needs about a third of a second of compute per second of speech, and the old design made the whole reply before playing any of it. A typical turn took 6 to 9 s before the first word. Now the first real sentence reaches the phone about 2.4 to 2.7 s after you stop talking. `JARVIS_WHISPER_MODEL=small.en` brings back the more accurate recognizer.
+
+### D38. Gemini: fastest model first, automatic fallback, no thinking
+- **Date:** 2026-11-24
+- **Decision:** The console planner uses `gemini-2.5-flash-lite` first and falls back to `gemini-2.5-flash` and `gemini-3.1-flash-lite` (`JARVIS_MODEL`, `JARVIS_FALLBACK_MODELS`) when a model answers 429, 500, 502, 503 or 504, remembering the failure for a minute. Thinking is turned off for 2.5 models and the temperature is 0.7 (`JARVIS_TEMPERATURE`).
+- **Why:** `gemini-2.5-flash` hit its free-tier quota (429) during testing and the newer Flash models were returning 503 earlier (T8), while the lite models kept answering, and faster (about 0.75 s against 1.1 to 1.5 s). A voice assistant must not go silent because one model is busy. Temperature 0.7 is needed for wit, and the response schema plus the action checks keep actions strict. The fallback only switches before anything has been spoken.
+
+### D39. One live WebSocket instead of polling and fetching
+- **Date:** 2026-11-24
+- **Decision:** `jarvis_ws.py` implements the WebSocket protocol (RFC 6455) for the console server, and `/api/ws` carries everything between page and laptop: console state pushed when it changes, reply clips pushed as soon as they exist, phone microphone audio going up as binary messages, and small JSON messages (`hello`, `clip_done`). It needs the same Host, session cookie, Origin and token checks as any API call (the token rides in the address because a browser cannot add headers to a WebSocket). The old HTTP endpoints stay as the fallback: the page polls and fetches only while the live connection is down. Pure browser helpers live in `web_ui/voice-core.js` (tested in Node) and the phone and connection code in `web_ui/phone-voice.js`.
+- **Why:** Polling several times a second added delay and each audio chunk and clip fetch was a separate request. A tunnel's free plan limits requests, and a voice session through plain polling would use thousands per minute (the exact ngrok limit was not checked). One long-lived connection is faster and counts as one request.
+
+### D40. A filler reaction and a sassy personality
+- **Date:** 2026-11-24
+- **Decision:** If Jarvis has not started answering 0.5 s after you finish talking (`JARVIS_FILLER_SECONDS`, 0 turns it off), it plays a short reaction ("Hmm.", "Let me see.") made at startup, placed in front of the reply that is still being prepared so it is heard at once. The planner prompt gives Jarvis a quick-witted, dry, sassy personality that speaks to you directly, keeps replies to one or two spoken sentences, always adds a small quip, and answers general-knowledge questions itself instead of proposing a web search. Kokoro speaks 8 percent faster than its flat default (`JARVIS_VOICE_SPEED`).
+- **Why:** The owner wants it to feel like talking to a person, and people react before they have the full answer. The filler cuts the time to the first sound from about 2.5 s to about 1 s. Gemini's answer to a plain question used to be a web-search plan that needed an on-screen approval, which breaks a voice conversation.
+
+### D41. Choose earbuds or another microphone and speaker on the phone
+- **Date:** 2026-11-24
+- **Decision:** When the phone offers more than one microphone, or lets a page choose its speaker, the page shows pickers (`MIC`, `SPEAKER`). The choice is remembered on the phone, applies to a running microphone at once, falls back to the phone's default if the earbuds are away, and the list refreshes when earbuds connect or disconnect. The PHONE MIC line shows the name of the microphone in use.
+- **Why:** The owner wants to talk and listen through earbuds. Android usually routes sound to connected Bluetooth earbuds by itself, but which microphone a browser uses is up to the phone, so the page shows the choice and the name of what is actually in use.
+- **Not possible:** Taking priority over a phone call. Android gives a call exclusive use of the microphone, and a web page (or any normal app) cannot override that.
+
+### D42. Human-style turn taking: wait for unfinished sentences, "go ahead", murmurs ignored
+- **Date:** 2026-11-24
+- **Decision:** `conversation.py` decides what each heard utterance is. **noise** ("hmm", "mm-hmm") is ignored. **invite** ("can I ask you something?") gets an instant spoken "Sure, go ahead." with no model call. **incomplete** (ends on a connecting word such as "and", "because" or "the", on a trailing comma or ellipsis, on an opener like "first of all", or the recognizer was unsure of the last word, which means it was cut off mid-word) is held and joined with what you say next. **complete** is answered. If you trail off and stay quiet for `JARVIS_CONTINUE_SECONDS` (3), Jarvis nudges once ("I'm listening, go ahead.", `JARVIS_MAX_NUDGES`) and then answers what it has. Murmurs at the very start or end of a sentence are stripped (Jarvis's own "mm-hmm" can leak back on a phone speaker). Whisper now returns the confidence of the last word. `JARVIS_TURN_TAKING=0` turns all of this off.
+- **Why:** The owner wants it to feel like talking to a person, who waits when you pause mid-thought. Measured on real recognition of 32 cut-off and finished sentences in two voices: the rules judged 31 like a person would (96 percent), up from 75 percent without the confidence signal. Finished sentences never had a last-word confidence below 0.87, while cut-off words were often below 0.6, which became the threshold. Text rules are instant; asking a model whether a sentence is finished would add about a second to every turn.
+
+### D43. Quiet "mm-hmm" while you talk, on the phone by default
+- **Date:** 2026-11-24
+- **Decision:** When you pause briefly (0.35 s) after at least 3.5 s of talking, Jarvis plays a prepared, half-volume backchannel ("Mm-hmm.", "Yeah.", "Right.", "I see.") at most about every 8 s (`JARVIS_BACKCHANNEL_GAP_SECONDS`), never over its own speech. On by default only for phone voice (`JARVIS_BACKCHANNEL=phone`; `always` or `off` change it), because the phone's browser cancels echo while the laptop's plain microphone would hear the murmur.
+- **Why:** This is what makes a long explanation feel listened to. Prepared audio plays instantly, and half volume keeps it in the background.
+
+### D44. A longer pause is allowed in the middle of a long stretch of talking
+- **Date:** 2026-11-24
+- **Decision:** A turn ends after 0.5 s of quiet (`JARVIS_CHAT_VAD_STOP_SECS`) for short remarks and commands, but after 0.9 s (`JARVIS_CHAT_LONG_PAUSE_SECS`) once you have talked for 4 s (`JARVIS_CHAT_LONG_SPEECH_SECONDS`). The recorder applies this itself; the voice detector's own end of speech is set just above the longer pause.
+- **Why:** In a simulated conversation, a 0.45 s pause in the middle of a story ended the turn, and the rest of the story was lost while Jarvis was thinking. People pause longer mid-story than after a quick command, and a fixed short pause cannot serve both.
+
+### D45. Keep Gemini; a local model would be a fallback, not a speed-up
+- **Date:** 2026-11-24
+- **Decision:** No local model for now. Ollama is not installed on this laptop (only an old `C:\Users\anjal\.ollama` folder with no models remains), and the laptop has an AMD CPU with no NVIDIA GPU and only about 2 GB of free memory while Jarvis, VS Code and the browser run.
+- **Why:** A small local model on this CPU would answer no faster than Gemini (about 0.8 s from here) and less well. What it would bring is independence from Gemini's quota and outages: during testing on 2026-11-24, all three Gemini models answered 503 at once, and earlier 2.5 Flash and the lite model each hit 429. If that keeps happening, installing Ollama with a 1 to 3 B model as an offline fallback for plain chat is the right next step (owner's decision: it is a system install and a 1 to 2 GB download).
+
+### D46. A proper file structure
+- **Date:** 2026-11-24
+- **Decision:** Code lives in the `jarvis` package: `jarvis/actions` (action engine, laptop and web tools, chat commands), `jarvis/brain` (the planner and model providers), `jarvis/voice` (microphone, speech, turn taking, devices, the Pipecat bot) and `jarvis/web` (server, live WebSocket, remote access, and the page files in `static/`). Tests are in `tests/` (`python -m unittest discover -s tests -t .`), and these docs are in `docs/`. The two things you run stay at the top: `chat_interface.py` (the console) and `bot.py` (the standalone voice bot, `--devices` lists audio devices). The audio device helpers moved from the bot into `jarvis/voice/devices.py`, so the microphone and speech code no longer import the whole bot. Tools run as modules now, for example `python -m jarvis.actions.laptop_tools list`.
+- **Why:** The owner asked for it. Twenty-odd files in one folder had become hard to find things in. A full backup was taken before moving anything, every import was rewritten by one script, and all tests passed afterwards.
+
+### D47. Several model providers, Groq first, chosen in .env
+- **Date:** 2026-11-24
+- **Decision:** `jarvis/brain/planner.py` replaces the Gemini-only planner. A list of providers is tried in order: by default Groq (`llama-3.3-70b-versatile`, then `llama-3.1-8b-instant`) if `GROQ_API_KEY` is set, then the three Gemini models. Cerebras and OpenRouter work too, through `JARVIS_MODELS` (for example `groq:llama-3.3-70b-versatile,gemini:gemini-2.5-flash-lite`). Groq and the others use the OpenAI chat format through the `openai` package that was already installed, asked for the same JSON plan in words; Gemini keeps its schema. A provider that fails is skipped for 60 s (10 minutes for a bad key or unknown model), each attempt is capped at 10 s (`JARVIS_MODEL_TIMEOUT_SECONDS`), and a model that answers in plain text instead of JSON still counts as a reply. Every proposed action still goes through the same checks. The chat shows a short "every model is busy" line; the technical error goes to the console.
+- **Why:** On 2026-11-24 Gemini returned 503 on every model and later 429 (free quota used up) on two of them; one failed call took 27 s. The owner wanted a free, intelligent alternative. Groq has a free tier (third-party sources disagree on exact limits, roughly 30 requests a minute and around 1,000 a day for the big models; the real numbers are on the Groq console) and is one of the fastest services, which matters for voice. It needs a key from https://console.groq.com/keys, which the owner has not added yet.
+
+### D48. Talking over Jarvis (barge-in), on the phone
+- **Date:** 2026-11-24
+- **Decision:** During phone voice mode the microphone keeps streaming over the live connection while Jarvis thinks or speaks. A separate, stricter detector (`barge_in_vad`: confidence 0.8, at least 0.3 s of speech, louder than normal; `JARVIS_BARGE_IN_*` settings) watches it. When you start talking it stops Jarvis at once (the phone is told to stop playing), keeps the last second of audio so your first words are not lost, and your speech becomes the next turn. An answer you talked over is never spoken, and a plan you cut in on is dropped (nothing had run). `JARVIS_BARGE_IN=off` turns it off. Not on the laptop: its microphone is closed while Jarvis speaks and it has no echo cancellation.
+- **Why:** The owner's chat log showed words lost while Jarvis spoke or thought ("Can you hear me?"). A simulated phone on the live pipeline confirmed it: you start talking over a story, Jarvis stops about 0.3 s later, and the whole interrupting sentence is heard and answered. Real speech triggers the detector and quiet room noise does not (tested). The stricter settings are there so leftover echo of Jarvis's own voice on a phone speaker does not make it cut itself off; earbuds remove that risk entirely.
+
+### D49. Make the voice only one sentence ahead of what is playing
+- **Date:** 2026-11-24
+- **Decision:** A reply's sentences are turned into audio just before they are needed, one ahead of playback, instead of all at once.
+- **Why:** In the interruption test, Jarvis kept making the voice for the rest of a story you had already cut off. That took 3.5 s of CPU and slowed down hearing what you said and the next answer (6.7 s to the first sound). Now at most one sentence is wasted.
+
+### D50. Fixes from the owner's laptop test: browser choice, mishearing, lone words, nudges, laptop interruption
+- **Date:** 2026-11-25
+- **Decision:** (1) A `set_browser` action lets Jarvis record which browser its web and YouTube actions use, and the planner is told to propose it, then retry, when a result says no browser is chosen. (2) Whisper gets hotwords (Jarvis, Claude, Claude Code, YouTube, Chrome, Edge, VS Code, Gemini, Groq; more via `JARVIS_HOTWORDS`), and the planner is told it is reading a speech transcript that may be misheard, so it never says the user "typed" something. (3) A lone opening word ("I", "so", "and") is the start of a sentence; if nothing follows it is dropped quietly instead of answered. (4) "Go ahead" nudges only after at least three words, at most one per 20 s (`JARVIS_NUDGE_GAP_SECONDS`). (5) Talking over Jarvis now works on the laptop too: in voice mode the laptop microphone stays open (`JARVIS_LAPTOP_BARGE_IN`, on by default; `JARVIS_BARGE_IN=off` disables it everywhere) and its audio goes through the same routing and interruption watcher as the phone. If the microphone cannot be kept open, voice mode falls back to the old way.
+- **Why:** The owner's log: YouTube never opened because there was no way to set the browser preference and Jarvis looped asking for it; "Claude" was heard as "blood" and "YouTube" as "you Duke"; Jarvis said "You typed 'I'"; three nudges in a row; and the owner reported that interruption did not work on the laptop. The laptop has no echo cancellation, so interruption there needs earbuds or headphones, or Jarvis may hear itself and stop.
+
+### D51. Your own Chrome for sites you want to see; say what really happened; stop hearing itself
+- **Date:** 2026-11-25
+- **Decision:** (1) `open_chrome_profile` takes an optional `url` and opens it in your real, signed-in Chrome profile; with no name it uses the profile chosen last time (saved in `~/.jarvis/preferences.json`). Profile names are matched by closeness, so "Anjali Upathya" finds "Anjali Upadhyay" rather than "Anjali". The planner uses this for anything you want to open or watch yourself, and keeps Jarvis's own signed-out browser for searching and reading pages. (2) After a plan runs, Jarvis reads the short results aloud instead of saying "Done", so a result like "I couldn't..." is never called done. (3) Word priming for the recognizer is off by default (`JARVIS_HOTWORDS` to turn it on): its words leaked into transcripts. (4) Laptop interruption is automatic only when Jarvis plays through something named like headphones or earbuds (`JARVIS_LAPTOP_BARGE_IN=auto`, or 1/0); with FxSound in between, set `JARVIS_OUTPUT_DEVICE=realme` (or 1). (5) After Jarvis speaks, the always-open microphone waits 0.4 s before listening (`JARVIS_AFTER_SPEECH_PAUSE_SECONDS`).
+- **Why:** The owner's test: YouTube opened in Jarvis's signed-out window instead of the owner's profile; "Anjali Upathya" opened the wrong profile; Jarvis said "Done" after a result that said it could not; and transcripts contained Jarvis's own words ("Apologies...", "...Go on!") plus the priming words ("VS Code Gemini Groq"), because the laptop microphone, newly kept open for interruption, was hearing the laptop speakers.
+
+### D52. The page handles voice on the laptop too; Jarvis continues where you are
+- **Date:** 2026-11-25
+- **Decision:** (1) The console page now uses its own microphone and speaker by default on the laptop as well as the phone (`?voice=server` brings back the old Python audio path). Chrome cancels Jarvis's own voice from the microphone, so you can talk over Jarvis through the laptop speakers, with the same interruption watcher as the phone. (2) The planner keeps track of where you are: after something opens in your Chrome, follow-ups such as "search for X" continue there (YouTube search as `open_chrome_profile` with a `youtube.com/results?search_query=` address, web search as a Google search address). Jarvis's own signed-out browser is only for when Jarvis has to read results or a page itself, to play a named song automatically, or on request.
+- **Why:** The owner found transcription and speed good and YouTube opening correctly, but a follow-up search ran in Jarvis's separate browser instead of the owner's open YouTube, and interruption was off on the laptop (D51 turned it off because FxSound hides whether earbuds are used). Python's microphone has no echo cancellation; the browser's does. Checked live: "open YouTube" then "search for AI material" now produces a search in the owner's Chrome.
+
+### D53. Wake Jarvis by name in the console; it sleeps instead of switching off
+- **Date:** 2026-11-25
+- **Decision:** When the console page opens, voice mode starts by itself in a sleeping state: Jarvis listens only for "Hey Jarvis", "Wake up Jarvis" or a sentence starting with "Jarvis". The name alone gets an instant "Yes?" from a clip made in advance. A request after the name ("Hey Jarvis, open YouTube") wakes Jarvis and is answered straight away. "Go to sleep", "that's all" or "goodbye", or three quiet minutes, put it back to sleep rather than ending voice mode. Buttons: Wake or Sleep (one button), Mic off (stops listening entirely until Voice is pressed), Voice (start awake, as before). The recognizer's usual mishearings ("Jervis", "Javis") count as the name; "Travis" counts only after "hey" or "wake up". While asleep, nothing heard is shown on screen and Jarvis never murmurs. Typing now works while voice mode is listening. On a laptop the page no longer keeps the screen awake (phones still do, or their microphone stops). `JARVIS_WAKE_WORD=off` brings back the old behaviour.
+- **Why:** The owner does not want to press Voice every time and asked to wake Jarvis by name. A separate wake-word model (openWakeWord, Porcupine) would need another download and, for Porcupine, an account key. Whisper already runs locally and catches the name well, and it only runs when the voice detector hears speech. Browsers allow sound and the microphone only after one click on the page, so if Chrome blocks the automatic start, the page asks for one click anywhere and starts listening then. That is once per page load, not once per question.
+
+### D54. Voice print: Jarvis only listens to the owner's voice
+- **Date:** 2026-11-25
+- **Decision:** Speaker verification with WeSpeaker CAM++ (the voxceleb CAM++ LM ONNX model, 29 MB, Apache-2.0, in `~/.jarvis/models/campplus_lm.onnx`) plus `kaldi-native-fbank` for the audio features (`jarvis/voice/voiceprint.py`). Setup: the My voice button shows 7 lines to read out loud. Each line is kept if it holds at least 1.2 s of actual speech. The average becomes the voice print, saved as `~/.jarvis/voiceprint.json` (512 numbers, no audio). Every recording is checked before Whisper runs (about 0.03 s), so other voices cost no transcription time and are never answered. The match is a cosine score; the threshold starts at 0.5 and is lowered at setup (never below 0.35) if the owner's own lines matched each other weakly. Short recordings are judged more leniently: under 0.5 s of speech is let through unjudged, so a quick "yes" is never lost, and up to 1.5 s gets a threshold 0.1 lower. If the model fails to load, Jarvis lets everything through rather than going deaf. Settings: `JARVIS_VOICE_PRINT=off`, `JARVIS_VOICE_PRINT_THRESHOLD`, `JARVIS_VOICE_PRINT_MIN_SECONDS` (0.5), `JARVIS_VOICE_PRINT_LONG_SECONDS` (1.5), `JARVIS_VOICE_MODEL`.
+- **Why:** The owner asked for a voice fingerprint. CAM++ was the research pick: small, fast on CPU, with a permissive licence. Using onnxruntime and kaldi-native-fbank directly avoids sherpa-onnx's risk of a DLL clash. Not done yet: interrupting Jarvis is still allowed for any voice, because a 0.3 s interruption is too short to judge the voice. The threshold still needs calibrating on the owner's real voice; the page shows the last match score for this.
+
+### D55. Looser name matching, and Jarvis shows what it heard while asleep
+- **Date:** 2026-11-25
+- **Decision:** After a greeting ("hey", "hi", "hello", "ok", "yo") or "wake up", any word within about 0.6 similarity of "jarvis" counts as the name ("Jaris", "Jervis", "Davis", "Travis", "Jar vis" split in two). After the weaker greetings ("a", "oh", "eh"), only the usual spellings count. Without a greeting, the name must open the sentence ("Jarvis, ..."). The greeting may come after a word or two ("okay, hey Jarvis"). While asleep, every recording that does not call Jarvis is printed in the console (`Jarvis (asleep) heard: '...'`) and shown on the page's mic line ("asleep, last heard: ..."), never in the chat. `JARVIS_LOG_HEARD=off` stops the console lines.
+- **Why:** The owner's first live try recorded several times while asleep and never woke. Synthetic voices and a full simulation of the page streaming to a sleeping Jarvis both worked ("Hey Jarvis" was recognised exactly and matched), so the likely cause is the recognizer spelling the owner's "Jarvis" differently. There was no way to see what it heard, so the next try shows it.
+
+### D56. The newest open page owns voice mode
+- **Date:** 2026-11-25
+- **Decision:** Each page load gets its own random ID. Voice mode remembers which page started it; only that page's microphone audio is used and only it is sent Jarvis's voice. A newer page (refresh, new tab) that finds voice mode on takes it over instead of being refused, and the older page stops its microphone and shows "Jarvis is listening through another tab. Reload this page to move it here." A page using `?voice=server` never takes over. Also, from now on Claude runs the console in its own terminal and watches the log, instead of the owner copying it.
+- **Why:** A refresh left voice mode owned by a page that no longer existed, so Jarvis heard nothing (T22). "Newest wins" matches what a refresh means, and it also fixes two pages (laptop and phone) mixing their microphones and both playing replies (the open item in T20).
+
+### D57. While asleep the recognizer is told to expect "Jarvis", and setup learns how it hears the name in your voice
+- **Date:** 2026-11-25
+- **Decision:** (1) While asleep, Whisper gets `hotwords="Jarvis"` (`JARVIS_WAKE_HOTWORDS`), never while awake. (2) The voice print setup has two lines containing the name. If the recognizer writes the owner's "Jarvis" as another word ("darling"), and the words around it match the line, that word is learned. It is saved to `~/.jarvis/wake_names.json` and counts as the name from then on. Forgetting the voice print also forgets the learned words, because a word like "darling" is only safe while the voice print keeps other people out.
+- **Why:** In the live test (21:30 to 21:31) the owner said "Hey Jarvis, can you hear me?" and it was transcribed as "Hey, darling, can you hear me?" (earlier "K's out of us!"). With synthetic speech the hint caused no false "Jarvis" in noise, hum or other sentences. "Hey Jarvis" as the hint duplicated the words, so the single word is used. Whether the hint alone is enough for the owner's accent is unknown, which is why the learned spellings were added.
+
+### D58. Transcription moves to Whisper large-v3-turbo on Groq, with the local model as backup
+- **Date:** 2026-11-25
+- **Decision:** When `GROQ_API_KEY` is set, every recording that passes the voice print goes to Groq's `whisper-large-v3-turbo` (language `en`, temperature 0, 4 s timeout, no retries). Segments Whisper doubts were speech are dropped. While asleep the prompt is "Jarvis". On any failure the local `base.en` answers, and Groq is skipped for 20 s (60 s after a 429). The connection is opened at start-up so the first request is not slow. `JARVIS_STT=local` keeps everything on the laptop; `JARVIS_STT_MODEL` and `JARVIS_STT_LANGUAGE` adjust it. Tests force local transcription in `tests/__init__.py`. The page's privacy note now says this.
+- **Why:** The owner said "the transcription is so bad. Use Whisper... latest tech". The local `base.en` turned the owner's "Jarvis" into "darling", "it's Artemis", "Dad" and "Diderus". The turbo model on Groq is the current top Whisper, and Groq returns in 0.25 to 0.4 s (about 2 s for the very first request), faster than the local model. Privacy: audio now leaves the laptop. With the voice print set, only the owner's voice is sent; other voices are dropped locally first. The owner chose this over a local wake-word detector (openWakeWord).
+
+### D59. Names said properly: a pronunciation list for the voice
+- **Date:** 2026-11-25
+- **Decision:** Before Kokoro speaks, listed words are replaced by exact sounds: "Anjali" becomes /ˈʌndʒəli/ (UN-juh-lee) instead of Kokoro's "an-JAH-lee". The rest of the sentence is read normally, and the whole sentence is passed as phonemes. The owner can add words in `~/.jarvis/pronunciations.json`: "/.../" for exact sounds, or a plain respelling such as "Nuh-chee-ket". The voice stays `am_michael`: the owner compared six voices (two plays) and picked it.
+- **Why:** The owner asked for their name to be said "an-j-ly, not an-jo-ly". Kokoro follows English spelling rules. Kokoro itself has no emotion control, so the owner still finds it flat; the expressive Orpheus voice on Groq is the next step, waiting for the owner to accept its terms in the Groq console.
+
+### D60. A series in the background must not reach Jarvis: no unjudged short clips, no name hint on Groq, interruptions checked
+- **Date:** 2026-11-25
+- **Decision:** With a voice print, (1) every recording is judged; only blips under 0.25 s are dropped, unjudged. The short-clip threshold (under 1.5 s) is the base minus 0.05 (was minus 0.1), never below 0.3. (2) Groq transcription gets no "Jarvis" prompt; only the local fallback keeps the asleep hint. (3) Before the interruption watcher stops Jarvis, it listens about 0.5 s more (`JARVIS_BARGE_IN_VERIFY_SECONDS`) and checks the voice; someone else is logged ("someone else talked while I spoke") and Jarvis carries on. The console logs the match of every accepted recording. `JARVIS_LOG_IGNORED=on` additionally transcribes ignored voices locally into the console, for tuning only; it is off by default since it costs CPU while a series plays.
+- **Why:** The owner said "I haven't said a word and a series is going on in the background and it is still responding". The chat showed "Jarvis" (a short snippet, probably the name made up from the hint) waking it, then "I'm not good." (under 0.5 s, unjudged) being answered. Longer series audio was always rejected (match about -0.1 to 0.2 against the owner's 0.68 to 0.84). With ignored-voice logging on, the console showed that every rejected recording was series dialogue.
+
+### D61. Jarvis speaks with Orpheus "troy" on Groq and decides for itself when to laugh or change tone
+- **Date:** 2026-11-25
+- **Decision:** `GroqVoice` (`canopylabs/orpheus-v1-english`, voice `troy`; `JARVIS_TTS`, `JARVIS_GROQ_VOICE`). Text over 200 characters is cut at natural breaks. The padding Orpheus adds around each clip (up to a second) is trimmed. Short phrases (fillers, "Yes?") are cached on disk in `~/.jarvis/voice_cache`. The HTTP connections to Groq (voice and transcription) are kept open for 5 minutes. On failure Kokoro `am_michael` speaks, with the directions stripped, and Groq rests for 20 s (60 s after a 429). Directions: Groq's Orpheus takes free-form square-bracket directions (`[deadpan]`, `[dark chuckle]`, `[exasperated sigh]`, with no fixed list, per Groq's docs). The planner's system prompt (`VOICE_DIRECTIONS`, only when this voice is on) asks the model to use them only where a person would really sound that way; there are no hand-written rules. They are stripped from the screen. To cut latency, the first words of a reply up to the first comma or question mark (`opening_piece`) are spoken as soon as they are written.
+- **Why:** The owner picked troy from samples, asked that Jarvis "know when to laugh and when not", to "use the latest tech wherever possible" without hardcoding, and "I don't want latency, it should feel human". Live check of the model's judgement: no direction for "15 times 4", `[warm]` for "I'm feeling low", `[dry chuckle]` before a joke, `[dramatic gasp]` for a three-day bug. Measured from a question to the first sound: 1.0 to 1.2 s with troy, about the same as the laptop voice. Orpheus takes 0.36 to 0.5 s for a short opening and about 0.7 s for a normal sentence, roughly 5x faster than it plays.
+
+### D62. For your verified voice: the "Jarvis" hint again, and "... wake up" wakes it
+- **Date:** 2026-11-25
+- **Decision:** While asleep, the Groq transcription gets the "Jarvis" prompt again, but only for recordings the voice print positively confirmed as the owner's (a score at or above the threshold), never for unjudged or rejected audio. Also, while asleep, a confirmed recording of at most five words containing "wake up" wakes Jarvis even if the name came out garbled.
+- **Why:** Even Whisper large-v3-turbo wrote the owner's "Jarvis, wake up" as "He's always wake up." and "Dyrus wake up." (voice matches 0.54 and 0.48, so these were the owner). The hint had been removed (D60) only because it made the name up from short, unchecked series snippets. With every recording judged first, that risk is gone for confirmed audio. Groq Orpheus free tier: 100 requests a day and a per-minute cap, hit once by the start-up burst of prepared phrases (now cached). The owner was asked whether to upgrade.
+
+### D63. Your voice is separated from background voices a second at a time; replies with quotes inside are read correctly
+- **Date:** 2026-11-25
+- **Decision:** (1) A recording that does not match as a whole, but shows a trace of the owner (score at least 0.15, at least 1.5 s long), is examined in one-second windows half a second apart. If at least a second of it is clearly the owner (window score at or above the short threshold, best window 0.05 above it), only those parts are kept and transcribed. (2) An accepted recording of 2.5 s or more has windows that are clearly someone else (below the threshold minus 0.2) cut out before transcription, so a series' lines before or after the owner's are not transcribed as the owner's. (3) `parse_plan_text` tolerates an unescaped double quote inside "reply" (the reply is taken up to the quote before "actions"), and the model is asked not to use double quotes there.
+- **Why:** The owner asked that Jarvis "distinguish between my talking and background noise". Two recordings right after waking scored 0.25 and 0.37, likely the owner speaking over the series. Checked with real models (a synthetic owner and a different voice as the series): owner alone 0.85, series alone 0.08 (rejected), series then owner kept 4.4 s of 7.2 s (owner part 3.8 s), owner then series kept 4.2 s, owner over series kept 3.2 of 3.8 s. Separately, the reply "...a stray "jarvis" from the couch..." had been shown as raw JSON. The owner's normal speech was transcribed well; the name was the weak point (D62).
+
+### D64. Sleeping and waking are judged by a language model, not phrase lists; Whisper large-v3; Jarvis knows the time
+- **Date:** 2026-11-26
+- **Decision:**
+  - (1) *Sleep.* The plan JSON may carry `"sleep": true` when the model understands the user is done for now (any wording: "good night Jarvis", "that's all", "bye"). Its reply is the goodbye, and the server then sets `asleep`. The phrase matcher (`is_sleep_request`) is no longer used by the server.
+  - (2) *Wake.* While asleep, a voice-print-verified recording whose name did not match is judged by a fast model (`jarvis/brain/intent.py`, `qwen/qwen3.8-27b` with reasoning off and JSON output, about 0.1 s; `JARVIS_INTENT_MODEL`). The result: calling, request, or neither. The quick name match stays as the instant path, and the hard-coded "... wake up" rule is gone. The connection is opened at start-up (the first call took 5 s).
+  - (3) Transcription now uses `whisper-large-v3` rather than turbo: about 0.05 s slower on Groq, and better on accented speech.
+  - (4) The system prompt now includes the current local date and time.
+- **Why:** The owner said "Jarvis go to sleep" did not work the first time, and "good night Jarvis" should also work: it "should understand the meaning behind the sentence". The owner's "Jarvis" is still misheard ("... you will do Jarvis makeup", Norwegian once). The owner prefers models to hand-written rules.
+- **Checked live:**
+  - Wake judgement: correct on "Dyrus wake up", "He's always wake up", "... Jarvis makeup" and "Hey, darling, can you hear me?". It ignored "What is this?", "I told my mom I'd call her back later" and "Can you pass me the charger?".
+  - Sleep judgement: on for "Good night Jarvis", "That's all for now, thanks", "Bye, talk later" and "Jarvis go to sleep". Off for "I'm going to sleep soon, can you set the mood with some music?" and for "What time is it?" (which Jarvis then could not answer; hence the clock).
+
+### D65. Three trust levels: instant, trusted after three approvals, always ask
+- **Date:** 2026-11-26 (decided, not built yet; Roadmap 1.1)
+- **Decision:**
+  - **Level 0, instant:** no lasting effect, nothing leaves the laptop. Examples: answers, media keys, volume, timers and reminders, reading the screen when asked.
+  - **Level 1, trusted after three:** asks the first three times. From the fourth approval of the same action on the same target (the app, project or website domain; for searches, the action itself), it runs automatically, says what it is doing and logs it.
+  - **Level 2, always ask, every time:** the destructive list (D66).
+  - A plan runs automatically only if every action in it is trusted. Trust is stored in `~/.jarvis/trust.json` and shown on screen. "Always ask before …" or "stop auto-approving" resets it.
+  - Requests not clearly from the owner's voice never auto-run.
+- **Why:** The owner asked that an action approved three times stop asking from the fourth, with only destructive things asking every time. Counting per target (not per action type) means a new app or site still asks at first.
+
+### D66. What always needs the owner's approval
+- **Date:** 2026-11-26
+- **Decision:** These never become automatic:
+  1. Deleting anything: files, emails, events, Drive files, bulk notes or reminders, the Recycle Bin, browser history, cookies or passwords.
+  2. Overwriting or changing existing content: saving over, editing, renaming or moving, bulk edits.
+  3. Installing, updating or removing software, extensions, drivers or startup items.
+  4. Access and security: sharing, permissions, OAuth grants, passwords, 2-factor settings, firewall, antivirus, and Jarvis's own trust list, voice print and PIN.
+  5. System configuration beyond everyday toggles.
+  6. Running any command, script or code, including letting an AI agent edit or execute. Writing the prompt is level 1; pressing go is level 2.
+  7. Sending or publishing on the owner's behalf: email, messages, posts, invites to others, forms, sign-ups.
+  8. Money.
+  9. Git push, merges, branch deletion, deploys.
+  10. Shutdown, restart or sign-out; closing work that is not saved; killing processes.
+  11. Requests not clearly from the owner, or with an unclear target.
+
+  The full wording is in `vision.md`, "Trust rules".
+- **Why:** The owner asked for a list of destructive actions that should always need a human. The list covers data loss, acting outside the laptop for the owner, security and money.
+
+### D67. The roadmap and how it is ordered
+- **Date:** 2026-11-26
+- **Decision:** The end product is described in `docs/vision.md`. Tasks are in `docs/journey.md` under "Roadmap", each scored for effort (S/M/L), risk (L/M/H), impact (L/M/H) and time. They are done in waves: Wave 1 (quick wins: trust levels, follow-up offers, playing a YouTube video, media and volume, YouTube controls, reminders with laptop and phone notifications, memory v1, activity log, start with Windows, quick info, system status, files, windows, clipboard), then Wave 2 (screen awareness, full Chrome control, Gmail/Drive/Calendar read-only, morning briefing, agents, coding status, notes, Hindi, a free emotional voice), then Wave 3 (email sending, calendar and Drive changes, proactivity, the coding planner, settings, one brain everywhere, computer use, web forms).
+- **Why:** The owner asked to list everything first and start with what is easy, high-impact and low-risk. Nothing is built in this step.
+- **Technical directions (proposed, to confirm when each task starts):**
+  - (a) Play a video by taking the search result's link and opening it in the owner's Chrome (no extension needed).
+  - (b) Pause, rewind and replay through Windows media keys and YouTube's keyboard shortcuts.
+  - (c) Full page control through a small Jarvis Chrome extension. Since Chrome 136, remote debugging is ignored for the default profile, so an extension is the reliable way to control the signed-in browser.
+  - (d) Notifications through Windows toasts on the laptop and the free ntfy app on the phone.
+  - (e) Screenshots taken only on request, read by a vision model.
+  - (f) Google Workspace through the gws CLI, starting read-only.
+
+### D68. Every larger file starts with a generated map of what is where
+- **Date:** 2026-11-26
+- **Decision:** `tools/file_map.py` writes a FILE MAP block at the top of every Python, JavaScript and Markdown file of 60 or more lines:
+  - *Python:* classes, methods and functions with their line ranges and the first line of their docstring, plus `# --- section ---` markers.
+  - *JavaScript:* functions and sections.
+  - *Markdown:* headings.
+
+  Only the marked block is rewritten, so running it twice changes nothing (checked). Run `.venv\Scripts\python.exe tools/file_map.py` after editing. Line numbers are generated rather than hand-written, because hand-written ones go stale with every edit.
+- **Why:** The owner asked for a brief summary at the top of each file, so both of us can see which lines hold what and read less (fewer tokens).
+
+### D69. Wave 1 choices: meaning-based memory from day one, ntfy, the Jarvis Chrome window
+- **Date:** 2026-11-26
+- **Decision:**
+  - **Memory:**
+    - Stored only on the laptop, in one SQLite file, `~/.jarvis/jarvis.db`. The same file holds reminders and the activity log.
+    - Remembered automatically: the model decides and says "Noted".
+    - Looked up by meaning from the start. Each memory gets an embedding from a small local embedding model (proposed: bge-small via `fastembed`, about 70 MB, CPU, a few ms each). Each request includes only the closest matches, plus a few always-on core facts.
+  - **Clipboard and screen:** contents may be remembered when they are important and keep coming up. Secrets (API keys, passwords, tokens, one-time codes, card numbers) never are: the model is told so, and a pattern check blocks anything that looks like a key or token as a safety guard.
+  - **Phone notifications:** via ntfy, as a test first.
+  - **Start with Windows:** a separate Jarvis-only Chrome window that is allowed to use the mic and sound. Accepted.
+  - **Packages installed:** windows-toasts, psutil, pystray, pywinauto, pyperclip.
+  - **Home location:** given by the owner for "near me" questions. It is kept only in Jarvis's private memory and settings on the laptop, not in these docs.
+  - **Maps:** Google Maps access comes later, together with Google services.
+- **Why:** The owner wants retrieval by meaning from the start as good practice, and asked that important recurring content be remembered unless it is a secret.
+
+### D70. Wave 1 built: quick tools, trust levels, activity log, meaning-based memory, reminders, files and windows
+- **Date:** 2026-11-26
+- **Decision:**
+  - **Modules** (five subagents in parallel; Claude did the wiring):
+    - `jarvis/core/` holds `store` (SQLite `~/.jarvis/jarvis.db`), `secrets` (guard), `tools` (quick-tool registry) and `activity` (log, trust levels, trusted after 3).
+    - `jarvis/tools/info.py`: home, weather (Open-Meteo), news (Google News RSS), currency (Frankfurter), system status, clipboard.
+    - `jarvis/tools/desktop.py`: find files (Windows index, with developer clutter filtered out), recent files, windows, media keys, volume, YouTube keys.
+    - `jarvis/memory/store.py`: bge-small embeddings via fastembed in `~/.jarvis/models/fastembed`, brute-force cosine, recall at 0.6 or above, core facts, conversation turns kept on disk.
+    - `jarvis/reminders/`: store, Windows toasts with Snooze/Done, ntfy push, a scheduler that delivers missed reminders on start.
+  - **How the model uses them:**
+    - It asks for quick tools inside its JSON ("tools"), with a short holding line. Results go back and a second call gives the real answer, so a tool question takes two model calls.
+    - It marks "remember" and "forget" facts. Before each request, the relevant memories are attached.
+    - `open_path` became a planned action (trusted per exact path). Unknown or misfiled actions are dropped or moved to the tools instead of failing.
+    - A plan whose actions are all trusted runs automatically (`JARVIS_AUTO_APPROVE`).
+  - **Tests:** `tests/__init__.py` gives tests a temporary `JARVIS_HOME` and turns memory and auto-approval off. Test leftovers that had reached the real database were removed.
+  - **History:** each request sends the last 10 turns, 500 characters each (`JARVIS_HISTORY_TURNS`).
+- **Why:**
+  - These are Wave 1 items 1.1, 1.6, 1.7, 1.8, 1.9, 1.11 to 1.15 and parts of 1.4 and 1.5.
+  - Groq's free tier allows 8,000 tokens a minute and 1,000 requests a day per model. The system prompt is about 2,200 tokens, and tool questions take two calls. 429s were seen in fast tests; the fallback models cover them.
+- **Live check (real model):** weather at home, battery, a reminder in 2 minutes, remembering "vegetarian" and the brother's name, finding and proposing to open the resume, volume down. All were correct after fixing "home" being geocoded to Homyel, open_app being used for files, and set_browser being used for volume.
+- **Open:**
+  - A changed fact can be kept twice (cosine 0.86 is below the 0.92 cutoff); the model is now asked to "forget" the old one.
+  - Monthly reminders drift after short months.
+  - Snooze/Done buttons only work while Jarvis runs.
+  - Start with Windows (1.10) is not built yet.
+
+### D71. Jarvis starts at logon, hidden, in its own window, with a tray icon
+- **Date:** 2026-11-26
+- **Decision:** `jarvis/launcher.py` runs under `pythonw`:
+  - It runs `chat_interface.py` as a child process with no console. Output goes to `~/.jarvis/logs/jarvis-YYYY-MM-DD.log` (kept 14 days), and the console is restarted after a crash (10 s, growing to 2 minutes after repeated quick crashes).
+  - It opens the console in a Chrome app window using a Jarvis-only profile (`~/.jarvis/chrome-console`) with `--autoplay-policy=no-user-gesture-required` and `--use-fake-ui-for-media-stream`, so the microphone and sound work with no click. The owner's normal Chrome is untouched.
+  - It shows a tray icon: Open, Mic off, Restart, Quit.
+
+  `tools/install_startup.py` registers the per-user logon task "Jarvis" (normal rights; runs and keeps running on battery); `--remove` undoes it. It is not a Windows service, because services cannot use the microphone or speakers.
+- **Why:** This is Roadmap 1.10; the owner approved the Jarvis-only Chrome window. Checked: the launcher brought up the console, the app window opened, and voice mode started on its own (`/api/microphone/start` 200 with no click). The task is registered, `DisallowStartIfOnBatteries` is False.
+
+### D72. Keep the sass: a personality reminder at the end of the instructions
+- **Date:** 2026-11-26
+- **Decision:**
+  - `PERSONA_REMINDER` comes last in the system instructions for both providers: stay witty, dry and a little sassy in every reply, including answers built from tool results, and never sound like a plain report.
+  - The second call after quick tools asks for the answer "in your usual witty, sassy Jarvis voice".
+  - The "were you calling me?" judge moved to `openai/gpt-oss-20b`, so it does not use up the main model's per-minute tokens.
+- **Why:** The owner said the sass from yesterday was gone. The Wave 1 rules (tools, memory, files: about 1,500 words) had pushed the persona far from the answer, and the follow-up call had no tone instruction. Groq 429s also moved many replies to the blander backup models, and Orpheus 429s to the flat Kokoro voice.
+- **Checked:** "Open YouTube" went from "Coming right up." to "Opening YouTube in your Chrome now. Try not to get lost in the algorithm."; "I finished my workout!" now gets "...go hydrate before your muscles file a complaint with HR." The backup model is sassier too.
+
+### D73. Guest mode: friends get Jarvis's voice and personality, never the owner's laptop
+- **Date:** 2026-11-26
+- **Decision:**
+  - **Access:** a separate `JARVIS_GUEST_PIN` (in `.env`) gives a separate `jarvis_guest` cookie and a per-session page token. Guest sessions are never accepted by owner checks (tested: `/api/state` and `/api/chat` return 403 with a guest pass).
+  - **Guest brain** (`jarvis/web/guest.py`): its own persona prompt with no laptop features; conversations kept in memory only, per guest; tools are weather, news and currency.
+  - **Page-only actions:** open a link in the guest's browser; play YouTube in an embedded youtube-nocookie player controlled by postMessage; player commands (pause, rewind and so on).
+  - **Limits:** 30 messages an hour and 120 a day per guest, 400 a day for all guests.
+  - **Voice:** Whisper for guests' speech (no voice print); troy for replies, one request per reply, 25 clips a day for all guests, then Kokoro.
+  - **Page:** `guest.html`, `guest.js`, `guest.css` (mic with auto-stop, hands-free toggle, chips, transcript).
+  - **CSP:** now allows `frame-src https://www.youtube-nocookie.com` and `img-src i.ytimg.com`.
+  - **Preview:** `/guest` on the laptop itself shows the guest page.
+- **Why:** The owner wants to share Jarvis with friends, with the voice and not chat only. A link can never control the guest's own computer (the browser sandbox), so actions run on their page. Owner-mode sharing would have exposed the laptop, memory and clipboard, and taken over the owner's voice.
+- **Checked through ngrok:**
+  - The guest PIN gives the guest page with no owner token on it, and the owner APIs return 403.
+  - A roast came back in the troy voice; "play lofi beats" returned a YouTube video.
+  - "Open notepad on my laptop" was refused; "where does Anjali live" revealed nothing; a bad token returned 403.
+
+### D74. One troy request per reply; a backup Groq key
+- **Date:** 2026-11-26
+- **Decision:**
+  - **Batching:** for the Orpheus voice (`batch_chars` 195), a reply is held until it ends or nears 200 characters and is sent as one request. A line break (`chr(10)`, sent by the planner after a holding line) speaks the holding line at once. This replaces the quick-first-piece split for Orpheus: roughly 70 to 90 replies a day instead of 25 to 30 on the free tier, at about half a second more before the first word on longer replies.
+  - **Backup key:** `GROQ_API_KEY_2` adds `groq2` providers interleaved after each main-key model. The troy voice and Whisper try it when the main key is limited, and guests use the backup key first, so friends do not use up the owner's limits.
+  - **Tests:** `tests/__init__.py` blanks `GROQ_API_KEY_2`.
+- **Why:** The owner wants the troy voice consistently and added a second key. Claude noted that using several free accounts to stretch free limits may go against Groq's terms; the owner chose to add it. The key was pasted in chat and is best rotated later. Orpheus on the backup key still needs that account's terms accepted.
+
+### D75. Errors in their own log; passes survive restarts; guest language handling
+- **Date:** 2026-11-26
+- **Decision:**
+  - `jarvis/core/logs.py` copies error lines (tracebacks, failed calls, 429s, "unavailable") into `~/.jarvis/logs/errors-YYYY-MM-DD.log` and guest conversations into `guests-YYYY-MM-DD.log`. The full output stays in `jarvis-YYYY-MM-DD.log`, and files older than 14 days are deleted.
+  - Owner and guest passes are saved in `~/.jarvis/sessions.json` (expiry as clock time), so a restart no longer signs anyone out.
+  - Claude restarts Jarvis rarely: batched changes, and on request.
+  - **Guest speech:** auto-detect language; Arabic-script results are re-read as Hindi; replies only in English or Roman-letter Hinglish.
+- **Why:** The owner said "don't continuously restart jarvis, log the errors somewhere". Each restart had signed friends out mid-conversation. Friends speaking Hindi were transcribed as Urdu and answered in Persian (T29).
+- **Errors in the docs (added later, D75):** `tools/errors_to_docs.py` writes a dated "Error digest" (grouped errors with counts and times) into `troubleshooting.md`. Run it each session. Causes and fixes go in numbered T entries, not in the digest, which is regenerated.
+
+### D76. Play a channel's latest video, list apps, look at the screen, and stop guessing the owner's name
+- **Date:** 2026-11-26
+- **Decision:**
+  - `find_youtube` (`jarvis/tools/youtube.py`): the top video for a search, or a channel's newest upload from its public feed (no key). The model then proposes `open_chrome_profile` with the watch address, so the video opens in the owner's own signed-in Chrome (asks until trusted).
+  - `list_apps`: the Start-menu app names Jarvis can open.
+  - `look_at_screen` (`jarvis/tools/screen.py`): one screenshot taken only when asked, sent with the question to Gemini 2.5 Flash, answered in words. Neither the picture nor the answer is stored or logged. The planner is told that no browser of its own is needed for this.
+  - The owner's name ("Anjali") is a core memory, and the model is told never to guess names from what is said.
+- **Why:** The owner's chat showed:
+  - "play his latest video" failed with a tool that does not exist.
+  - "list apps" had no tool.
+  - "which section of the AWS course am I on?" ended in a confusing request to choose Jarvis's own browser.
+  - Jarvis called the owner "Surya", which the model invented from the channel name "AI with Surya". The memory held only the owner's home, so it was not a bad memory.
+- **Checked live:**
+  - "AI with Surya": the newest upload "Antigravity + Gemini 4 Neon Built My Entire Product Launch (6 Levels)".
+  - The app list worked.
+  - A screenshot question about the front window was answered.
+  - Active after the next restart (not done, per the owner's request).
+
+### D77. Short commands over a playing video; the calling judge no longer truncates
+- **Date:** 2026-11-26
+- **Decision:**
+  - While Jarvis is awake (in conversation), recordings under 1.5 s need a voice match of only 0.33 (`JARVIS_VOICE_PRINT_AWAKE_SHORT`). While asleep, the stricter base minus 0.05 (0.45) stays.
+  - The "were you calling me?" judge uses Qwen first and gpt-oss-20b as a fallback, with `max_tokens` raised to 300.
+- **Why:**
+  - After the owner's video started playing, "pause" and "lower the volume" were rejected at matches of 0.35, 0.40 and 0.41: short words mixed with loud video audio. The video alone scored 0.02 to 0.20, so awake-only leniency lets the owner's commands through without letting the video wake Jarvis.
+  - The judge on gpt-oss-20b with 40 tokens cut its JSON off while reasoning (Groq 400 "Failed to validate JSON" on "Dhar Pado"). gpt-oss-20b also judged less accurately than Qwen.
+
+### D78. Media control through Windows' own media controls
+- **Date:** 2026-11-26
+- **Decision:**
+  - The `media` quick tool uses Windows' system media controls (`winrt-Windows.Media.Control`, `jarvis/tools/media_session.py`): play, pause, toggle, next, previous, rewind or forward by N seconds, restart, and seek. It works on the session Chrome reports for a YouTube video, whichever window is in front.
+  - Jarvis remembers its own last jump for 30 s, because Chrome reports the position only now and then.
+  - `volume` presses the real volume keys through the Windows API (2 % a step).
+  - `youtube_key` keeps only speed, captions and full screen; pause, rewind and the like go to `media`.
+- **Why:** The owner's "resume", "rewind" and "forward" failed. pywinauto's `send_keys` does not know the media key names ("Unknown code: VK_MEDIA_PLAY_PAUSE"), so nothing was sent. YouTube's j/l keys went to the window in front (Jarvis's own) and not the video, while Jarvis reported success.
+- **Checked live** on the owner's paused video: forward and back 10 s chained correctly (0:19 → 0:29 → 0:19 → 0:09), and volume up and down 2 %. Live after the next restart.
+
+### D79. Talking over a playing video: other apps turn down, turns end by the owner's voice, do-it tools answer first
+- **Date:** 2026-11-26
+- **Decision:**
+  - **Ducking** (`jarvis/tools/ducking.py`, pycaw): when Jarvis wakes, and when the owner's voice is detected while awake, every other app's volume drops to 25% (`JARVIS_DUCK_FACTOR`). It is restored 6 s after the talking stops, on sleep, on stopping voice mode and at exit, and in any case after 90 s. Jarvis's own window and FxSound are never ducked. COM is set up per thread. `JARVIS_DUCKING=off` disables it, and tests never touch the real mixer.
+  - **Turn ends by the owner's voice:** the recorder checks one-second windows against the voice print (`VoiceGate.window_score`, bar 0.30 = `owner_bar()`). Once the owner has been heard, the turn ends about 0.8 s after the last owner window, even if a video keeps the silence detector busy. If no owner window appears within 4 s, the turn is abandoned and the voice gate rejects it (so a video alone never holds Jarvis).
+  - **Do-it tools** (`final=True`: media, volume, youtube_key, window tools): the model writes its final reply up front, the tool runs, and a second model call happens only if the tool failed.
+- **Why:** The owner asked for the volume to go down, for the owner's voice to be recognised over videos, for Jarvis not to wait for silence, and to understand when they are done. The earlier log showed turns never ending while a video played, and slow pause commands.
+- **Risks / open:** A test run once left Chrome's mixer at 25% (tests had touched the real mixer); that is fixed. A long owner pause over loud video may cut a turn short.
+
+### D80. The Jarvis Chrome extension controls the owner's own Chrome
+- **Date:** 2026-11-26
+- **Decision:**
+  - **Extension and bridge:** a Manifest V3 extension in `extension/` talks to Jarvis over `ws://127.0.0.1:8765/api/ext?t=<token>`. The server accepts it only from the laptop (never through a tunnel), only from a `chrome-extension://` origin and only with the token in `~/.jarvis/extension_token.txt` (`tools/setup_extension.py` creates it and writes `extension/config.js`, which is git-ignored). `jarvis/tools/chrome_bridge.py` holds the connection and the quick tools.
+  - **Tools:** `skip_ad`, `scroll_page`, `read_current_page`, `list_tabs`, `switch_tab`, `open_search_result`, `youtube_state`, `youtube_seek`, `find_on_page`.
+  - **Not included, by design:** no clicking of arbitrary elements, no typing into fields, no form submits, no running of code sent from the server. Each of those would be a level-1 or level-2 action with approval.
+- **Why:** The owner wanted ad skipping and to scroll and control Chrome ("build this right now"). Chrome no longer lets outside programs remote-control the signed-in default profile, so an extension is the reliable way. Not yet tried in a real browser.
+
+### D81. Smaller instructions by meaning, the owner's own vocabulary for the recogniser, and "don't guess names"
+- **Date:** 2026-11-27
+- **Decision:**
+  - **Smaller instructions:**
+    - The output-format rules were rewritten compactly (about 800 to 420 tokens).
+    - Tool descriptions are cut to their first sentence.
+    - For each message, only the 12 tools closest in meaning to what was said (embeddings, the same model as memory) go to the language model, plus any named in the last two turns. Tool list: about 1,600 to about 400 tokens. Total instructions: about 3,600 to about 2,000 tokens. Checked: the right tool was picked for 16 of 16 typical requests. `JARVIS_TOOL_SELECTION=off` shows every tool.
+  - **The owner's vocabulary:** while awake, the Groq recogniser gets a short prompt built from the owner's name, sites and apps opened at least twice (never a one-off, which could be Jarvis's own wrong guess), and capitalised names in memory. Secret-looking text is filtered. `JARVIS_VOCAB_HINT=off` disables it.
+  - **Never guess a name:** the model is told that transcripts mishear names, sites and Indian words, and that it must search for the words as heard or ask for the spelling, never invent a URL or claim it opened something it did not.
+- **Why:** The owner asked why Jarvis was dumb in the "Rudraksham.in" conversation. Causes:
+  - (1) Whisper never heard the word and wrote it as "Redirection", "Raksim", "drakshim", "Claudia", "RU-DUM".
+  - (2) Both Qwen keys and gpt-oss-120b were rate-limited (the instructions took about 3,600 tokens of the free 8,000-per-minute allowance), so a weaker backup model answered, and contradicted itself.
+  - (3) Jarvis guessed ("drakshim.in") and acted instead of asking, which put a wrong word into its own history.
+- **Active after the next restart.**
+
+### D82. Task mode: copy the design of Gemini Tasks and build it on the Gemini computer-use API
+- **Date:** 2026-12-01 (design only, nothing built; Roadmap 3.10)
+- **Decision:**
+  - Jarvis does not try to use Gemini Tasks itself. We copy its ideas: a task mode with a plan and progress panel, skills as markdown files, schedules and triggers, a hand-off for passwords, and a rule that sending, buying, deleting, submitting and signing in always ask.
+  - Jarvis's trust levels (D65, D66) decide first. Google's `safety_decision` is a second gate, never the only one. A task never pays.
+  - Browser computer use runs in Jarvis's own browser profile first, not the owner's signed-in Chrome. The desktop environment comes last.
+  - Build order: skills and a task runner (no computer use needed), the permission gate, then the browser loop, then schedules, then event triggers. The full design is in `gemini-tasks-design.md`.
+- **Why:** We found no API or MCP access for Gemini Tasks, and driving the Gemini app by controlling the laptop would be brittle and would hit Google's own confirmation prompts. The Gemini API has a computer-use tool (browser, mobile and desktop) that gives the same ability with our own rules, and its per-step confirmation matches our level 2. Checked against the Gemini docs on 2026-12-01.
+- **Open:** Price and free quota of the computer-use model are not on the docs page. Model names differ between pages, so pick one when we build.
+
+### D83. The voice print learns from use and compares against voices it has turned away
+- **Date:** 2026-12-01
+- **Decision:**
+  - The print keeps two banks next to the enrollment average: up to 30 of the owner's own recent recordings that matched confidently (score at least 0.5, at least 1.5 s, nobody else cut out, and still at least 0.42 against the enrollment so it cannot drift to someone else), and up to 60 recordings that were clearly someone else (score at most 0.22, at least 1 s).
+  - A recording's score is the enrollment match or the average of its three closest learned recordings, whichever is higher.
+  - **Borderline zone:** a recording up to 0.12 under the bar (never under 0.33) still counts as the owner when it is at least 0.15 closer to the owner than to the known other voices. The log says "closer to you than to other voices" when this happens.
+  - Saved in `voiceprint.json` (version 2) every five changes. A new enrollment keeps the bank of other voices. Settings: `JARVIS_VOICE_PRINT_GRAY` (0.12), `JARVIS_VOICE_PRINT_MARGIN` (0.15).
+- **Why:** The owner asked for a big improvement. Enrollment clips matched each other at 0.67 to 0.85, but the owner's live voice scored 0.35 to 0.65 and was rejected at 0.41, 0.42, 0.47 and 0.48 (a different microphone and room from enrollment), while a series and other people scored at most 0.31. Learning the owner's voice on the microphones actually in use closes that gap. Comparing with known other voices settles the borderline cases without lowering the bar for everyone.
+- **Open:** It needs a few days of use to fill the banks; check the "voice print updated" lines in the log. A bigger speaker model (ERes2NetV2 or ResNet) is the next step if this is not enough.
+
+### D84. Fewer fillers and murmurs: no more "Hmm. Right." on every reply
+- **Date:** 2026-12-01
+- **Decision:** The filler plays only when the answer has not started 1.2 s after the owner stops (was 0.35 s), at most once a minute (`JARVIS_FILLER_GAP_SECONDS`, 60), and the phrases are "One sec.", "Let me see." and "Just a moment." (no "Hmm", "Right", "Okay"). The quiet "mm-hmm" while the owner talks needs 6 s of talking (was 3.5) and 20 s between murmurs (was 8), and "Right." and "Okay." were dropped from it.
+- **Why:** The owner: "it keeps saying hmm right even when unnecessary." The first word takes about a second, so a 0.35 s filler fired on almost every reply.
+
+### D85. Follow-up offers and short follow-ups (Roadmap 1.2)
+- **Date:** 2026-12-01
+- **Decision:** The instructions ask for one short offer of the obvious next step ("Want me to play it?"), none after small talk, and to act at once on "yes", "the second one", "that one", "again" using the last offer or results. The newest tool or action results stay up to 1,500 characters in the history (others 500), so the item can be found. About 80 more tokens per request.
+- **Why:** Wave 1's only open task. Before, results were cut at 500 characters, so "the second one" often pointed at nothing.
+
+### D86. WhatsApp: reading in Wave 2, replying in Wave 3
+- **Date:** 2026-12-01 (planned, not built)
+- **Decision:**
+  - **Reading (2.12):** read incoming WhatsApp messages from the Windows notifications that WhatsApp Desktop already shows (Windows' notification listener; to verify: it may need Jarvis to have a package identity), and on request the open chat in WhatsApp Web through the Jarvis Chrome extension. Read only, nothing sent. "Any messages from Mom?", "read my unread WhatsApps".
+  - **Replying (3.11):** Jarvis drafts the reply, reads it aloud and shows it, and sends only after approval, every time (level 2, "sending for you", D66). Sending goes through WhatsApp Web in the owner's Chrome (the extension types into the open chat's box and presses send) or WhatsApp Desktop.
+  - No unofficial WhatsApp libraries (whatsapp-web.js, Baileys): they break WhatsApp's terms and can get the number banned. The official WhatsApp Business API needs a business number, so it does not fit a personal account.
+- **Why:** The owner asked for reading and replying on the laptop. Reading is private but harmless (risk M, like Gmail read-only), so it belongs with Wave 2. Replying acts for the owner outside the laptop (risk H), like email sending (3.1), so it belongs in Wave 3.
+
+### D87. Cutting Jarvis off needs a clearer match of the owner's voice
+- **Date:** 2026-12-01
+- **Decision:** With a voice print, an interruption is judged after 0.7 s of speech (was 0.5) and needs a match of at least 0.40 (`JARVIS_BARGE_IN_VOICE_BAR`); before, the short-command bar of 0.33 applied. Accepted interruptions are logged with their score ("you cut in (match …)"). A clip too short to score no longer stops the watcher (it formatted a missing score and crashed silently).
+- **Why:** A subagent matched the 11 interruptions of 2026-11-27 with the following turns: 8 were the owner, 2 were false (a room sound during a rate-limit retry; the goodnight reply cut off by chatter) and 1 unclear. The owner's own turns right after real interruptions scored 0.42 to 0.66; rejected other voices went up to 0.32. The learned voice print (D83) lifts the owner's short clips too.
+- **Open:** If real interruptions start being missed, lower the bar to 0.37 (the log now shows the scores). A "soft stop" that resumes speaking when the interruption turns out to be nothing is a possible next step.
+
+### D88. Screen context: the owner's window goes with every message (Roadmap 2.2)
+- **Date:** 2026-12-01
+- **Decision:** A background watcher notes the window in front once a second (title and program only; Jarvis's own window, nameless windows and the desktop are skipped). Each message to the model carries one line, "The window the owner is working in: …", when it was seen in the last 10 minutes, and `look_at_screen` is always offered. The line goes only into the request, not into the saved history. `look_at_screen` tells the vision model which window "this" means when Jarvis's window is in front. `JARVIS_SCREEN_CONTEXT=off` turns it off. Guests never get it (guest mode has its own brain).
+- **Why:** "This", "here" and "that error" should mean what the owner is looking at, without a screenshot for every message (slow, and it would send the screen out each time). The title costs about 30 tokens. Checked live: "Which course am I looking at right now?" was answered correctly from the Udemy window title.
+
+### D89. Gmail, Calendar and Drive, read only, through the gws CLI (Roadmap 2.4, 2.5)
+- **Date:** 2026-12-01
+- **Decision:** Seven read-only quick tools in `jarvis/tools/google.py`, level 0: `check_email` (unread inbox or any Gmail search), `read_email`, `agenda`, `free_time` (30-minute gaps, 9:00 to 21:00), `search_drive`, `read_drive_file` (Docs, Sheets and Slides as text, at most 4,000 characters; the temporary export is deleted). They call `gws` (0.22.5, already installed with a client secret in project outreach-sales). Email and document text is passed on marked as data, never instructions. Mail and files are never stored; they go to the language model for one answer, like other tool results.
+- **Sign-in (owner, once):** `gws auth login --readonly -s gmail,calendar,drive`. Read-only scopes, so nothing can be sent, changed or deleted through this sign-in. It is an OAuth grant, so the owner does it (D66).
+- **Why:** The roadmap chose gws. The tool picker finds the right tool for 8 of 8 typical requests. Checked live: without the sign-in Jarvis explains what to run.
+
+### D90. WhatsApp Web, read only, through the Jarvis Chrome extension (Roadmap 2.12)
+- **Date:** 2026-12-01
+- **Decision:** A new extension command `whatsapp_read` and the quick tool `whatsapp_messages`: from the web.whatsapp.com tab it reads the chats with unread messages (name, count, latest message) from the chat list, and the last messages of the chat that is already open. It never clicks, opens a chat or types: opening a chat would send read receipts (blue ticks) for the owner.
+- **Why:** WhatsApp Desktop is not installed on the laptop, and Windows' notification store held no WhatsApp entries, so the notification route of D86 does not apply. WhatsApp Web's `#pane-side`, aria "unread message" labels and `data-pre-plain-text` attributes have been stable for years, but WhatsApp can change its page; if reading breaks, those selectors are the place to look (`pageWhatsApp` in `extension/background.js`).
+- **Owner action:** reload the Jarvis extension once in chrome://extensions, and keep web.whatsapp.com open and signed in.
+
+### D91. Two Google accounts (personal and college), a dedicated Jarvis Google project, and Classroom assignments
+- **Date:** 2026-12-01
+- **Decision:**
+  - **Own project:** Jarvis gets its own Google Cloud project, "Jarvis", created in the owner's personal account (External audience, both addresses as test users, a Desktop-app OAuth client). The gws setup found on the laptop belonged to the owner's unrelated project "outreach-sales"; Jarvis no longer uses it. Steps: `google-setup.md`.
+  - **One folder per account:** `~/.jarvis/google/<name>` holds a copy of the client secret and that account's own gws sign-in (`GOOGLE_WORKSPACE_CLI_CONFIG_DIR`). `tools/setup_google.py <name> [--client file]` makes it and runs the sign-in with exact read-only scopes (Gmail, Calendar, Drive; plus Classroom courses and the owner's own coursework for `college`). Without any folder the default gws sign-in is used, as before.
+  - **Tools take an `account`** ("personal", "college", or empty for all). Lists from several accounts come back under each account's name; free time merges all calendars; reading one email or file tries each account until one has it.
+  - **`assignments`** (Google Classroom): work due in the next 14 days and overdue work not turned in (up to 30 days back), with its state, soonest first. Accounts without Classroom are skipped.
+- **Why:** The owner wants both accounts and to be told when college assignments are due. Classroom has the real due dates and turned-in state; email only announces them. A separate project keeps Jarvis's access apart from the sales work, shows "Jarvis" on the consent screen, and the project stays the owner's after college (a college-made project would not).
+- **Open:** College IT may block unverified apps (then they can allow the client ID). Two sign-ins share one Windows keyring key in gws; not yet tried. Reminders the day before each due date come with the morning briefing (2.6).
+
+### D92. College deadlines from Moodle's calendar export, with professors' emails as backup
+- **Date:** 2026-12-01
+- **Decision:**
+  - The owner's college (MIT Academy of Engineering) uses Moodle (moodle.mitaoe.ac.in), not Google Classroom; the college Google account has no Classroom courses at all.
+  - **Moodle:** Jarvis reads Moodle's private calendar export link (Calendar, Export calendar, "Get calendar URL"), which lists every assignment, quiz and course event with its exact time. No Moodle password is needed and nothing can be changed. The link holds a token, so it is kept in `~/.jarvis/moodle_calendar_url.txt` (set with `tools/setup_moodle.py "<link>"`), never in the project; only `https://…/calendar/export_execute.php` links are accepted.
+  - The `assignments` tool tries Classroom, then Moodle, then the college email (searching the last 3 weeks for assignment, deadline, submission, quiz and exam mails and letting the model pick out tasks and dates, saying when a date is unclear).
+- **Why:** The owner wants to be told what is due. Checked live: from email alone Jarvis found "Generative AI IA/CA submission" and "Computer Graphics practical exam" but no dates; Moodle has the dates.
+- **Open:** whether the college allows calendar export (some Moodle sites turn it off; then a Moodle mobile-app token is the next option). Reminders the day before each deadline come with the morning briefing (2.6).
+
+### D93. Moodle alerts: new assignment, one reminder before the deadline, overdue; checked once a day
+- **Date:** 2026-12-01
+- **Decision:**
+  - `jarvis/tools/moodle_watch.py` reads Moodle once a day, the first time Jarvis is running after 8:00 (`JARVIS_MOODLE_CHECK_HOUR`). Alerts, each sent once (state in `~/.jarvis/moodle_state.json`): **new** assignment; **reminder** when due within 36 hours and not submitted (`JARVIS_MOODLE_REMIND_HOURS`); **overdue** at the next check after the deadline when not submitted (up to 7 days). The first check only learns what exists, so old work never floods.
+  - Alerts go to the laptop (Windows notification) and the phone (ntfy) always, and are spoken outside quiet hours (`JARVIS_QUIET_HOURS`, default 22-8).
+  - **Submission status** needs Moodle's app connection: `tools/setup_moodle.py --login` sends the username and password to moodle.mitaoe.ac.in once (as the Moodle app does) and keeps only the returned token (`~/.jarvis/moodle_token.txt`). Jarvis only calls three read-only functions (site info, assignments, submission status); anything else is refused in code. Without the token, reminders say "if you haven't submitted" and a passed deadline gets one gentle note instead of "overdue".
+- **Why:** The owner asked for these alerts and for a daily check rather than every 30 minutes: assignments come once or twice a month. Email cannot be the trigger: neither inbox had a single Moodle email in 90 to 180 days (only a professor's own reminder). The site's mobile service is enabled with normal username/password login (checked).
+- **Checked:** the rules on the real calendar: the first check sends nothing (the three items were due 28 to 30 Nov).
+- **Update (2026-12-01, 12:55):** the owner connected the Moodle app login. Switching from the calendar to the app connection learns the existing assignments quietly (no "new" flood) but still sends real overdue alerts for unsubmitted work from the last 7 days. "What's due?" now shows submitted / NOT submitted / OVERDUE. Titles are HTML-unescaped. Found at once: Mid Sem Assessment (IP7Sem, due 28 Nov) and IA Activity 2 (Gen AI-MDM, due 30 Nov) not submitted.
+
+### D94. Fixes from the owner's first full test run
+- **Date:** 2026-12-01
+- **Decision:**
+  - **Store apps:** the app finder also lists Microsoft Store apps from Windows' `Get-StartApps` (cached 10 minutes) and opens them through `shell:AppsFolder\<AppID>`. ChatGPT is a Store app (`OpenAI.Codex_…!App`) and was "not installed" before.
+  - **`folder_contents`** (new quick tool): what is in Downloads, Documents, Desktop and so on, newest first, optionally only today, yesterday, this week or N days. "What did I download today?" had no tool.
+  - **Scrolling:** when the page itself does not scroll (the AWS console, Udemy, Gmail scroll an inner panel), the extension scrolls the largest visible scrollable element. `scroll_page` takes optional words naming another tab ("the EC2 tab"), switches to it and scrolls it, and says honestly when nothing moved.
+  - **Do-it tools that did nothing:** more failure words ("No open window matches", "not found", "Tell me …") trigger the second model call, so Jarvis no longer says it did something it did not.
+  - **Instructions:** never ask "want me to?" about an action proposed in the same answer (the trusted OpsRabbit project opened while the reply asked for permission); read text aloud word for word when asked (up to about 150 words, then offer more). `look_at_screen` transcribes visible text when asked to read.
+  - **`assignments`** now names Moodle in its description: "what's remaining on Moodle?" was first answered with "I don't have access to your Moodle".
+  - **WhatsApp:** the tool result says Jarvis cannot open a chat, so it stops offering to.
+- **Why:** The owner tested features 1 to 25 by typing. Working: wake, focus window (second try), opening projects, the Claude Code prompt, clipboard, screen, WhatsApp (after the extension reload), calendar, Drive search, Moodle (second try).
+
+### D95. Faster speech, and reading text aloud word for word
+- **Date:** 2026-12-01
+- **Decision:**
+  - **Speed:** `JARVIS_SPEECH_RATE` (default 1.2, kept between 0.8 and 1.6). Groq's Orpheus audio is sped up on the laptop with a small pitch-preserving overlap-add (WSOLA) in numpy, after the cache, so cached phrases speed up too; about 0.03 s of work per 3 s of speech. The laptop voice (Kokoro) uses its own speed setting, 1.08 × the rate (`JARVIS_VOICE_SPEED` still overrides).
+  - **Reading aloud:** "read my screen" always takes a fresh look (the model once repeated its earlier summary from the history instead of looking; now the screen is read without a first model call). When the message asks to read something ("read my screen out loud", "read what I copied", "read my latest email"), the screen tool is told to copy the visible text word for word, and the answer must read the text itself (up to about 150 words, then offer more), not summarise. The personality reminder makes an exception for reading.
+- **Why:** The owner: "he talks very slowly", and "read my screen" still gave a summary (the vision model described the page, and the one-or-two-sentences rule shortened it). No time-stretch library was installed (librosa, audiotsm), and speeding up playback in the browser would raise the pitch.
+
+### D96. "Read my screen" pictures the owner's window, even when Jarvis's own window covers it
+- **Date:** 2026-12-01
+- **Decision:** The window watcher also keeps the handle of the owner's last window. When Jarvis's own window is in front (the owner is typing or talking to it), or the owner asks for text to be read, `look_at_screen` pictures that window directly (Windows PrintWindow with full-content rendering, DPI-aware for this thread), so a covering window does not matter. If that fails (window closed, minimised, blank), it falls back to the whole screen.
+- **Why:** The owner had the Gemini Apps Help page open, typed "read my screen" in Jarvis's window, and got Jarvis's own window plus Chrome's tab titles. Checked: the Chrome window was captured cleanly at full size while VS Code covered it.
+
+### D97. The screen reader survives an overloaded Google, and leaked "</think>" is removed
+- **Date:** 2026-12-01
+- **Decision:**
+  - `look_at_screen` tries a chain of Google vision models: gemini-3.5-flash-lite, gemini-flash-latest, gemini-3.8-flash, gemini-2.5-flash (`JARVIS_VISION_MODELS`). A 503, 429, 404 or timeout moves to the next model, and that model rests for two minutes; each gets 12 s at most (was one model, 25 s). If all fail, it says plainly that Google's vision models are busy.
+  - Replies are cleaned of leaked reasoning: `<think>…</think>` is removed, and with a stray `</think>` only the text after it is kept (screen and history). Words already spoken before the tag cannot be taken back.
+- **Why:** The owner got "I'm blind right now; the screen-reading service is throwing a 503 error … </think> …" repeated twice. Measured at 13:3x: gemini-flash-latest 503, gemini-3.1-flash-lite 503, gemini-2.5-flash 503, gemini-3.8-flash hung 25 s, gemini-3.5-flash-lite answered in 2.9 s. Groq has no vision model on this account; Tesseract is not installed.
+
+### D98. Window tools start COM on their own thread; Claude tested "read my screen" live
+- **Date:** 2026-12-01
+- **Decision:** `_window_rows` (focus, minimise, maximise, snap, list windows) calls `pythoncom.CoInitialize()` first, because quick tools run on worker threads and pywinauto needs COM there. The do-it failure pattern is a named constant (`DO_IT_FAILED`) with its own test.
+- **Why:** In Claude's own live test, "bring the Chrome window … to the front" failed with "CoInitialize has not been called" (it had worked earlier only because the tool happened to run on a thread that had COM). The same test showed "read my screen" reading the owner's window word for word (a Google search for Pixel phones with prices). Switching a Chrome tab from the extension does not bring Chrome to the front; Windows blocks that.
+
+### D99. Wave 2 reshaped; morning briefing and proactivity (2.6, 3.4)
+- **Date:** 2026-12-01
+- **Decision:**
+  - The owner moved 3.4, 3.5, 3.6, 3.7, 3.10 and 3.11 into Wave 2. Build order: 2.6 + 3.4, then 3.6 and 2.9, then 2.8 → 2.7 → 3.5 → 3.10 (one task runner), then 3.11, then 2.10 and 2.11, then 3.7.
+  - `jarvis/tools/proactive.py`, one announcer loop (every minute): **morning briefing** once a day at 8:30 (`JARVIS_BRIEFING_TIME`) or the first time Jarvis runs after it before noon (calendar of both accounts, important unread mail, Moodle work due within 3 days or overdue, today's reminders, weather; the five parts are read in parallel); **meeting soon** (checked every 5 minutes, events starting within 12 minutes, once each); **important mail** (every 30 minutes, unread mail Gmail marks important from the last 2 hours, at most three, once each; the first look only learns). State in `~/.jarvis/proactive_state.json`.
+  - Quick tools: `morning_briefing` ("brief me", "what's my day like") and `pause_alerts` ("not now", "no alerts for an hour", 0 resumes). While paused, alerts only appear on screen.
+  - Delivery is shared with Moodle alerts: laptop notification, phone push, and speech outside quiet hours (22 to 8).
+  - Moodle reads are cached for 10 minutes and the submission-status calls run in parallel (the account has 373 assignments; 18.7 s became 9.1 s, then instant from the cache).
+- **Why:** Proactivity is what turns a chatbot into a Jarvis (vision.md). Failed builds come with coding status (2.8).
+- **Checked live:** the briefing on real data: no events, one important unread email, the two overdue Moodle items, Pune weather.
+
+### D100. Everyday system settings by voice (Roadmap 3.6)
+- **Date:** 2026-12-01
+- **Decision:** `jarvis/tools/system_settings.py`: `brightness` (percent, up, down, max, min; never below 5 %; WMI through the SWbemLocator, with named arguments), `do_not_disturb` (Windows' master switch for notification banners, `NOC_GLOBAL_SETTING_TOASTS_ENABLED`; on also pauses Jarvis's spoken alerts for up to 8 hours), `bluetooth` and `wifi` on/status (Windows radio interface, `winrt-Windows.Devices.Radios`, installed; no admin rights), `lock_screen`. All instant, except **Wi-Fi off**, the `wifi_off` action, which always asks: with Wi-Fi off Jarvis's online brain, voice and recognition stop, so it could not hear "turn it back on".
+- **Also fixed:** a do-it tool answer that says it needs approval now counts as not done ("Wi-Fi off" was said while nothing happened); a reply that only announces work ("One sec, checking") is never treated as the final answer (DO_IT_FAILED, HOLDING_LINE in planner.py).
+- **Checked live:** brightness 80 % and back; Bluetooth and Wi-Fi status; Wi-Fi off was proposed as a plan and ran only when its Approve button was clicked (see T37).
+
+### D101. Notes and to-dos (Roadmap 2.9)
+- **Date:** 2026-12-01
+- **Decision:** `jarvis/tools/notes.py`, table `notes` in jarvis.db: `add_todo` (high, normal, low), `list_todos` (open by priority, or done), `complete_todo` (by number or words), `add_note`, `read_notes` (latest or by words), `delete_note` (one at a time; nothing deletes in bulk, D66). Open to-dos are in the morning briefing. Works from the phone too (same brain).
+- **Checked live:** add, list, mark done by words. "Add a to-do: test Jarvis notes" was first saved as a note; the descriptions now separate facts (notes) from tasks (to-dos).
+
+### D102. Test mode: the laptop voice while Claude tests
+- **Date:** 2026-12-01
+- **Decision:** `POST /api/test_mode {"minutes": 30}` makes Jarvis speak with the free laptop voice (Kokoro) for that long; `{"minutes": 0}` ends it. Cached phrases still play in troy (they cost nothing). Claude's live tests switch it on first and off at the end.
+- **Why:** The owner asked not to spend Groq's 100 voice clips a day on testing. The language model still runs on Groq during tests.
+
+### D103. Jarvis reads the room, and learns how to behave
+- **Date:** 2026-12-01
+- **Decision:**
+  - The personality instructions were rewritten: a gentleman first, warm and helpful by default, most replies with no joke; light moments may get one light touch of wit; serious moments (stress, bad news, health, money, grief, exams, deadlines or overdue work, focused work such as coding or studying, errors, calls) get no jokes, sarcasm or teasing; tense moments: help first, and only once things ease one gentle, kind line; a sweetheart when the owner is tired or low; when unsure, no joke, and it may ask once how the owner wants it to be. Every "a quip in every reply" rule was removed (three places).
+  - **Lessons:** a new answer field "learn" carries one general rule when the owner says how Jarvis should behave or answers its question about it. Lessons are stored as memory kind "manner" and every lesson goes into every request ("Lessons the user taught you about how to behave (always follow them)").
+- **Why:** The owner: constant sass is not appreciated in the real world; it should know when to joke, when to be serious, be a sweetheart and a gentleman, remember "don't do that in such situations", and ask when unsure.
+- **Checked live (test mode):** stressed about an overdue IA: no joke, practical next step; "tell me something fun": playful; "never crack jokes when I'm coding": learned as a lesson (removed afterwards, it was Claude's test); "what's the time?": a plain answer.
+- **Update (2026-12-01, 15:55):** the owner wants a friend, not a butler: casual and naturally witty by default, not always polite, but serious when it counts. The default now asks for a witty or teasing touch in about half of everyday replies (examples show the tone and must never be reused), and wit returns once the topic moves on from something serious. Checked live: 2 of 5 everyday replies were witty, the rest plain; "my grandmother is in hospital" got a caring, joke-free answer.
+
+### D104. The weak backup model is gone; current Gemini models are the backup
+- **Date:** 2026-12-01
+- **Decision:** The model chain is Qwen (both Groq keys), gpt-oss-120b (both keys), then gemini-3.5-flash-lite, gemini-flash-latest, gemini-3.8-flash, gemini-2.5-flash. gpt-oss-20b was removed. The log names the backup that answered ("answered by the backup …").
+- **Why:** During Claude's test, Qwen and gpt-oss-120b were rate-limited (partly by the tests) and gpt-oss-20b answered "what's on my calendar tomorrow?", the weather and the battery without calling a tool, inventing a "10 AM project sync" and "lunch with Rahul". Claude's live tests now leave 15 to 20 s between messages.
+
+### D105. Jarvis's character: Harvey Specter and Mike Ross
+- **Date:** 2026-12-01
+- **Decision:** The personality is Harvey Specter's confidence and decisiveness with Mike Ross's quick wit, recall and warmth. Fun time: one-liners, comebacks, callbacks, teasing, a light compliment (never creepy). Work time: decisive, the answer or the play first, at most one quick line of fun. Serious conversations: no jokes, teasing or gloating; calm, warm, on their side. A short victory lap when a call pays off, then back to work. Not every reply needs a joke; the model judges the moment itself, without quotas or example lines (examples were copied word for word). Lessons (D103) still apply.
+- **Why:** The owner wanted a friend who is witty by default but not in every reply, not always polite, serious when it counts, and asked for Harvey and Mike's character ("work during work and fun during fun; a little fun during work, none during serious conversations").
+- **Checked live (test mode):** weather and battery plain or lightly dry; the IA question got a decisive plan with one light line; "you were right" got "Called it. Now stop gloating and get back to work."; "I failed my quiz" got warmth and no joke.
+
+### D106. Coding status (Roadmap 2.8), and planner fixes found while testing it
+- **Date:** 2026-12-01
+- **Decision:**
+  - `jarvis/tools/coding.py`: `git_status` (instant, read only: branch, ahead or behind, changed and new files with the owner's own files before caches and venvs, last commit; "this project" is the one in the VS Code window title); `run_tests` is an **action that always asks** (it runs code, D66): it picks npm test, pytest (if the project's Python has it) or unittest, runs in the background (15-minute limit), and announces the result like any alert ("Tests in X failed: 1 failed, 4 passed. Failing: test_total"), which completes the "failed build" part of proactivity (3.4); `test_results` (instant) gives the last run's summary and the failing output so Jarvis can explain it.
+  - Planner: a reply that is only a holding line with no tool or action is asked once more (T35); an action requested as a quick tool, or in another shape ({"action": …}, {"run_tests": {…}}), becomes a proper action for approval; the instructions now allow proposing run_tests and wifi_off.
+- **Why:** In live tests "run the tests" was first refused ("I can't run the tests"), then sent as a tool ("no such tool"), then dropped as an action without a name while the reply said "Running the tests"; "what's changed" answered "One sec." with no tool.
+- **Checked:** git status on four real repositories; the end-to-end run of a small test project (failing test found and explained); live: "run the tests in CardiacDigitalTwin" became a plan for approval (cancelled, nothing ran); "what's changed in CardiacDigitalTwin" answered from the real repository ("clean, two commits behind on dashboard").
+
+### D107. Hand coding tasks to Claude Code, approved by voice (Roadmap 2.7)
+- **Date:** 2026-12-01
+- **Decision:**
+  - `jarvis/tools/agents.py`: the action `run_agent_task(project, prompt)` runs Claude Code headless in the project (`claude -p --output-format json --permission-mode acceptEdits --max-turns 40`, 30-minute limit). The prompt goes in on standard input, so nothing in it can be read as a command by Windows. It may edit files but not run shell commands. When it finishes, Jarvis announces a short summary like any alert; `agent_report` gives Claude's full report and the files it changed. It uses the owner's own Claude Code sign-in and plan. It always asks first (D66), like running tests.
+  - **Voice approval:** while a plan waits, Jarvis keeps listening, and the next thing the owner says (or types) is judged by the language model as approve, cancel or other (`Planner.decide`). Plans with a typed confirmation (deleting) or Wi-Fi off still need the screen; cutting in on those still drops them. The instructions ask Jarvis to end a plan's reply with a short question ("Shall I send it?").
+- **Why:** The owner asked for 2.7 and said sending the prompt may be approved by voice, without written permission.
+- **Checked live (in a throwaway folder D:\jarvis-agent-sandbox; Claude could not delete it, a safety check stops folder removals, so the owner removes it):** "Ask Claude Code to create a file called hello.txt saying hi from Jarvis in the jarvis-agent-sandbox project" became a plan with a clean prompt; "yes, send it" approved it ("plan approved by voice"); Claude created the file in under a minute and Jarvis announced "Claude finished … Created hello.txt …".

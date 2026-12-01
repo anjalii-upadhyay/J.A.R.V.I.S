@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="guest-token" content="{{GUEST_TOKEN}}">
+  <meta name="theme-color" content="#080d16">
+  <meta name="robots" content="noindex, nofollow">
+  <title>JARVIS · guest</title>
+  <link rel="stylesheet" href="/guest.css">
+  <script src="/guest.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="top">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+        <h1>JARVIS <span class="dim">·</span> <span class="guest-tag">guest</span></h1>
+      </div>
+      <p class="intro">Talk to Jarvis. Tap the mic, speak, and it answers out loud.</p>
+      <p class="intro">Heads-up: Jarvis's owner can see these conversations.</p>
+    </header>
+
+    <section class="core-wrap" aria-hidden="true">
+      <div class="core" id="core" data-state="idle">
+        <span class="ring ring-outer"></span>
+        <span class="ring ring-inner"></span>
+        <span class="core-letter">J</span>
+      </div>
+    </section>
+    <p class="state-label" id="state-label" role="status" aria-live="polite">READY</p>
+
+    <section class="player-card" id="player-card" hidden aria-label="Video player">
+      <div class="player-head">
+        <span class="player-title" id="player-title">Video</span>
+        <button type="button" class="icon-btn" id="player-close" aria-label="Close video">✕</button>
+      </div>
+      <div class="player-frame" id="player-frame"></div>
+    </section>
+
+    <section class="examples" aria-label="Try saying">
+      <p class="label">TRY</p>
+      <ul class="chips" id="chips">
+        <li><button type="button" class="chip">Roast me a little</button></li>
+        <li><button type="button" class="chip">Weather in Mumbai?</button></li>
+        <li><button type="button" class="chip">Play lofi beats</button></li>
+        <li><button type="button" class="chip">Any cricket news?</button></li>
+        <li><button type="button" class="chip">Tell me a joke about engineers</button></li>
+        <li><button type="button" class="chip">Give me a pep talk</button></li>
+      </ul>
+    </section>
+
+    <section class="transcript" id="transcript" aria-label="Conversation" aria-live="polite" aria-relevant="additions"></section>
+
+    <div class="controls">
+      <div class="mic-row">
+        <label class="toggle">
+          <input type="checkbox" id="handsfree">
+          <span class="toggle-track" aria-hidden="true"></span>
+          <span class="label">HANDS-FREE</span>
+        </label>
+        <button type="button" class="mic" id="mic" aria-label="Start talking" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2z"/></svg>
+        </button>
+        <span class="mic-spacer" aria-hidden="true"></span>
+      </div>
+      <form class="composer" id="composer" autocomplete="off">
+        <label for="text" class="visually-hidden">Message Jarvis</label>
+        <input id="text" type="text" maxlength="500" placeholder="Or type here…" enterkeyhint="send">
+        <button type="submit" class="send">SEND</button>
+      </form>
+    </div>
+  </div>
+</body>
+</html>

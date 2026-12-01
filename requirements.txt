@@ -1,0 +1,13 @@
+pipecat-ai[google,whisper,kokoro,local]==1.16.0
+playwright
+python-dotenv
+kaldi-native-fbank==1.23.3
+windows-toasts
+psutil
+pystray
+pywinauto
+pyperclip
+edge-tts
+winrt-Windows.Media.Control
+fastembed
+pycaw
