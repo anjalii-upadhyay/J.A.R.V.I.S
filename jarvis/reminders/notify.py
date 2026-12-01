@@ -3,7 +3,7 @@
 # L43-71 def notify_laptop
 # L74-75 def _profile_path
 # L78-92 def phone_topic: The private ntfy topic for the owner's phone; made up and saved in prof…
-# L95-108 def notify_phone
+# L102-115 def notify_phone
 # ==== END FILE MAP ====
 """Getting a reminder in front of the owner: a Windows toast with Snooze/Done buttons, and a phone push via ntfy.
 
@@ -92,14 +92,21 @@ def phone_topic() -> str:
     return topic
 
 
-def notify_phone(title: str, text: str, priority: str = "high") -> bool:
+# The icon ntfy shows for each kind of alert (ntfy tag names, D110), so the owner knows what it is at a glance.
+ICONS = {
+    "reminder": "alarm_clock", "briefing": "sunny", "meeting": "calendar", "mail": "email",
+    "moodle": "books", "overdue": "warning", "tests_ok": "white_check_mark", "tests_failed": "x", "agent": "robot",
+}
+
+
+def notify_phone(title: str, text: str, priority: str = "high", icon: str = "alarm_clock") -> bool:
     try:
         server = (os.getenv("NTFY_SERVER") or "https://ntfy.sh").rstrip("/")
         headers = {
             # HTTP headers must be latin-1; ntfy reads RFC 2047 encoded titles too, but plain ASCII is safest
             "Title": title.encode("latin-1", "replace").decode("latin-1"),
             "Priority": priority,
-            "Tags": "alarm_clock",
+            "Tags": icon,
         }
         response = httpx.post(f"{server}/{phone_topic()}", content=text.encode("utf-8"), headers=headers, timeout=10)
         return response.status_code < 300
