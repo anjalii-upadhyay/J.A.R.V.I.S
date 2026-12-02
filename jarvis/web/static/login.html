@@ -3,14 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#080d16">
+  <meta name="theme-color" content="#02060b">
   <title>JARVIS // Sign in</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/login.js" defer></script>
 </head>
 <body>
-  <div class="ambient ambient-one" aria-hidden="true"></div>
-  <div class="ambient ambient-two" aria-hidden="true"></div>
   <main class="login-shell">
     <form class="login-card" id="login-form">
       <p class="eyebrow">J.A.R.V.I.S. · REMOTE ACCESS</p>
@@ -18,7 +16,7 @@
       <p class="subheading">This console controls a laptop, so it is locked behind the PIN set in the laptop's .env file.</p>
       <label class="sr-only" for="pin">PIN</label>
       <input id="pin" type="password" inputmode="numeric" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" placeholder="PIN" maxlength="128" required>
-      <button class="send-button login-button" id="login-button" type="submit"><span>UNLOCK</span><span aria-hidden="true">↗</span></button>
+      <button class="login-button" id="login-button" type="submit"><span>UNLOCK</span><span aria-hidden="true">↗</span></button>
       <p class="login-error" id="login-error" role="alert" hidden></p>
     </form>
   </main>

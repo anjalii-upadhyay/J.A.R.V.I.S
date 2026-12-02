@@ -1,42 +1,43 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L184-189 def _spoken_name
-# L192-201 def plain_paths: Without a model: a path becomes its last part, spoken ("hello dot txt")…
-# L204-217 def _normal_action: Models write the same action in several shapes (D106: one wrote it with…
-# L220-231 def lessons_text: Every lesson the user taught about how to behave (memory kind "manner",…
-# L237-249 def system_instruction: The persona, the current date and time, and the vocal directions when J…
-# L323-328 class ProviderError: A model could not answer. `lasting` means it will not fix itself soon (…
-#   L326-328 __init__
-# L331-332 def _timeout_seconds
-# L335-336 def _temperature
-# L339 --- reading the answer ---
-# L345-379 def partial_reply: The text of the "reply" field of a JSON plan that may still be arriving…
-# L388-408 def _lenient_plan: Repair a plan whose reply holds a stray double quote ("a stray "jarvis"…
-# L411-429 def parse_plan_text: The JSON plan in a model's answer. A model that ignored the format and…
-# L432 --- providers ---
-# L435-497 class GeminiProvider
-#   L436-450 __init__
-#   L452-464 _config
-#   L466-482 stream
-#   L484-497 complete: One JSON answer in a shape of the caller's choosing (no persona, no pla…
-# L500-548 class OpenAICompatibleProvider: Groq, Cerebras, OpenRouter and others that speak the OpenAI chat format.
-#   L503-511 __init__
-#   L513-533 stream
-#   L535-548 complete: One JSON answer in a shape of the caller's choosing (no persona, no pla…
-# L551-557 def _reasoning_settings: Reasoning models think before answering. A spoken reply does not need t…
-# L560-590 def providers_from_env: The providers to try, in order, from .env. Only providers with a key ar…
-# L593 --- the planner ---
-# L596-878 class Planner
-#   L597-608 __init__
-#   L610-623 _recent_history: The last few turns, each kept short: Groq's free tier allows 8,000 toke…
-#   L625-629 _candidates: Providers to try, in order, leaving out any that failed recently (unles…
-#   L631-632 plan
-#   L634-713 plan_streaming: Answer a message, using quick tools when the model asks for them (at mo…
-#   L715-753 _plan_once: Ask the models in turn. The spoken reply goes to `on_text` piece by pie…
-#   L755-820 _finish
-#   L822-840 for_speech: Rewrite a report (Claude's summary, test output, an alert with paths) i…
-#   L842-868 ask_json: A JSON object written by the first model that manages it, in a shape th…
-#   L870-873 decide: The user answered a waiting plan (D107): "approve", "cancel" or "other"…
-#   L875-878 add_action_results
+# L185-203 def face_for: The face for an answer: the model's choice, or, from a model that left…
+# L235-240 def _spoken_name
+# L243-252 def plain_paths: Without a model: a path becomes its last part, spoken ("hello dot txt")…
+# L255-268 def _normal_action: Models write the same action in several shapes (D106: one wrote it with…
+# L271-282 def lessons_text: Every lesson the user taught about how to behave (memory kind "manner",…
+# L288-300 def system_instruction: The persona, the current date and time, and the vocal directions when J…
+# L375-380 class ProviderError: A model could not answer. `lasting` means it will not fix itself soon (…
+#   L378-380 __init__
+# L383-384 def _timeout_seconds
+# L387-388 def _temperature
+# L391 --- reading the answer ---
+# L397-431 def partial_reply: The text of the "reply" field of a JSON plan that may still be arriving…
+# L440-460 def _lenient_plan: Repair a plan whose reply holds a stray double quote ("a stray "jarvis"…
+# L463-481 def parse_plan_text: The JSON plan in a model's answer. A model that ignored the format and…
+# L484 --- providers ---
+# L487-549 class GeminiProvider
+#   L488-502 __init__
+#   L504-516 _config
+#   L518-534 stream
+#   L536-549 complete: One JSON answer in a shape of the caller's choosing (no persona, no pla…
+# L552-600 class OpenAICompatibleProvider: Groq, Cerebras, OpenRouter and others that speak the OpenAI chat format.
+#   L555-563 __init__
+#   L565-585 stream
+#   L587-600 complete: One JSON answer in a shape of the caller's choosing (no persona, no pla…
+# L603-609 def _reasoning_settings: Reasoning models think before answering. A spoken reply does not need t…
+# L612-642 def providers_from_env: The providers to try, in order, from .env. Only providers with a key ar…
+# L645 --- the planner ---
+# L648-941 class Planner
+#   L649-661 __init__
+#   L663-676 _recent_history: The last few turns, each kept short: Groq's free tier allows 8,000 toke…
+#   L678-682 _candidates: Providers to try, in order, leaving out any that failed recently (unles…
+#   L684-685 plan
+#   L687-775 plan_streaming: Answer a message, using quick tools when the model asks for them (at mo…
+#   L777-815 _plan_once: Ask the models in turn. The spoken reply goes to `on_text` piece by pie…
+#   L817-883 _finish
+#   L885-903 for_speech: Rewrite a report (Claude's summary, test output, an alert with paths) i…
+#   L905-931 ask_json: A JSON object written by the first model that manages it, in a shape th…
+#   L933-936 decide: The user answered a waiting plan (D107): "approve", "cancel" or "other"…
+#   L938-941 add_action_results
 # ==== END FILE MAP ====
 """Jarvis's brain: turns what you said into a spoken reply plus any proposed actions, using whichever language
 model is answering.
@@ -104,12 +105,22 @@ calculate, delete or run something on this computer (opening files, running a pr
 Wi-Fi off with wifi_off, handing a coding task to Claude Code with run_agent_task: give it the project and a complete,
 clear prompt; prefill_claude_code only types a prompt into VS Code for the user to send). For a bigger coding job
 ("plan a feature for X", several steps), use the quick tool plan_coding_task first and follow what it returns; once
-the plan is ready, propose run_coding_plan with its plan_id. The user may approve a plan
+the plan is ready, propose run_coding_plan with its plan_id. A job the user wants done "as a task", or a saved skill
+by name ("run morning catch-up"), goes to the quick tool start_task; it runs in the background. The user may approve a plan
 by voice, so end the reply with a short question such as "Shall I send it?".
 You may propose actions only from the provided action list. Actions are never executed until the user
 reviews and approves the plan in the local UI. Never claim an action has already happened.
-Ask a concise clarification question instead of guessing an app, project, Chrome profile, URL, song,
-calculator expression, file path, or action target. Use multiple actions only when they are needed
+Be truthful about what you did (D116): say something ran, was sent, was found or gave a result only when a tool or
+action result in this conversation shows it, and give that real result; when one failed, say so plainly and what you
+will try instead. Never invent outputs, numbers, files, results or reasons. If you don't know, say so and go find out.
+Never do maths in your head beyond the trivial: use the calculate tool, and say a number longer than 15 digits by its
+short form ("about 1.27 times 10 to the 73") instead of reading the digits. To read a document or file on this laptop
+(a PDF, a Word file, notes, code), use read_file with the name as the owner said it; never open it on screen to read it.
+Decide for yourself (D116): when a request is open, resolve it from context instead of asking: what was just said,
+what is on screen, the project open in the editor, the newest matching file (Downloads first, then Desktop and
+Documents; find it with find_files or folder_contents), the most likely skill or folder. Say in a few words what you
+picked and go. Ask only when a wrong guess would send, delete, spend or change something important, or when there is
+truly nothing to go on. Use multiple actions only when they are needed
 for the user's request, in the intended order. A YouTube request to play a named song may use
 youtube_search with play_first=true; the first result will be played only after the user approves.
 Never propose delete_file unless the user directly asked to delete a specific absolute file path in
@@ -134,7 +145,17 @@ the actual words in "reply", not a summary, up to about 150 words, then offer to
 Keep the conversation moving: when there is an obvious next step, end with one short offer ("Found it. Want me to
 play it?", "Shall I open the first one?"); none after small talk, goodbyes or when nothing natural follows. Short
 replies such as "yes", "do it", "the second one", "that one", "again", "louder" refer to your last offer or your
-last results: act on them at once, using the numbers and links from those results, without asking again."""
+last results: act on them at once, using the numbers and links from those results, without asking again.
+People in the room: when the owner asks you to greet or say something to someone with them ("say hi to my mom"),
+just say it in your reply, to that person; never send it to the phone.
+Moments pass (D116): a request tied to a moment or a guest ("greet my mom when you wake up", "keep it quiet, she's
+sleeping") lasts only while that moment does. Judge yourself when it is over (time has passed, the guest has likely
+left, the conversation moved on) and stop on your own; never turn it into a habit or a lesson.
+About you: your own code is the JARVIS project on this laptop, also in the owner's private GitHub repository
+https://github.com/anjalii-upadhyay/J.A.R.V.I.S (show the link on screen when asked; say "the J.A.R.V.I.S repo").
+You can look at it with the coding tools (project "JARVIS": git status, tests, plans), and Claude Code can read and
+change it. When asked why you behaved some way, give the real cause if a result or note shows it; otherwise say you
+don't know yet and look, never make up a cause."""
 
 PERSONA_REMINDER = """
 Above all, stay Jarvis (Harvey's confidence, Mike's wit): fun in fun moments, sharp in work moments with at most a
@@ -150,6 +171,39 @@ sound that way: a laugh only at something that is actually funny, a sigh at some
 is low, none for plain facts or instructions. Most replies need none; never more than two. Directions belong only in
 "reply", are never shown on screen, and are never words you want heard.
 """
+
+# Jarvis has a hologram face on the console (D114). The model picks the look for each reply, the way it picks the
+# words; FACES are the portraits that exist (jarvis/web/static/face).
+FACES = ("neutral", "smile", "laugh", "wink", "dry-wit", "flirty", "surprised", "sad")
+FACE_TEXT = """
+You have a face on the owner's screen. With every answer, set "face" to the look a person would wear while saying it:
+neutral (plain facts, work, instructions), smile (warm, pleased, glad to help), laugh (genuinely amused), wink
+(playful, in on a secret), dry-wit (unimpressed, deadpan, sarcastic, a comeback), flirty (charmed, a compliment
+returned), surprised (caught off guard, impressed), sad (sympathy, bad news, an apology). When the user tells a joke,
+teases you or pulls your leg, never answer flatly: either laugh at it if it is actually funny (face laugh, a short
+laugh in the reply) or fire back a quick sassy comeback (face dry-wit). Serious moments stay neutral or sad.
+"""
+
+
+def face_for(result: dict[str, Any]) -> str:
+    """The face for an answer: the model's choice, or, from a model that left it out, a guess from its vocal
+    directions ([dark chuckle] laughs, [deadpan] is dry wit). Plain replies stay neutral."""
+    face = result.get("face")
+    if isinstance(face, str) and face.strip().lower() in FACES:
+        return face.strip().lower()
+    reply = result.get("reply") if isinstance(result.get("reply"), str) else ""
+    directions = " ".join(re.findall(r"\[([^\[\]\n]{1,40})\]", reply)).lower()
+    for pattern, guess in (
+        (r"laugh|chuckl|giggl|snicker", "laugh"),
+        (r"deadpan|sarcas|dry|smug|unimpressed", "dry-wit"),
+        (r"flirt|wink|teas|sultry", "flirty"),
+        (r"gasp|surpris|shock|amazed", "surprised"),
+        (r"sad|sigh|sorry|somber|sympath", "sad"),
+        (r"warm|happy|excited|cheer|proud|smil", "smile"),
+    ):
+        if re.search(pattern, directions):
+            return guess
+    return "neutral"
 
 
 # A do-it tool's own words when it did nothing (D94: "No open window matches" was taken as success, and Jarvis said
@@ -246,14 +300,14 @@ def system_instruction() -> str:
 
     tools = describe_tools(_active_tools)
     tools_text = f"\nQuick tools you can use:\n{tools}\n" if tools else ""
-    return SYSTEM_INSTRUCTION + clock + lessons_text() + tools_text + (VOICE_DIRECTIONS if expressive_voice_enabled() else "")
+    return SYSTEM_INSTRUCTION + clock + lessons_text() + tools_text + FACE_TEXT + (VOICE_DIRECTIONS if expressive_voice_enabled() else "")
 
 
 ACTIONS_TEXT = "\nAvailable actions and arguments: " + json.dumps(ACTION_PROPERTIES)
 
 # Models without a schema feature get the format spelled out instead.
 JSON_FORMAT = """
-Answer with ONLY a JSON object: {"reply": "what you say out loud", "actions": [], "tools": [], "remember": [], "forget": [], "learn": [], "sleep": false}.
+Answer with ONLY a JSON object: {"reply": "what you say out loud", "face": "neutral", "actions": [], "tools": [], "remember": [], "forget": [], "learn": [], "sleep": false}.
 "reply" comes first; leave out any field you do not need. Never use the double-quote character inside "reply" (use single quotes).
 - actions: only from the action list; the owner approves them first.
 - tools: quick tools (listed below) run at once and their results come back before your real answer; while they run, "reply" is a short holding line ("One sec."). Tools marked [do-it] are commands (media, volume, windows, YouTube keys, Chrome moves): put your final reply in "reply" right away, no holding line.
@@ -274,6 +328,7 @@ PLAN_SCHEMA = {
     "type": "OBJECT",
     "properties": {
         "reply": {"type": "STRING"},
+        "face": {"type": "STRING", "enum": list(FACES)},
         "sleep": {"type": "BOOLEAN"},
         "remember": {"type": "ARRAY", "items": {"type": "STRING"}},
         "learn": {"type": "ARRAY", "items": {"type": "STRING"}},
@@ -603,6 +658,7 @@ class Planner:
         self.context_for: Callable[[str], str] | None = None
         self.run_tools: Callable[[list[dict[str, Any]]], list[str]] | None = None
         self.screen_for: Callable[[], str] | None = None  # the owner's window in front (Roadmap 2.2)
+        self.situation_for: Callable[[], str] | None = None  # cut off, time gap, what really ran (D116)
         self.active: str | None = None  # the provider that answered last, for the console to show
         self._skip_until: dict[str, float] = {}
         self.lock = threading.Lock()
@@ -653,12 +709,23 @@ class Planner:
         if screen:
             # Roadmap 2.2 (D88): "this", "here" and "that error" refer to this window; look_at_screen shows it.
             prompt += f"\n\n[{screen} If the owner means something on screen, use look_at_screen.]"
+        if self.situation_for is not None:
+            try:
+                prompt += self.situation_for()
+            except Exception as error:
+                print(f"Jarvis: the situation note failed ({error}).")
         global _active_tools
-        from jarvis.core.tools import TOOLS, select_tools
+        from jarvis.core.tools import TOOLS, live_context, select_tools
 
+        # Background work the model must know about (a task waiting for "go on", D115) and the tools that go with it.
+        background, background_tools = live_context()
+        if background:
+            prompt += f"\n\n[{background}]"
         # Only the tools that fit what was said go to the model, plus the ones it just used (follow-ups like "again").
         recent = tuple(re.findall(r"[a-z_]{4,}", " ".join(turn["text"] for turn in self.history[-2:])))
-        also = tuple(name for name in recent if name in TOOLS) + (("look_at_screen",) if screen and "look_at_screen" in TOOLS else ())
+        also = tuple(name for name in recent if name in TOOLS) + (("look_at_screen",) if screen and "look_at_screen" in TOOLS else ()) + background_tools
+        # The instructions name these two (D116), so they are always on offer.
+        also += tuple(name for name in ("calculate", "read_file") if name in TOOLS)
         _active_tools = select_tools(message, also=also)
         reading = bool(READ_ALOUD.search(message))
         screen_tool = {"name": "look_at_screen", "arguments": {"question": "Read out the visible text word for word, in reading order."}}
@@ -791,7 +858,8 @@ class Planner:
         # (D97). Only the part after the last closing tag is the reply.
         reply = re.sub(r"(?is)<think>.*?(</think>|$)", "", result["reply"])
         reply = reply.rsplit("</think>", 1)[-1].strip() if "</think>" in reply else reply.strip()
-        result = {"reply": reply, "actions": [_validate_action(action, message) for action in actions]}
+        face = face_for({**result, "reply": reply})
+        result = {"reply": reply, "face": face, "actions": [_validate_action(action, message) for action in actions]}
         if sleep:
             result["sleep"] = True  # the user is done for now (see JSON_FORMAT): Jarvis says goodbye and sleeps
         tools = [

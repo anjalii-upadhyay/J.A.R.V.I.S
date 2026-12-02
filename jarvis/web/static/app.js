@@ -1,19 +1,18 @@
 // ==== FILE MAP (python tools/file_map.py refreshes it) ====
-// L68 function node
-// L75 function detailFor
-// L90 function drawMessages
-// L112 function drawPlan
-// L190 function drawPipeline
-// L213 function drawVoicePrint: Setting up the voice print (the line to read) and how well the last voi…
-// L233 function drawState
-// L284 function request
-// L300 function post
-// L313 function showError
-// L343 function startVoice: itself when it opens; `quiet` then keeps a refusal off the screen). Ret…
-// L400 function updateClock
-// L410 function reloadIfStale: and a reload fixes both. It is limited to once every 15 seconds so a re…
-// L419 function refresh
-// L432 function refreshLoop: fallback for when that connection is down, and it stops by itself as so…
+// L67 function node
+// L74 function detailFor
+// L89 function drawMessages
+// L108 function drawPlan
+// L191 function drawPipeline
+// L220 function drawVoicePrint: Setting up the voice print (the line to read) and how well the last voi…
+// L240 function drawState
+// L293 function request
+// L309 function post
+// L322 function showError
+// L352 function startVoice: itself when it opens; `quiet` then keeps a refusal off the screen). Ret…
+// L411 function reloadIfStale: and a reload fixes both. It is limited to once every 15 seconds so a re…
+// L420 function refresh
+// L433 function refreshLoop: fallback for when that connection is down, and it stops by itself as so…
 // ==== END FILE MAP ====
 "use strict";
 
@@ -93,16 +92,13 @@ function drawMessages(items) {
   const wasNearBottom = messagesNode.scrollHeight - messagesNode.scrollTop - messagesNode.clientHeight < 70;
   messagesNode.replaceChildren();
   for (const item of items) {
+    // One HUD comms line per message: who on the left, the words on the right.
     const speaker = item.speaker || "Jarvis";
-    const className = speaker.startsWith("You") ? "user" : speaker === "Result" ? "result" : "assistant";
-    const message = node("article", `message ${className}`);
-    const avatar = node("div", "message-avatar", className === "user" ? "Y" : className === "result" ? "✓" : "J");
-    avatar.setAttribute("aria-hidden", "true");
-    const body = node("div", "message-body");
-    body.append(node("span", "message-speaker", speaker));
-    body.append(node("p", "message-text", item.text || ""));
-    message.append(avatar, body);
-    messagesNode.append(message);
+    const className = speaker.startsWith("You") ? "you" : speaker === "Result" ? "res" : "j";
+    const line = node("div", `cl ${className}`);
+    line.append(node("span", "who", speaker.startsWith("You") ? speaker.replace("You", "YOU") : speaker === "Jarvis" ? "JARVIS" : speaker));
+    line.append(node("p", "txt", item.text || ""));
+    messagesNode.append(line);
   }
   lastMessageSignature = signature;
   if (wasNearBottom) messagesNode.scrollTop = messagesNode.scrollHeight;
@@ -110,6 +106,11 @@ function drawMessages(items) {
 }
 
 function drawPlan(plan) {
+  // The Authorization panel lights up amber while a plan waits, red for a delete (D115).
+  const panel = document.querySelector("#auth-panel");
+  panel.classList.toggle("active", Boolean(plan));
+  panel.classList.toggle("danger", Boolean(plan?.confirmation_phrase));
+  document.querySelector("#auth-tag").textContent = !plan ? "CLEAR" : plan.status === "executing" ? "RUNNING" : "AWAITING YOU";
   if (!plan) {
     planNode.hidden = true;
     planNode.replaceChildren();
@@ -198,6 +199,12 @@ function drawPipeline(plan, status) {
     pipeline.append(empty);
     return;
   }
+  if (plan && plan.status) {  // shown under Authorization when nothing waits: what the last plan was and how it went
+    const head = node("div", "pipeline-empty");
+    head.append(node("span", "pipeline-line"));
+    head.append(node("span", "", `LAST PLAN · ${String(plan.status).toUpperCase()}`));
+    pipeline.append(head);
+  }
   actions.forEach((action, index) => {
     const item = node("div", `pipeline-item${action.destructive ? " destructive" : ""}`);
     item.append(node("span", "pipeline-node", String(index + 1)));
@@ -278,6 +285,8 @@ function drawState(next) {
     thinkingLabel.textContent = next.error;
   }
   drawVoicePrint(next);
+  if (window.jarvisFace) window.jarvisFace.update(next);
+  if (window.jarvisHud) window.jarvisHud.update(next);
   driveBrowserVoice(next);
 }
 
@@ -397,14 +406,6 @@ voicePrintForget.addEventListener("click", () => {
   if (confirm("Delete your voice print? Jarvis will listen to anyone again.")) post("/api/voiceprint/forget", {});
 });
 
-function updateClock() {
-  document.querySelector("#clock").textContent = new Intl.DateTimeFormat(undefined, {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(new Date());
-}
-
 // A refused request usually means this page is stale (Jarvis was restarted) or the PIN session ended,
 // and a reload fixes both. It is limited to once every 15 seconds so a real refusal cannot loop.
 function reloadIfStale() {
@@ -435,7 +436,5 @@ async function refreshLoop() {
   setTimeout(refreshLoop, socketOpen ? 1000 : conversing ? 350 : 900);
 }
 
-updateClock();
 startLive();
 refreshLoop();
-setInterval(updateClock, 1000);

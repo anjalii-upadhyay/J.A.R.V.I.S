@@ -254,6 +254,27 @@ def system_status() -> str:
     return "\n".join(lines) or "Couldn't read the system status."
 
 
+# ---------------------------------------------------------------- maths
+
+@quick_tool(
+    "calculate",
+    "Work out any maths exactly: arithmetic, powers, factorials (55!), square roots, logs, trig, combinations. Use it "
+    "for every calculation instead of doing it in your head.",
+    {"expression": "e.g. 55!, 2^64, sqrt(2)*3, log10(5000), comb(10,3), 17% of 240 as 0.17*240"},
+)
+def calculate(expression: str = "") -> str:
+    """D116: live, the model 'calculated' 55! in its head and got digits wrong; the calculator action also failed."""
+    from jarvis.actions.engine import _calculate
+
+    expression = str(expression or "").strip()
+    if not expression:
+        return "What should I calculate?"
+    try:
+        return f"{expression} = {_calculate(expression)}"
+    except ValueError as error:
+        return f"Couldn't calculate {expression}: {error}"
+
+
 # ---------------------------------------------------------------- clipboard
 
 @quick_tool("read_clipboard", "Read the text currently on the clipboard.")

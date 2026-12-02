@@ -1,9 +1,10 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L24-30 class QuickTool
-# L36-43 def quick_tool: Register a function as a quick tool. It is called with the arguments th…
-# L46-57 def describe_tools: The tool list as the language model sees it, kept short: it is sent wit…
-# L63-86 def select_tools: The tools whose meaning is closest to what the owner said (by embedding…
-# L89-103 def run_tool: Run one quick tool and return its result text (errors come back as text…
+# L25-31 class QuickTool
+# L41-52 def live_context: The notes and extra tool names from every context hook; a broken hook i…
+# L55-62 def quick_tool: Register a function as a quick tool. It is called with the arguments th…
+# L65-76 def describe_tools: The tool list as the language model sees it, kept short: it is sent wit…
+# L82-105 def select_tools: The tools whose meaning is closest to what the owner said (by embedding…
+# L108-122 def run_tool: Run one quick tool and return its result text (errors come back as text…
 # ==== END FILE MAP ====
 """Quick tools: things Jarvis can look up or do at once and then talk about (weather, battery, clipboard, ...).
 
@@ -31,6 +32,24 @@ class QuickTool:
 
 
 TOOLS: dict[str, QuickTool] = {}
+
+# Things going on in the background that the model should know about for every message (task mode, D115: "go on"
+# must reach the task waiting for the owner). Each hook returns (a short note, tool names to always offer).
+context_hooks: list[Callable[[], tuple[str, tuple[str, ...]]]] = []
+
+
+def live_context() -> tuple[str, tuple[str, ...]]:
+    """The notes and extra tool names from every context hook; a broken hook is skipped."""
+    notes, names = [], []
+    for hook in list(context_hooks):
+        try:
+            note, tools = hook()
+        except Exception:
+            continue
+        if note:
+            notes.append(note)
+        names += [name for name in tools if name in TOOLS]
+    return " ".join(notes), tuple(dict.fromkeys(names))
 
 
 def quick_tool(name: str, description: str, parameters: dict[str, str] | None = None, level: int = 0, final: bool = False):

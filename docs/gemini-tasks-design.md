@@ -11,7 +11,7 @@ L71 The design for Jarvis
   L107 6. Where it runs
 L115 Build order
 L132 Open questions
-L140 Sources
+L145 Sources
 END FILE MAP -->
 # Task mode for Jarvis: what we take from Gemini Tasks
 
@@ -130,7 +130,12 @@ Steps a to c need no computer use at all, and they also deliver roadmap 2.7 (han
 coding planner (3.5). Voice and interruptions do not depend on any of this.
 
 ## Open questions
-- Price and free quota of the computer-use model (not on the docs page). Decides how many tasks can run.
+- Price and free quota of the computer-use model. **Checked 2026-12-01** (aistudio.google.com/docs/pricing and
+  /computer-use; the free-tier cell came through a page summary): the Computer Use tool is listed as "Not available"
+  on the free tier and charged as normal tokens on paid. Models with it include gemini-3.5-flash-lite ($0.30 in /
+  $2.50 out per 1M tokens), gemini-3.8-flash ($0.75 / $3.75) and gemini-4-hydrogen ($1.50 / $7.50). A 20-step
+  browser task with screenshots is roughly 200k input tokens: about 6 to 10 US cents on Flash-Lite. Step d needs
+  billing on the Gemini key (the owner decides) or a free model driving a different browser tool.
 - Whether to pick the model by speed or accuracy: a click loop makes many calls, so Groq's free limits would not
   work for it and Gemini would be needed.
 - India: phone calls to businesses and Google Pay are not available there, and Jarvis would need its own way to

@@ -1,26 +1,27 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L51-52 def _now
-# L55-57 def _aware: Naive datetimes are local time.
-# L60-63 def _db
-# L66-69 def _row
-# L72-78 def get
-# L81-90 def _write: Run one write; returns lastrowid for INSERT, rowcount otherwise.
-# L93-100 def add
-# L103-109 def list_pending
-# L112-114 def _set
-# L117-118 def cancel
-# L121-134 def next_occurrence
-# L137-148 def done: One-off reminders become done; repeating ones move to their next occurr…
-# L151-153 def snooze
-# L156-158 def due_now
-# L161-162 def _words
-# L165-177 def find: A reminder by id ("4", "#4", "reminder 4") or the pending one sharing m…
-# L180-181 def describe_time
-# L196-210 def set_reminder
-# L214-222 def list_reminders
-# L225-227 def _resolve
-# L231-236 def cancel_reminder
-# L244-255 def snooze_reminder
+# L46-47 def is_task
+# L59-60 def _now
+# L63-65 def _aware: Naive datetimes are local time.
+# L68-71 def _db
+# L74-77 def _row
+# L80-86 def get
+# L89-98 def _write: Run one write; returns lastrowid for INSERT, rowcount otherwise.
+# L101-108 def add
+# L111-117 def list_pending
+# L120-122 def _set
+# L125-126 def cancel
+# L129-142 def next_occurrence
+# L145-156 def done: One-off reminders become done; repeating ones move to their next occurr…
+# L159-161 def snooze
+# L164-166 def due_now
+# L169-170 def _words
+# L173-187 def find: A reminder by id ("4", "#4", "reminder 4") or the pending one sharing m…
+# L190-191 def describe_time
+# L206-220 def set_reminder
+# L224-232 def list_reminders
+# L235-237 def _resolve
+# L241-246 def cancel_reminder
+# L254-265 def snooze_reminder
 # ==== END FILE MAP ====
 """Reminder storage (table `reminders` in the shared SQLite file) and the reminder quick tools.
 
@@ -37,6 +38,13 @@ from jarvis.core.store import connect, write_lock
 from jarvis.core.tools import quick_tool
 
 REPEATS = ("", "daily", "weekdays", "weekly", "monthly")
+# A scheduled task (task mode, D115) is a row whose text starts with this: "task: Morning catch-up" or
+# "task: Project check | OpsRabbit". The scheduler starts the task instead of reminding; the reminder tools skip it.
+TASK_PREFIX = "task: "
+
+
+def is_task(item: dict) -> bool:
+    return str(item.get("text", "")).startswith(TASK_PREFIX)
 
 _SCHEMA = """CREATE TABLE IF NOT EXISTS reminders (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -171,6 +179,8 @@ def find(query) -> dict | None:
     wanted = _words(query)
     best, best_score = None, 0
     for item in list_pending():
+        if is_task(item):
+            continue
         score = len(wanted & _words(item["text"]))
         if score > best_score:
             best, best_score = item, score
@@ -212,7 +222,7 @@ def set_reminder(when: str = "", text: str = "", repeat: str = "") -> str:
 
 @quick_tool("list_reminders", "List the pending reminders with their id numbers.")
 def list_reminders() -> str:
-    items = list_pending()
+    items = [item for item in list_pending() if not is_task(item)]  # scheduled tasks have their own list
     if not items:
         return "No pending reminders."
     lines = []
@@ -224,7 +234,7 @@ def list_reminders() -> str:
 
 def _resolve(which) -> dict | None:
     item = find(which)
-    return item if item and item["status"] == "pending" else None
+    return item if item and item["status"] == "pending" and not is_task(item) else None
 
 
 @quick_tool("cancel_reminder", "Cancel a pending reminder.", {"which": "id number or words"})

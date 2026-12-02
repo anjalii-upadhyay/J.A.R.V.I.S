@@ -11,20 +11,20 @@
 # L110-123 def _calendar_lines
 # L126-144 def _important_mail: Unread mail Gmail marks important, newest first: id, account, sender, s…
 # L147-164 def _moodle_lines
-# L167-174 def _reminder_lines
-# L177-183 def _weather_line
-# L186-222 def briefing_text
-# L230-231 def morning_briefing
-# L234 --- the announcer ---
-# L236-240 def _due
-# L243-274 def check: The alerts due now; `state` is updated (pure apart from the Google/Mood…
-# L277-289 def _upcoming_events
-# L292-325 class Announcer
-#   L293-295 __init__
-#   L297-300 start
-#   L302-303 stop
-#   L305-309 _run
-#   L311-325 tick
+# L167-175 def _reminder_lines
+# L178-184 def _weather_line
+# L187-223 def briefing_text
+# L231-232 def morning_briefing
+# L235 --- the announcer ---
+# L237-241 def _due
+# L244-275 def check: The alerts due now; `state` is updated (pure apart from the Google/Mood…
+# L278-290 def _upcoming_events
+# L293-326 class Announcer
+#   L294-296 __init__
+#   L298-301 start
+#   L303-304 stop
+#   L306-310 _run
+#   L312-326 tick
 # ==== END FILE MAP ====
 """Jarvis speaks up on its own (Roadmap 2.6 morning briefing and 3.4 proactivity, D99).
 
@@ -169,7 +169,8 @@ def _reminder_lines(now: datetime) -> list[str]:
         from jarvis.reminders import store
 
         end = now.replace(hour=23, minute=59)
-        return [f"{r['due_dt']:%H:%M} {r['text']}" for r in store.list_pending() if r["due_dt"] <= end.astimezone()]
+        return [f"{r['due_dt']:%H:%M} {r['text']}" for r in store.list_pending()
+                if r["due_dt"] <= end.astimezone() and not store.is_task(r)]  # scheduled tasks are not reminders
     except Exception:
         return []
 

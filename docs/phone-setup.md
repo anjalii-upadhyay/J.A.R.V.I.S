@@ -44,16 +44,23 @@ link Jarvis calls:
 
 ### Actions
 Add one **If clause** per command (**Actions → Conditions/Loops → If clause → Local variable `cmd` = …**), with these
-actions inside it, then **End if**.
+actions inside it, then **End if**. Every If has exactly ONE condition on `cmd` (two-condition Ifs failed in practice).
+Type the intent action in lowercase (`android.…`, not `Android.…`: Android then finds no app), and allow MacroDroid
+**Display over other apps**, or Android blocks the alarm and timer screens from the background.
 
 | cmd | Actions inside the If |
 |---|---|
 | `ring` | **Priority mode / Do Not Disturb → Allow all**; **Ringer mode → Normal**; **Volume change**: ringer, notification, alarm and media to 100 %; **Torch → On**; **Play/Stop sound** (pick a loud ringtone); **Wait 20 s**; **Torch → Off** |
 | `alarm` | **Send intent** (Activity): action `android.intent.action.SET_ALARM`; extras: `android.intent.extra.alarm.HOUR` (int) = `{lv=hour}`, `android.intent.extra.alarm.MINUTES` (int) = `{lv=minute}`, `android.intent.extra.alarm.MESSAGE` (string) = `{lv=label}`, `android.intent.extra.alarm.SKIP_UI` (boolean) = `true` |
 | `timer` | **Send intent** (Activity): action `android.intent.action.SET_TIMER`; extras `android.intent.extra.alarm.LENGTH` (int) = `{lv=seconds}`, `android.intent.extra.alarm.SKIP_UI` (boolean) = `true` |
-| `sound` | nested If clauses on `mode`: `silent` → **Ringer mode → Silent**; `vibrate` → **Ringer mode → Vibrate**; `normal` → **Ringer mode → Normal**; `dnd_on` → **Priority mode → Priority only / Total silence**; `dnd_off` → **Priority mode → Allow all** |
+| `sound_silent` | **Silent mode → Enable** |
+| `sound_vibrate` | **Vibrate** mode on |
+| `sound_normal` | **Silent mode → Disable** |
+| `sound_dnd_on` | **Priority mode → Priority only / Total silence** |
+| `sound_dnd_off` | **Priority mode → Allow all** |
 | `volume` | **Volume change**: media and ringer to `{lv=level}` % (if your version only takes fixed numbers, make nested Ifs for 0, 25, 50, 75 and 100) |
-| `torch` | nested If on `state`: `on` → **Torch → On**; `off` → **Torch → Off** |
+| `torch_on` | **Torch → On** |
+| `torch_off` | **Torch → Off** |
 | `status` | **Force location update** (or **Location → Get location**); then **HTTP Request**: method **POST**, URL `https://ntfy.sh/<your reply topic>`, body `battery=[battery];charging=[power];lat=…;lon=…;acc=…` |
 
 For the `status` body, fill `lat`, `lon` and `acc` with the **Magic text** button (the latitude, longitude and accuracy

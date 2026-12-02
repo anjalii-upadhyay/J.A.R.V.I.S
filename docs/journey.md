@@ -9,8 +9,8 @@ L57 Roadmap (from 2026-11-26)
   L128 Wave 3: harder or riskier
   L140 Later, maybe
 L145 Where we stand (2026-12-01)
-L180 Next up
-L192 Handy reference
+L183 Next up
+L195 Handy reference
 END FILE MAP -->
 # Jarvis journey
 
@@ -122,7 +122,7 @@ On 2026-12-01 the owner moved 3.4, 3.5, 3.6, 3.7, 3.10 and 3.11 into Wave 2. Bui
 | 3.5 | Coding planner | goal → questions → plan → agents step by step → report (vision item 4) | L | H | H | 1 week | Done 2026-12-01 (D113), not yet tried live |
 | 3.6 | Everyday system settings | brightness, Do Not Disturb, Wi-Fi, Bluetooth (level 1); deeper settings always ask | M | M | M | 2 days | Done 2026-12-01 (D100): brightness, Do Not Disturb, Bluetooth, Wi-Fi, lock |
 | 3.7 | One brain everywhere | phone app with the same memory, context and push; "send this to my phone" | L | M | H | 1 to 2 weeks | To do |
-| 3.10 | Task mode (design from Gemini Tasks, D82) | skills as markdown files; task runner with plan, progress and cancel; permission gate and "your turn" hand-off; browser computer use in Jarvis's own profile; schedules, then event triggers. See `gemini-tasks-design.md` | L | H | H | 2 to 3 weeks | Designed 2026-12-01 |
+| 3.10 | Task mode (design from Gemini Tasks, D82) | skills as markdown files; task runner with plan, progress and cancel; permission gate and "your turn" hand-off; browser computer use in Jarvis's own profile; schedules, then event triggers. See `gemini-tasks-design.md` | L | H | H | 2 to 3 weeks | a, b, c, e built 2026-12-01 (D115); d next |
 | 3.11 | WhatsApp replies (D86) | draft by voice; read it back and show it; send only after approval, every time; through WhatsApp Web or Desktop, never an unofficial library | M | H | H | 1 to 2 days | To do |
 
 ### Wave 3: harder or riskier
@@ -144,6 +144,9 @@ everyone's consent).
 
 ## Where we stand (2026-12-01)
 
+- 2026-12-01 (D115): the whole console is now the approved HUD: telemetry, Moodle deadlines and reminders on the left, the face and conversation in the middle, and approvals, a live system log, one-tap protocols and Halt all on the right. Everything shows real data. 704 tests pass; checked in a preview with fake data (desktop, plan waiting, phone). The old console is in assets/console-v1.
+- 2026-12-01 (D115): task mode (3.10) a, b, c and e built: skills as markdown (morning catch-up, project check, the coding plan), "do X as a task" runs in the background (3 at once) with status, stop and "also check X", level-2 steps ask through the usual approval, "your turn" waits for "go on", and skills run on schedules. 698 tests pass (22 new, fake model); not tried live. Next: d, browser computer use.
+- 2026-12-01 (D114): the console's "J" core is now Jarvis's hologram face. The model picks a look for every answer (laugh or a sassy comeback for jokes, smile, wink, dry wit, flirty, surprised, sad); the mouth moves while Jarvis talks and it blinks while idle. 676 tests pass. Next: a better "thinking" portrait, and the rest of the HUD layout.
 - 2026-12-01 (D113): coding planner (3.5) built: "plan a feature for X" → up to 3 questions → a saved step plan → approved (voice OK) → Claude Code runs the steps one by one with progress, stop and status. Unit tests with a fake Claude pass; not yet tried live. Its plan object is the base for task mode (3.10).
 - 2026-12-01 (D99 to D103): morning briefing and proactivity, system settings, notes and to-dos, test mode for Claude's tests, and a personality that reads the room and learns lessons. Added 3.12 and 3.13 (Jarvis improving itself). Next: 2.8 coding status, 2.7 hand tasks to agents, 3.5 coding planner, 3.10 task mode.
 - 2026-12-01 (D92): both Google accounts signed in and read live (mail and calendars). The college uses Moodle, not Classroom: deadlines come from Moodle's calendar link once the owner adds it (`tools/setup_moodle.py`), with the college email as backup (checked live: tasks found, dates missing).

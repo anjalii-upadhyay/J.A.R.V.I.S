@@ -10,12 +10,12 @@
 # L163-171 def _steps_from
 # L181-235 def plan_coding_task
 # L238-241 def _first
-# L244-250 def _tell
-# L253-296 def _execute
-# L299-315 def run_coding_plan: The approved action: Claude Code carries out the plan's steps one by on…
-# L327-346 def coding_plan_status
-# L349-360 def _kill
-# L369-381 def stop_coding_plan
+# L244-251 def _tell: `push=False`: on screen and spoken only, not on the phone (a step done;…
+# L254-297 def _execute
+# L300-316 def run_coding_plan: The approved action: Claude Code carries out the plan's steps one by on…
+# L328-347 def coding_plan_status
+# L350-361 def _kill
+# L370-382 def stop_coding_plan
 # ==== END FILE MAP ====
 """The coding planner (Roadmap 3.5, D113): goal -> a few questions -> a step-by-step plan -> Claude Code runs the steps
 one by one -> a report.
@@ -241,11 +241,12 @@ def _first(text: str, limit: int) -> str:
     return _first_sentences(text, limit)
 
 
-def _tell(title: str, text: str) -> None:
+def _tell(title: str, text: str, push: bool = True) -> None:
+    """`push=False`: on screen and spoken only, not on the phone (a step done; D115 made progress less noisy)."""
     print(f"Jarvis plan: {text}")
     if announce is not None:
         try:
-            announce({"kind": "plan", "title": title, "text": text})
+            announce({"kind": "plan", "title": title, "text": text, **({} if push else {"push": False})})
         except Exception as error:
             print(f"Jarvis: could not announce the plan's progress ({error}).")
 
@@ -272,7 +273,7 @@ def _execute(plan: TaskPlan) -> None:
                 _tell("Plan stopped", f"Step {number} of {total} failed in {plan.target}: {_first(step.result, 200)} "
                                       "I stopped the plan there.")
             elif number < total:
-                _tell("Plan step done", f"Step {number} of {total} done in {plan.target}: {step.title}.")
+                _tell("Plan step done", f"Step {number} of {total} done in {plan.target}: {step.title}.", push=False)
             try:
                 plan.save(plans_dir())
             except OSError:

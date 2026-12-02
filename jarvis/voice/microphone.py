@@ -1,27 +1,28 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L61-70 class SpeechTurnDetector: Finish a turn only after speech was detected and VAD returns to quiet.
-#   L64-65 __init__
-#   L67-70 observe
-# L73-85 def _whisper_model
-# L88-93 def preload_whisper: Load the speech recognizer ahead of time. Failures are left for the fir…
-# L96-98 def _end_pause: How long a pause means "I'm done" after a short remark or command.
-# L101-103 def _long_end_pause: The longer pause allowed once you have been talking for a while, as in…
-# L106-111 def _owner_wait: How long speech may go on without the owner's voice being heard in it b…
-# L119-134 def _chat_vad
-# L137-150 def barge_in_vad: The detector that listens for you talking over Jarvis. Stricter than th…
-# L153-160 def _owner_in: Is the owner speaking in these frames? A failing callback counts as "no…
-# L163-272 def _record_until_silence: Collect audio until you finish a sentence.
-# L275-308 def _record
-# L311-318 class Heard: What was recognized, plus how sure the recognizer was about its very la…
-# L321-324 def _rejected
-# L327 --- Whisper large-v3-turbo on Groq ---
-# L337-339 def _cloud_stt_enabled
-# L342-349 def _wav
-# L352-353 def _field
-# L356-417 def _transcribe_with_groq: Transcribe on Groq, or return None (then the local model is used).
-# L420-423 def warm_cloud_stt: Open the connection to Groq at start-up, so the first thing you say is…
-# L426-478 def _transcribe_frames
-# L481-563 def transcribe_microphone: Record until a pause ends the detected speech turn, then transcribe loc…
+# L62-71 class SpeechTurnDetector: Finish a turn only after speech was detected and VAD returns to quiet.
+#   L65-66 __init__
+#   L68-71 observe
+# L74-86 def _whisper_model
+# L89-94 def preload_whisper: Load the speech recognizer ahead of time. Failures are left for the fir…
+# L97-99 def _end_pause: How long a pause means "I'm done" after a short remark or command.
+# L102-104 def _long_end_pause: The longer pause allowed once you have been talking for a while, as in…
+# L107-112 def _owner_wait: How long speech may go on without the owner's voice being heard in it b…
+# L120-135 def _chat_vad
+# L138-151 def barge_in_vad: The detector that listens for you talking over Jarvis. Stricter than th…
+# L154-161 def _owner_in: Is the owner speaking in these frames? A failing callback counts as "no…
+# L164-273 def _record_until_silence: Collect audio until you finish a sentence.
+# L276-309 def _record
+# L312-319 class Heard: What was recognized, plus how sure the recognizer was about its very la…
+# L322-325 def _rejected
+# L328 --- Whisper large-v3-turbo on Groq ---
+# L338-340 def _cloud_stt_enabled
+# L343-350 def _wav
+# L353-354 def _field
+# L357-418 def _transcribe_with_groq: Transcribe on Groq, or return None (then the local model is used).
+# L421-424 def warm_cloud_stt: Open the connection to Groq at start-up, so the first thing you say is…
+# L427-439 def quick_transcript: A short snippet as text, for deciding about it (the owner's word said w…
+# L442-494 def _transcribe_frames
+# L497-579 def transcribe_microphone: Record until a pause ends the detected speech turn, then transcribe loc…
 # ==== END FILE MAP ====
 """Automatic speech-turn recording and local Whisper transcription.
 
@@ -421,6 +422,21 @@ def warm_cloud_stt() -> None:
     """Open the connection to Groq at start-up, so the first thing you say is not slowed by setting it up."""
     if _cloud_stt_enabled():
         _transcribe_with_groq(np.zeros(SAMPLE_RATE // 2, dtype=np.float32), None)
+
+
+def quick_transcript(samples: np.ndarray) -> str:
+    """A short snippet as text, for deciding about it (the owner's word said while Jarvis talks, D116). Groq first,
+    then the laptop's Whisper. Never raises; "" when nothing could be heard."""
+    try:
+        if _cloud_stt_enabled():
+            heard = _transcribe_with_groq(samples, None)
+            if heard is not None:
+                return str(heard).strip()
+        segments, _info = _whisper_model().transcribe(samples, vad_filter=True)
+        return " ".join(segment.text.strip() for segment in segments if segment.text.strip())
+    except Exception as error:
+        print(f"Jarvis: could not transcribe the snippet ({error}).")
+        return ""
 
 
 def _transcribe_frames(

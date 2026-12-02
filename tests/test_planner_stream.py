@@ -116,7 +116,7 @@ class PlannerTests(unittest.TestCase):
 
         result = planner.plan_streaming("Capital of France?", pieces.append)
 
-        self.assertEqual(result, {"reply": "Paris, obviously.", "actions": []})
+        self.assertEqual(result, {"reply": "Paris, obviously.", "face": "neutral", "actions": []})
         self.assertEqual("".join(pieces), "Paris, obviously.")
 
     def test_a_failing_provider_hands_over_to_the_next(self):

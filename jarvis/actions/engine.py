@@ -1,19 +1,19 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L91-98 class PendingPlan
-# L101-134 def _validate_action
-# L137-147 def _resolve_file_target
-# L150-174 def _validate_explicit_file_deletion
-# L177-225 def _calculate
-# L228-252 def _move_to_recycle_bin
-# L255-293 def _sync_action
-# L296-341 class BrowserActionLoop
-#   L297-302 __init__
-#   L304-307 _run
-#   L309-328 run
-#   L330-341 close
-# L344-355 def execute_action
-# L358-362 def validate_confirmation
-# L365-372 def confirmation_for
+# L91-103 class PendingPlan
+# L106-139 def _validate_action
+# L142-152 def _resolve_file_target
+# L155-179 def _validate_explicit_file_deletion
+# L191-266 def _calculate
+# L269-293 def _move_to_recycle_bin
+# L296-334 def _sync_action
+# L337-382 class BrowserActionLoop
+#   L338-343 __init__
+#   L345-348 _run
+#   L350-369 run
+#   L371-382 close
+# L385-396 def execute_action
+# L399-403 def validate_confirmation
+# L406-413 def confirmation_for
 # ==== END FILE MAP ====
 """The actions Jarvis can take: their definitions, the safety checks on a proposed plan, approval, and running them.
 
@@ -96,6 +96,11 @@ class PendingPlan:
     status: str = "pending"
     confirmation_phrase: str | None = None
     results: list[str] = field(default_factory=list)
+    # Task mode (D115): a background task's step waiting for the owner's OK. `run` carries out each approved action
+    # (a quick tool or an action) instead of execute_action, and `on_done(status, results)` tells the task the answer.
+    run: Any = field(default=None, repr=False, compare=False)
+    on_done: Any = field(default=None, repr=False, compare=False)
+    source: str = "voice"
 
 
 def _validate_action(action: Any, user_request: str) -> dict[str, Any]:
@@ -107,7 +112,12 @@ def _validate_action(action: Any, user_request: str) -> dict[str, Any]:
         raise RuntimeError("Gemini proposed an action that is not available.")
     allowed = ACTION_PROPERTIES[name]
     required = REQUIRED_ARGUMENTS.get(name, set())
+    if name == "calculator" and "expression" not in arguments and len(arguments) == 1:
+        # D116: live, the model named the one argument differently and "55 factorial" failed as "invalid arguments".
+        arguments = {"expression": str(next(iter(arguments.values())))}
+        action = {**action, "arguments": arguments}
     if not required.issubset(arguments) or set(arguments) - set(allowed):
+        print(f"Jarvis: {name} was proposed with arguments {sorted(arguments)}; it takes {sorted(allowed)}.")
         raise RuntimeError(f"Gemini proposed invalid arguments for {name}.")
     for key, value in arguments.items():
         kind = allowed[key]
@@ -174,12 +184,25 @@ def _validate_explicit_file_deletion(path_text: str, user_request: str) -> Path:
     return resolved
 
 
+_MATH_FUNCTIONS = {  # D116: "55 factorial" failed live, and Jarvis then made a number up
+    "factorial": "factorial", "fact": "factorial", "sqrt": "sqrt", "cbrt": "cbrt", "log": "log", "ln": "log",
+    "log10": "log10", "log2": "log2", "exp": "exp", "sin": "sin", "cos": "cos", "tan": "tan", "asin": "asin",
+    "acos": "acos", "atan": "atan", "degrees": "degrees", "radians": "radians", "abs": "fabs", "floor": "floor",
+    "ceil": "ceil", "comb": "comb", "ncr": "comb", "perm": "perm", "npr": "perm", "gcd": "gcd", "lcm": "lcm",
+}
+_BIG = 10**3000  # whole numbers this size are fine (1000! has 2568 digits); the answer is still exact
+
+
 def _calculate(expression: str) -> str:
     import ast
+    import math
     import operator
 
     if len(expression) > 160:
         raise ValueError("That calculation is too long.")
+    expression = expression.replace("^", "**").replace("×", "*").replace("÷", "/")
+    expression = re.sub(r"(\d+|\))\s*!", r"factorial(\1)", expression)  # 55! -> factorial(55)
+    expression = re.sub(r"(\d+)\s+factorial\b", r"factorial(\1)", expression, flags=re.I)  # "55 factorial"
     try:
         tree = ast.parse(expression, mode="eval")
     except SyntaxError as error:
@@ -203,26 +226,50 @@ def _calculate(expression: str) -> str:
             and isinstance(node.value, (int, float))
             and not isinstance(node.value, bool)
         ):
-            if abs(node.value) > 10**100:
+            if abs(node.value) > _BIG:
                 raise ValueError("That number is too large.")
             return node.value
+        if isinstance(node, ast.Name) and node.id in {"pi", "e", "tau"}:
+            return getattr(math, node.id)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id.lower() in _MATH_FUNCTIONS and not node.keywords:
+            arguments = [evaluate(argument) for argument in node.args]
+            name = _MATH_FUNCTIONS[node.func.id.lower()]
+            if name in {"factorial", "comb", "perm"}:
+                if any(not float(a).is_integer() or a < 0 for a in arguments) or max(arguments, default=0) > 1000:
+                    raise ValueError("Factorials work on whole numbers from 0 to 1000.")
+                arguments = [int(a) for a in arguments]
+            try:
+                return getattr(math, name)(*arguments)
+            except (ValueError, TypeError, OverflowError) as error:
+                raise ValueError(f"{node.func.id} can't take that: {error}") from error
         if isinstance(node, ast.BinOp) and type(node.op) in operations:
             left = evaluate(node.left)
             right = evaluate(node.right)
-            if isinstance(node.op, ast.Pow) and abs(right) > 100:
+            if isinstance(node.op, ast.Pow) and abs(right) > 10000:
                 raise ValueError("That exponent is too large.")
+            if isinstance(node.op, ast.Pow) and isinstance(left, int) and isinstance(right, int) and right > 0 \
+                    and abs(left) > 1 and right * math.log10(abs(left)) > 3000:
+                raise ValueError("That result is too large.")
             try:
                 result = operations[type(node.op)](left, right)
             except (OverflowError, ZeroDivisionError) as error:
                 raise ValueError("That calculation is undefined or too large.") from error
-            if abs(result) > 10**100:
+            if abs(result) > _BIG:
                 raise ValueError("That result is too large.")
             return result
         if isinstance(node, ast.UnaryOp) and type(node.op) in unary:
             return unary[type(node.op)](evaluate(node.operand))
-        raise ValueError("I can only calculate arithmetic expressions.")
+        raise ValueError("I can only calculate arithmetic and math functions (factorial, sqrt, log, sin...).")
 
-    return str(evaluate(tree))
+    result = evaluate(tree)
+    if isinstance(result, float) and result.is_integer() and abs(result) < 1e15:
+        result = int(result)
+    text = str(result)
+    if isinstance(result, int) and len(text.lstrip("-")) > 15:
+        digits = len(text.lstrip("-"))
+        # The short form first: live, the model retyped all 74 digits of 55! and dropped one (D116).
+        return f"about {text[0]}.{text[1:4]} × 10^{digits - 1}, a {digits}-digit number (say it this way). Exact value: {text}"
+    return text
 
 
 def _move_to_recycle_bin(path_text: str) -> str:

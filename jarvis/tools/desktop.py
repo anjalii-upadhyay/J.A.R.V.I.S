@@ -1,35 +1,37 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L103-104 def _home
-# L107-110 def _send_keys
-# L113-116 def _top_windows
-# L119-126 def _app_name
-# L129-130 def _start
-# L133-139 def _when
-# L145-158 def build_search_sql: The Windows Search SQL for a file-name prefix search under the user's f…
-# L161-177 def _search_index
-# L180-182 def _walk_roots
-# L185-214 def _search_walk: Slow fallback: walk the usual folders (bounded depth and count) for nam…
-# L217-218 def _numbered
-# L227-248 def find_files
-# L251-255 def _resolve_shortcut
-# L258-259 def _recent_folder
-# L263-283 def recent_files
-# L286-294 def _known_folder
-# L304-337 def folder_contents
-# L340-351 def open_path
-# L357-375 def _window_rows: (window, app name, title) for visible top-level windows with a title.
-# L379-386 def list_windows
-# L389-401 def find_window: Best (window, app, title) for the words in `which`, or None. Title matc…
-# L404-416 def _with_window
-# L420-421 def focus_window
-# L425-426 def minimize_window
-# L430-431 def maximize_window
-# L441-452 def snap_window
-# L469-478 def media
-# L491-516 def volume
-# L527-546 def youtube_key
-# L550-557 def list_apps
-# L565-568 def now_playing
+# L105-106 def _home
+# L109-112 def _send_keys
+# L115-118 def _top_windows
+# L121-128 def _app_name
+# L131-132 def _start
+# L135-141 def _when
+# L147-160 def build_search_sql: The Windows Search SQL for a file-name prefix search under the user's f…
+# L163-179 def _search_index
+# L182-185 def _walk_roots
+# L191-194 def _words_of
+# L197-207 def _name_matches: A file name said from memory (D116): "voiced first agri assistant probl…
+# L210-240 def _search_walk: Slow fallback: walk the usual folders (bounded depth and count) for nam…
+# L243-244 def _numbered
+# L253-274 def find_files
+# L277-281 def _resolve_shortcut
+# L284-285 def _recent_folder
+# L289-309 def recent_files
+# L312-320 def _known_folder
+# L330-363 def folder_contents
+# L366-377 def open_path
+# L383-401 def _window_rows: (window, app name, title) for visible top-level windows with a title.
+# L405-412 def list_windows
+# L415-427 def find_window: Best (window, app, title) for the words in `which`, or None. Title matc…
+# L430-442 def _with_window
+# L446-447 def focus_window
+# L451-452 def minimize_window
+# L456-457 def maximize_window
+# L467-478 def snap_window
+# L495-504 def media
+# L517-542 def volume
+# L553-572 def youtube_key
+# L576-583 def list_apps
+# L591-594 def now_playing
 # ==== END FILE MAP ====
 """Desktop quick tools: find and open files, list and arrange windows, media and volume keys, YouTube shortcuts.
 
@@ -179,12 +181,36 @@ def _search_index(query: str, kind: str) -> list[tuple[str, str]]:
 
 def _walk_roots() -> list[Path]:
     home = _home()
-    return [home / name for name in ("Desktop", "Documents", "Downloads", "Pictures", "OneDrive")]
+    # Downloads first: "the file I just downloaded" is the usual case, and the walk stops after WALK_LIMIT names.
+    return [home / name for name in ("Downloads", "Desktop", "OneDrive/Desktop", "Documents", "OneDrive/Documents", "Pictures", "OneDrive")]
+
+
+_SKIP_WORDS = {"the", "a", "an", "of", "my", "file", "files", "pdf", "doc", "document", "folder", "and", "for", "in"}
+
+
+def _words_of(text: str) -> list[str]:
+    import re
+
+    return [word for word in re.split(r"[^a-z0-9]+", text.lower()) if word]
+
+
+def _name_matches(needle: str, words: list[str], name: str) -> bool:
+    """A file name said from memory (D116): "voiced first agri assistant problem statement" is
+    Voice_First_Agri_Assistant_Problem_Statement (2).pdf. Separators don't count, a word matches by its first four
+    letters, and three quarters of the words must be there."""
+    if needle in name.lower():
+        return True
+    if not words:
+        return False
+    have = {word[:4] for word in _words_of(name)}
+    hits = sum(1 for word in words if word[:4] in have)
+    return hits >= max(1, round(0.75 * len(words)))
 
 
 def _search_walk(query: str, kind: str = "") -> list[tuple[str, str]]:
-    """Slow fallback: walk the usual folders (bounded depth and count) for names containing the query."""
+    """Slow fallback: walk the usual folders (bounded depth and count) for names like the query."""
     needle = query.lower().strip()
+    words = [word for word in _words_of(needle) if word not in _SKIP_WORDS]
     want_folder = (kind or "").lower().startswith("folder")
     matches: list[tuple[float, str]] = []
     seen = 0
@@ -200,7 +226,7 @@ def _search_walk(query: str, kind: str = "") -> list[tuple[str, str]]:
             names = folders if want_folder else files
             seen += len(folders) + len(files)
             for name in names:
-                if needle in name.lower():
+                if _name_matches(needle, words, name):
                     full = os.path.join(directory, name)
                     try:
                         matches.append((os.path.getmtime(full), full))

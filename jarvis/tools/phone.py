@@ -8,12 +8,12 @@
 # L116-125 def _time
 # L129-135 def phone_alarm
 # L139-146 def phone_timer
-# L155-161 def phone_sound
-# L165-170 def phone_volume
-# L174-176 def phone_flashlight
-# L179-191 def _place: A rough place name for coordinates (OpenStreetMap), or "" when unknown.
-# L199-219 def phone_status
-# L229-248 def send_to_phone
+# L155-162 def phone_sound
+# L166-171 def phone_volume
+# L175-177 def phone_flashlight
+# L180-192 def _place: A rough place name for coordinates (OpenStreetMap), or "" when unknown.
+# L200-220 def phone_status
+# L230-249 def send_to_phone
 # ==== END FILE MAP ====
 """Doing things on the owner's Android phone (D111): find it, alarms and timers, sound modes, volume, flashlight,
 its battery and location, and sending things to it.
@@ -39,7 +39,10 @@ import httpx
 
 from jarvis.core.tools import quick_tool
 
-COMMANDS = ("ring", "alarm", "timer", "sound", "volume", "torch", "status")
+COMMANDS = (
+    "ring", "alarm", "timer", "volume", "status", "torch_on", "torch_off",
+    "sound_silent", "sound_vibrate", "sound_normal", "sound_dnd_on", "sound_dnd_off",
+)
 
 
 def _profile() -> tuple[dict, object]:
@@ -158,7 +161,8 @@ def phone_sound(mode: str) -> str:
     if mode not in {"silent", "vibrate", "normal", "dnd_on", "dnd_off"}:
         return "Silent, vibrate, normal, or Do Not Disturb on or off?"
     words = {"silent": "on silent", "vibrate": "on vibrate", "normal": "ringing normally", "dnd_on": "on Do Not Disturb", "dnd_off": "off Do Not Disturb"}
-    return send("sound", mode=mode) or f"Your phone is {words[mode]}."
+    # one value in `cmd` (sound_vibrate, ...) so each MacroDroid If has a single condition
+    return send(f"sound_{mode}") or f"Your phone is {words[mode]}."
 
 
 @quick_tool("phone_volume", "Set the owner's phone media and ring volume, in percent.", {"level": "0 to 100"}, final=True)
@@ -173,7 +177,7 @@ def phone_volume(level: str | int) -> str:
 @quick_tool("phone_flashlight", "Turn the owner's phone flashlight on or off.", {"state": "on or off"}, final=True)
 def phone_flashlight(state: str = "on") -> str:
     on = str(state or "on").strip().lower() not in {"off", "false", "0", "no"}
-    return send("torch", state="on" if on else "off") or f"Flashlight {'on' if on else 'off'}."
+    return send("torch_on" if on else "torch_off") or f"Flashlight {'on' if on else 'off'}."
 
 
 def _place(lat: str, lon: str) -> str:

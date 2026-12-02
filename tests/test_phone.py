@@ -48,9 +48,9 @@ class CommandTests(Isolated):
         self.assertEqual(url, HOOK + "?cmd=alarm&hour=18&minute=30&label=gym")
         self.assertIn("18:30", text)
         self.assertIn("seconds=600", self.called(phone.phone_timer, "10")[1])
-        self.assertIn("mode=dnd_on", self.called(phone.phone_sound, "do not disturb")[1])
+        self.assertEqual(self.called(phone.phone_sound, "do not disturb")[1], HOOK + "?cmd=sound_dnd_on")
         self.assertIn("level=100", self.called(phone.phone_volume, "150")[1])
-        self.assertIn("state=off", self.called(phone.phone_flashlight, "off")[1])
+        self.assertEqual(self.called(phone.phone_flashlight, "off")[1], HOOK + "?cmd=torch_off")
 
     def test_unclear_requests_ask_instead_of_calling(self):
         self.assertEqual(self.called(phone.phone_alarm, "sometime")[1], "")

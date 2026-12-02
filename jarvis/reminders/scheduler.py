@@ -1,11 +1,12 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L26-108 class ReminderScheduler
-#   L27-44 __init__
-#   L46-52 start
-#   L54-58 stop
-#   L60-66 _run
-#   L68-79 tick: Deliver everything due at `now`; returns what was delivered.
-#   L81-108 _deliver
+# L27-125 class ReminderScheduler
+#   L28-47 __init__
+#   L49-55 start
+#   L57-61 stop
+#   L63-69 _run
+#   L71-85 tick: Deliver everything due at `now`; returns what was delivered.
+#   L87-96 _start_task: A scheduled task came due: start it (no reminder toast). A repeating on…
+#   L98-125 _deliver
 # ==== END FILE MAP ====
 """Delivers reminders when they come due: laptop toast, phone push, then Jarvis speaks it (on_due)."""
 
@@ -32,8 +33,10 @@ class ReminderScheduler:
         notify_laptop: Callable[..., bool] | None = None,
         notify_phone: Callable[..., bool] | None = None,
         interval: float = 5.0,
+        on_task: Callable[[dict], None] | None = None,
     ):
         self.on_due = on_due
+        self.on_task = on_task  # task mode (D115): a due "task: ..." entry starts that task instead of reminding
         self.clock = clock or (lambda: datetime.now().astimezone())
         self.notify_laptop = notify_laptop or notify.notify_laptop
         self.notify_phone = notify_phone or notify.notify_phone
@@ -74,9 +77,23 @@ class ReminderScheduler:
             for item in store.due_now(now):
                 # due before Jarvis started (laptop off / asleep): deliver once, marked as missed
                 item["missed"] = item["due_dt"] < started - timedelta(seconds=30)
-                self._deliver(item, now)
+                if store.is_task(item):
+                    self._start_task(item, now)
+                else:
+                    self._deliver(item, now)
                 delivered.append(item)
             return delivered
+
+    def _start_task(self, item: dict, now: datetime) -> None:
+        """A scheduled task came due: start it (no reminder toast). A repeating one moves on to its next time."""
+        try:
+            if self.on_task is not None:
+                self.on_task(item)
+            else:
+                log.warning("scheduled task %s came due but task mode is not available", item["text"])
+        except Exception:
+            log.exception("scheduled task failed to start")
+        store.done(item["id"], now=now)
 
     def _deliver(self, item: dict, now: datetime) -> None:
         text = item["text"]
