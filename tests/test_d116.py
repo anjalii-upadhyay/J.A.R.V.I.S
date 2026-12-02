@@ -1,9 +1,11 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L20-30 class CalculatorTests
-# L33-41 class FileNameTests
-# L44-53 class WordTests
-# L56-65 class StrayYesTests
-# L68-86 class SituationTests
+# L22-32 class CalculatorTests
+# L35-43 class FileNameTests
+# L46-53 class CalculateToolTests
+# L56-72 class ReadFileTests
+# L75-84 class WordTests
+# L87-96 class StrayYesTests
+# L99-117 class SituationTests
 # ==== END FILE MAP ====
 """D116: fixes from the 2026-12-01 evening session (cut-offs, made-up results, a stray voice yes, file names)."""
 

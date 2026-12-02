@@ -1,16 +1,17 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L51-57 def _home
-# L60-64 def home_text: 'Place, Area, City' from the profile, or '' when no home is saved.
-# L68-70 def home_location
-# L75-83 def _geocode
-# L86-124 def _weather
-# L129-142 def weather
-# L148-172 def news
-# L179-195 def currency
-# L200-210 def _wifi_name
-# L214-254 def system_status
-# L260-270 def read_clipboard
-# L274-280 def copy_to_clipboard
+# L52-58 def _home
+# L61-65 def home_text: 'Place, Area, City' from the profile, or '' when no home is saved.
+# L69-71 def home_location
+# L76-84 def _geocode
+# L87-125 def _weather
+# L130-143 def weather
+# L149-173 def news
+# L180-196 def currency
+# L201-211 def _wifi_name
+# L215-255 def system_status
+# L266-276 def calculate: D116: live, the model 'calculated' 55! in its head and got digits wrong…
+# L282-292 def read_clipboard
+# L296-302 def copy_to_clipboard
 # ==== END FILE MAP ====
 """Information quick tools: home location, weather, news, currency, system status and the clipboard.
 

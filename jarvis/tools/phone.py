@@ -1,19 +1,19 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L45-53 def _profile
-# L56-58 def webhook
-# L61-69 def reply_topic
-# L75-89 def send: Call the phone's webhook. Returns "" on success, or a speakable problem.
-# L92-108 def wait_for_reply: The phone's answer posted to the reply topic after `since`: "battery=62…
-# L112-113 def find_my_phone
-# L116-125 def _time
-# L129-135 def phone_alarm
-# L139-146 def phone_timer
-# L155-162 def phone_sound
-# L166-171 def phone_volume
-# L175-177 def phone_flashlight
-# L180-192 def _place: A rough place name for coordinates (OpenStreetMap), or "" when unknown.
-# L200-220 def phone_status
-# L230-249 def send_to_phone
+# L48-56 def _profile
+# L59-61 def webhook
+# L64-72 def reply_topic
+# L78-92 def send: Call the phone's webhook. Returns "" on success, or a speakable problem.
+# L95-111 def wait_for_reply: The phone's answer posted to the reply topic after `since`: "battery=62…
+# L115-116 def find_my_phone
+# L119-128 def _time
+# L132-138 def phone_alarm
+# L142-149 def phone_timer
+# L158-165 def phone_sound
+# L169-174 def phone_volume
+# L178-180 def phone_flashlight
+# L183-195 def _place: A rough place name for coordinates (OpenStreetMap), or "" when unknown.
+# L203-223 def phone_status
+# L233-252 def send_to_phone
 # ==== END FILE MAP ====
 """Doing things on the owner's Android phone (D111): find it, alarms and timers, sound modes, volume, flashlight,
 its battery and location, and sending things to it.

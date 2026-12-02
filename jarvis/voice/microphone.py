@@ -18,11 +18,11 @@
 # L338-340 def _cloud_stt_enabled
 # L343-350 def _wav
 # L353-354 def _field
-# L357-418 def _transcribe_with_groq: Transcribe on Groq, or return None (then the local model is used).
-# L421-424 def warm_cloud_stt: Open the connection to Groq at start-up, so the first thing you say is…
-# L427-439 def quick_transcript: A short snippet as text, for deciding about it (the owner's word said w…
-# L442-494 def _transcribe_frames
-# L497-579 def transcribe_microphone: Record until a pause ends the detected speech turn, then transcribe loc…
+# L357-428 def _transcribe_with_groq: Transcribe on Groq, or return None (then the local model is used).
+# L431-434 def warm_cloud_stt: Open the connection to Groq at start-up, so the first thing you say is…
+# L440-452 def quick_transcript: A short snippet as text, for deciding about it (the owner's word said w…
+# L455-507 def _transcribe_frames
+# L510-592 def transcribe_microphone: Record until a pause ends the detected speech turn, then transcribe loc…
 # ==== END FILE MAP ====
 """Automatic speech-turn recording and local Whisper transcription.
 
@@ -378,8 +378,12 @@ def _transcribe_with_groq(samples: np.ndarray, prompt: str | None) -> "Heard | N
             "response_format": "verbose_json",
             "temperature": 0,
         }
-        language = os.getenv("JARVIS_STT_LANGUAGE", "en")
-        if language:
+        # D117: "auto" lets Whisper hear Hindi and Hinglish (forced English turned "Hindi mein bolo" into "Indi Mevolo");
+        # a language other than these is taken as a misdetection and that clip is redone in English.
+        language = os.getenv("JARVIS_STT_LANGUAGE", "auto")
+        if language == "auto" and prompt:
+            language = "en"  # asleep (the "Jarvis" hint is given): the name must come out in Latin letters
+        if language and language != "auto":
             options["language"] = language
         if prompt:
             options["prompt"] = prompt
@@ -400,6 +404,12 @@ def _transcribe_with_groq(samples: np.ndarray, prompt: str | None) -> "Heard | N
                                         http_client=lasting_http_client())
             options["file"] = ("speech.wav", _wav(samples))  # the first upload consumed nothing, but rebuild it
             result = _backup_client.audio.transcriptions.create(**options)
+        detected = str(_field(result, "language", "") or "").lower()
+        if "language" not in options and detected and detected not in SPOKEN_LANGUAGES:
+            print(f"Jarvis: Whisper heard {detected}; redoing it in English.")
+            options["language"] = "en"
+            options["file"] = ("speech.wav", _wav(samples))
+            result = _cloud_client.audio.transcriptions.create(**options)
     except Exception as error:  # offline, rate limited, key problem: the local model takes over
         _cloud_resting_until = time.monotonic() + (60.0 if "429" in str(error) else 20.0)
         print(f"Jarvis: Groq transcription failed ({str(error)[:160]}); using the local recognizer for now.")
@@ -422,6 +432,9 @@ def warm_cloud_stt() -> None:
     """Open the connection to Groq at start-up, so the first thing you say is not slowed by setting it up."""
     if _cloud_stt_enabled():
         _transcribe_with_groq(np.zeros(SAMPLE_RATE // 2, dtype=np.float32), None)
+
+
+SPOKEN_LANGUAGES = {"english", "en", "hindi", "hi", "marathi", "mr", "urdu", "ur"}  # Hindi is sometimes labelled Urdu
 
 
 def quick_transcript(samples: np.ndarray) -> str:

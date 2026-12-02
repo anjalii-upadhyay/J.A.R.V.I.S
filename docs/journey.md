@@ -1,4 +1,4 @@
-<!-- FILE MAP (python tools/file_map.py refreshes it)
+﻿<!-- FILE MAP (python tools/file_map.py refreshes it)
 L19 The vision
 L37 First focus
 L41 The plan
@@ -81,14 +81,14 @@ low risk, then low effort. Tick a task here when it is done, and record any choi
 
 | ID | Task | Small steps | Effort | Risk | Impact | Time | Status |
 |---|---|---|---|---|---|---|---|
-| 1.1 | Trust levels: instant, trusted after 3, always ask | tag every action with a level; count approvals per action + target in `~/.jarvis/trust.json`; auto-run from the 4th and announce it; "always ask before …" resets; show the trust list on screen | S | M | H | 1 day | Done 2026-11-26 |
+| 1.1 | Trust levels: instant, trusted after 3, always ask | tag every action with a level; count approvals per action + target in `~/.jarvis/trust.json`; auto-run from the 4th and announce it; "always ask before â€¦" resets; show the trust list on screen | S | M | H | 1 day | Done 2026-11-26 |
 | 1.2 | Follow-up offers and short follow-ups | prompt the model to offer the natural next step; keep the last results in context ("the second one", "yes, play it") | S | L | H | 0.5 day | Done 2026-12-01 (D85), live after restart |
 | 1.3 | Play a YouTube video in your Chrome | search in Jarvis's browser; take the chosen result's link; open it in your profile so it plays | S | L | H | 0.5 day | Done (checked live) |
 | 1.4 | Media and volume by voice | Windows media keys (play/pause, next, previous); volume up, down and mute; level 0 (instant) | S | L | H | 0.5 day | Done (media keys, volume) |
 | 1.5 | YouTube controls in your Chrome | rewind or skip 10 s, replay from the start, speed, captions, full screen via YouTube's keyboard shortcuts sent to the YouTube window | S | L | M | 1 day | Done (media controls, D78) |
-| 1.6 | Reminders and timers on the laptop | "remind me at 6 to …"; saved so they survive restarts; a Windows notification plus Jarvis saying it when due | M | L | H | 1 day | Done 2026-11-26 |
+| 1.6 | Reminders and timers on the laptop | "remind me at 6 to â€¦"; saved so they survive restarts; a Windows notification plus Jarvis saying it when due | M | L | H | 1 day | Done 2026-11-26 |
 | 1.7 | Notifications on the phone | push the same reminders to the phone (ntfy app, free; private random topic) | S | L | H | 0.5 day | Done 2026-11-26 |
-| 1.8 | Memory v1 | "remember that …" stored on the laptop and given to the model every turn; "what do you know about me", "forget that" | M | M | H | 1 to 2 days | Done 2026-11-26 |
+| 1.8 | Memory v1 | "remember that â€¦" stored on the laptop and given to the model every turn; "what do you know about me", "forget that" | M | M | H | 1 to 2 days | Done 2026-11-26 |
 | 1.9 | Activity log | every action with time, what was asked and who approved; "what did you do today?" | S | L | M | 0.5 day | Done 2026-11-26 |
 | 1.10 | Start with Windows | start-up entry and tray icon; restart on crash; no terminal needed | S | L | H | 0.5 to 1 day | Done 2026-11-26 |
 | 1.11 | Quick information | weather, headlines, time zones, conversions (uses the existing search) | S | L | M | 0.5 day | Done 2026-11-26 |
@@ -99,7 +99,7 @@ low risk, then low effort. Tick a task here when it is done, and record any choi
 
 ### Wave 2: bigger wins (medium effort, high impact)
 
-On 2026-12-01 the owner moved 3.4, 3.5, 3.6, 3.7, 3.10 and 3.11 into Wave 2. Build order: 2.6 + 3.4 (one announcer), then 3.6 and 2.9, then 2.8 → 2.7 → 3.5 → 3.10 (one task runner), then 3.11, then 2.10 and 2.11, then 3.7.
+On 2026-12-01 the owner moved 3.4, 3.5, 3.6, 3.7, 3.10 and 3.11 into Wave 2. Build order: 2.6 + 3.4 (one announcer), then 3.6 and 2.9, then 2.8 â†’ 2.7 â†’ 3.5 â†’ 3.10 (one task runner), then 3.11, then 2.10 and 2.11, then 3.7.
 
 | ID | Task | Small steps | Effort | Risk | Impact | Time | Status |
 |---|---|---|---|---|---|---|---|
@@ -112,14 +112,14 @@ On 2026-12-01 the owner moved 3.4, 3.5, 3.6, 3.7, 3.10 and 3.11 into Wave 2. Bui
 | 2.7 | Hand tasks to AI agents | write the prompt (level 1); run it after approval (level 2); report when done, with a summary | M | M | H | 2 days | Done 2026-12-01 (D107), approved by voice |
 | 2.8 | Coding status | git status and diff in plain words; run tests and report; explain an error | M | M | M | 1 to 2 days | Done 2026-12-01 (D106) |
 | 2.9 | Notes and to-dos | voice notes; a to-do list with priorities; read back; on the phone too | M | L | M | 1 day | Done 2026-12-01 (D101) |
-| 2.10 | Hindi and Hinglish | understand mixed speech; reply in Hindi when asked | M | L | M | 1 to 2 days | To do |
+| 2.10 | Hindi and Hinglish | understand mixed speech; reply in Hindi when asked | M | L | M | 1 to 2 days | Started 2026-12-02 (D117): Hindi heard, Hinglish replies in Latin letters; Hindi voice to do |
 | 2.11 | Emotional voice without a daily cap | test Chatterbox Nano on the laptop, or Azure free tier with Ryan; keep troy where possible | M | L | M | 1 to 2 days | To do |
 | 2.12 | WhatsApp, read only (D86) | incoming messages from WhatsApp Desktop's Windows notifications; the open chat in WhatsApp Web through the extension; "any messages from X?", "read my unread" | M | M | H | 1 to 2 days | Done 2026-12-01, checked live (D90) |
 | 2.13 | College deadlines (Moodle) | Moodle calendar and app login; "what's due?" with submitted / overdue; daily alerts: new assignment, 36 h reminder, overdue (D92, D93) | M | M | H | 1 day | Done 2026-12-01, checked live |
 | 2.14 | Phone actions (D111) | find my phone (rings on silent and locked), alarms and timers, silent / vibrate / DND, volume, flashlight, battery and location, send links, notes and the clipboard to the phone; MacroDroid webhook + ntfy reply topic | M | L | H | 1 day | Built 2026-12-01; owner sets up MacroDroid (phone-setup.md) |
 | 2.15 | Voice training (D112) | 20 lines read normal, loud, soft, fast, tired and in Hinglish; every clip kept and matched by its nearest clips; the bar measured from the owner's clips and the voices turned away; raw audio kept for a better model later | M | M | H | half a day | Built 2026-12-01; owner does the training (REDO VOICE) |
 | 3.4 | Proactivity | speaks up on its own: due reminders, meeting soon, failed build, important mail; quiet hours; "not now" | L | M | H | 3 to 5 days | Done 2026-12-01 (D99, D106): briefing, meetings, important mail, Moodle, test results and failed builds |
-| 3.5 | Coding planner | goal → questions → plan → agents step by step → report (vision item 4) | L | H | H | 1 week | Done 2026-12-01 (D113), not yet tried live |
+| 3.5 | Coding planner | goal â†’ questions â†’ plan â†’ agents step by step â†’ report (vision item 4) | L | H | H | 1 week | Done 2026-12-01 (D113), not yet tried live |
 | 3.6 | Everyday system settings | brightness, Do Not Disturb, Wi-Fi, Bluetooth (level 1); deeper settings always ask | M | M | M | 2 days | Done 2026-12-01 (D100): brightness, Do Not Disturb, Bluetooth, Wi-Fi, lock |
 | 3.7 | One brain everywhere | phone app with the same memory, context and push; "send this to my phone" | L | M | H | 1 to 2 weeks | To do |
 | 3.10 | Task mode (design from Gemini Tasks, D82) | skills as markdown files; task runner with plan, progress and cancel; permission gate and "your turn" hand-off; browser computer use in Jarvis's own profile; schedules, then event triggers. See `gemini-tasks-design.md` | L | H | H | 2 to 3 weeks | a, b, c, e built 2026-12-01 (D115); d next |
@@ -147,7 +147,7 @@ everyone's consent).
 - 2026-12-01 (D115): the whole console is now the approved HUD: telemetry, Moodle deadlines and reminders on the left, the face and conversation in the middle, and approvals, a live system log, one-tap protocols and Halt all on the right. Everything shows real data. 704 tests pass; checked in a preview with fake data (desktop, plan waiting, phone). The old console is in assets/console-v1.
 - 2026-12-01 (D115): task mode (3.10) a, b, c and e built: skills as markdown (morning catch-up, project check, the coding plan), "do X as a task" runs in the background (3 at once) with status, stop and "also check X", level-2 steps ask through the usual approval, "your turn" waits for "go on", and skills run on schedules. 698 tests pass (22 new, fake model); not tried live. Next: d, browser computer use.
 - 2026-12-01 (D114): the console's "J" core is now Jarvis's hologram face. The model picks a look for every answer (laugh or a sassy comeback for jokes, smile, wink, dry wit, flirty, surprised, sad); the mouth moves while Jarvis talks and it blinks while idle. 676 tests pass. Next: a better "thinking" portrait, and the rest of the HUD layout.
-- 2026-12-01 (D113): coding planner (3.5) built: "plan a feature for X" → up to 3 questions → a saved step plan → approved (voice OK) → Claude Code runs the steps one by one with progress, stop and status. Unit tests with a fake Claude pass; not yet tried live. Its plan object is the base for task mode (3.10).
+- 2026-12-01 (D113): coding planner (3.5) built: "plan a feature for X" â†’ up to 3 questions â†’ a saved step plan â†’ approved (voice OK) â†’ Claude Code runs the steps one by one with progress, stop and status. Unit tests with a fake Claude pass; not yet tried live. Its plan object is the base for task mode (3.10).
 - 2026-12-01 (D99 to D103): morning briefing and proactivity, system settings, notes and to-dos, test mode for Claude's tests, and a personality that reads the room and learns lessons. Added 3.12 and 3.13 (Jarvis improving itself). Next: 2.8 coding status, 2.7 hand tasks to agents, 3.5 coding planner, 3.10 task mode.
 - 2026-12-01 (D92): both Google accounts signed in and read live (mail and calendars). The college uses Moodle, not Classroom: deadlines come from Moodle's calendar link once the owner adds it (`tools/setup_moodle.py`), with the college email as backup (checked live: tasks found, dates missing).
 - 2026-12-01 (D91): Google for two accounts (personal and college) with a dedicated Jarvis Google project, and Classroom assignments (due, overdue, turned in). Waiting on the owner: create the project and connect both accounts (`google-setup.md`). Next: morning briefing (2.6) with a reminder the day before each due date.

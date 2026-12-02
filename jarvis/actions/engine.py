@@ -1,19 +1,19 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
 # L91-103 class PendingPlan
-# L106-139 def _validate_action
-# L142-152 def _resolve_file_target
-# L155-179 def _validate_explicit_file_deletion
-# L191-266 def _calculate
-# L269-293 def _move_to_recycle_bin
-# L296-334 def _sync_action
-# L337-382 class BrowserActionLoop
-#   L338-343 __init__
-#   L345-348 _run
-#   L350-369 run
-#   L371-382 close
-# L385-396 def execute_action
-# L399-403 def validate_confirmation
-# L406-413 def confirmation_for
+# L106-144 def _validate_action
+# L147-157 def _resolve_file_target
+# L160-184 def _validate_explicit_file_deletion
+# L196-272 def _calculate
+# L275-299 def _move_to_recycle_bin
+# L302-340 def _sync_action
+# L343-388 class BrowserActionLoop
+#   L344-349 __init__
+#   L351-354 _run
+#   L356-375 run
+#   L377-388 close
+# L391-402 def execute_action
+# L405-409 def validate_confirmation
+# L412-419 def confirmation_for
 # ==== END FILE MAP ====
 """The actions Jarvis can take: their definitions, the safety checks on a proposed plan, approval, and running them.
 

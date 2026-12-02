@@ -5,15 +5,15 @@
 # L47-53 def _default_app_roots
 # L56-72 def discover_apps: Find apps exposed through Windows Start Menu shortcuts.
 # L78-100 def _store_apps: Microsoft Store apps (ChatGPT, WhatsApp, Spotify, ...), which have no S…
-# L103-112 def _find_app
-# L115-118 def _launch_shortcut
-# L121-127 def _chrome_user_data_dir
-# L130-160 def _load_chrome_profiles
-# L163-170 def list_chrome_profiles
-# L173-191 def _best_profile: The profile whose name is closest to what was said ("Anjali Upathya" ->…
-# L194-260 def open_chrome_profile
-# L263-363 def try_handle_message: Handle a supported local action, or return None for ordinary chat.
-# L366-374 def handle_message: Handle a safe local command, with a help response for unsupported input.
+# L103-114 def _find_app
+# L117-120 def _launch_shortcut
+# L123-129 def _chrome_user_data_dir
+# L132-162 def _load_chrome_profiles
+# L165-172 def list_chrome_profiles
+# L175-193 def _best_profile: The profile whose name is closest to what was said ("Anjali Upathya" ->…
+# L196-266 def open_chrome_profile
+# L269-369 def try_handle_message: Handle a supported local action, or return None for ordinary chat.
+# L372-380 def handle_message: Handle a safe local command, with a help response for unsupported input.
 # ==== END FILE MAP ====
 """Safe text commands for opening installed apps and configured projects."""
 
@@ -103,7 +103,9 @@ def _store_apps() -> list[AppShortcut]:
 def _find_app(name: str, apps: list[AppShortcut]) -> tuple[AppShortcut | None, list[AppShortcut]]:
     wanted = _norm(name)
     exact = [app for app in apps if _norm(app.name) == wanted]
-    if len(exact) == 1:
+    if exact:
+        # Two Start-menu shortcuts with the very same name (yours and all users') are one app (D117: live,
+        # "More than one app matches 'Visual Studio Code': Visual Studio Code.").
         return exact[0], []
     matches = exact or [
         app for app in apps
@@ -219,7 +221,11 @@ def open_chrome_profile(
             return f"More than one Chrome profile matches '{name}': {names}. Please name one exactly."
         return f"I couldn't find a Chrome profile named '{name}'. {list_chrome_profiles(root)}"
     address = None
-    if url:
+    # Chrome's own pages the owner may ask for ("open my downloads in Chrome", D117). Only these, never chrome:// at large.
+    chrome_pages = {"chrome://downloads", "chrome://history", "chrome://bookmarks", "chrome://settings", "chrome://extensions"}
+    if url and str(url).strip().rstrip("/").lower() in chrome_pages:
+        address = str(url).strip().rstrip("/").lower()
+    elif url:
         address = clean_url(url)
         if address is None:
             return f"'{url}' is not a web address I can open."

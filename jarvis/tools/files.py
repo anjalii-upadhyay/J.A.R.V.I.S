@@ -1,3 +1,9 @@
+# ==== FILE MAP (python tools/file_map.py refreshes it) ====
+# L35-48 def _find
+# L51-55 def _docx_text
+# L58-91 def _pdf_with_gemini
+# L100-120 def read_file
+# ==== END FILE MAP ====
 """Reading a file on the laptop by name (D116): "what does the agri problem statement I downloaded ask for?".
 
 Live, Jarvis had no way to read a file: it opened the PDF on screen and tried to read the screen. Now text files are

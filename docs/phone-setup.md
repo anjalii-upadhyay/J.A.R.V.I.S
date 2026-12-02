@@ -4,9 +4,9 @@ L30 2. Make one macro called "Jarvis"
   L34 Trigger
   L38 Local variables
   L45 Actions
-L65 3. Give Jarvis the link
-L76 4. Try it
-L82 If something does not work
+L72 3. Give Jarvis the link
+L83 4. Try it
+L89 If something does not work
 END FILE MAP -->
 # Connecting your Android phone to Jarvis
 
