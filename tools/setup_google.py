@@ -1,16 +1,19 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L41-49 def find_client
-# L52-97 def main
+# L45-53 def find_client
+# L56-109 def main
 # ==== END FILE MAP ====
 """Connect one Google account to Jarvis, read only (D91).
 
 Run from D:\\JARVIS, once per account:
     .venv\\Scripts\\python.exe tools\\setup_google.py personal --client C:\\path\\to\\client_secret.json
     .venv\\Scripts\\python.exe tools\\setup_google.py college
+    .venv\\Scripts\\python.exe tools\\setup_google.py personal --calendar-write   (Roadmap calendar, D123)
 
 Each account gets its own gws folder, ~/.jarvis/google/<name>, holding a copy of the Jarvis project's OAuth client
 (client_secret.json) and that account's own sign-in. The first run needs --client; later accounts reuse the copy.
-A browser opens: sign in with the account you named and approve. Only read-only permissions are requested.
+A browser opens: sign in with the account you named and approve. Only read-only permissions are requested, except
+with --calendar-write (personal account only, D123): it adds calendar.app.created, which lets Jarvis make its own
+"Roadmap" calendar and change events only on calendars it made. Gmail, Drive and the primary calendar stay read-only.
 """
 
 from __future__ import annotations
@@ -32,6 +35,7 @@ BASE_SCOPES = [
     "https://www.googleapis.com/auth/calendar.readonly",
     "https://www.googleapis.com/auth/drive.readonly",
 ]
+CALENDAR_WRITE_SCOPE = "https://www.googleapis.com/auth/calendar.app.created"  # only calendars Jarvis made (D123)
 CLASSROOM_SCOPES = [
     "https://www.googleapis.com/auth/classroom.courses.readonly",
     "https://www.googleapis.com/auth/classroom.coursework.me.readonly",
@@ -55,6 +59,8 @@ def main() -> int:
     parser.add_argument("--client", help="the client_secret JSON downloaded from the Jarvis Google Cloud project")
     parser.add_argument("--classroom", action=argparse.BooleanOptionalAction, default=None,
                         help="also read Google Classroom (on by default for an account called college)")
+    parser.add_argument("--calendar-write", action="store_true",
+                        help="personal account only: let Jarvis make and mark its own Roadmap calendar (D123)")
     args = parser.parse_args()
 
     name = args.account.strip().lower()
@@ -81,12 +87,18 @@ def main() -> int:
 
     classroom = args.classroom if args.classroom is not None else name == "college"
     scopes = BASE_SCOPES + (CLASSROOM_SCOPES if classroom else [])
+    if args.calendar_write:
+        if name != "personal":
+            print("Calendar write access is only for the personal account.")
+            return 2
+        scopes.append(CALENDAR_WRITE_SCOPE)
     gws = shutil.which("gws") or shutil.which("gws.cmd")
     if not gws:
         print("The Google Workspace CLI is missing: npm install -g @googleworkspace/cli")
         return 2
     env = {**os.environ, "GOOGLE_WORKSPACE_CLI_CONFIG_DIR": str(folder)}
-    print(f"A browser will open. Sign in with your {name} Google account and approve read-only access.")
+    access = "read-only access, plus its own Roadmap calendar" if args.calendar_write else "read-only access"
+    print(f"A browser will open. Sign in with your {name} Google account and approve {access}.")
     login = subprocess.run([gws, "auth", "login", "--scopes", ",".join(scopes)], env=env)
     if login.returncode != 0:
         print("The sign-in did not finish. If Google said the app is blocked, see docs/google-setup.md.")

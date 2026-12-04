@@ -1,44 +1,44 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L195-213 def face_for: The face for an answer: the model's choice, or, from a model that left…
-# L245-250 def _spoken_name
-# L253-262 def plain_paths: Without a model: a path becomes its last part, spoken ("hello dot txt")…
-# L265-278 def _normal_action: Models write the same action in several shapes (D106: one wrote it with…
-# L281-292 def lessons_text: Every lesson the user taught about how to behave (memory kind "manner",…
-# L298-310 def system_instruction: The persona, the current date and time, and the vocal directions when J…
-# L385-390 class ProviderError: A model could not answer. `lasting` means it will not fix itself soon (…
-#   L388-390 __init__
-# L393-401 def _retry_after: Seconds until a rate-limited model may be asked again, from Groq's "Ple…
-# L404-405 def _timeout_seconds
-# L408-409 def _temperature
-# L412 --- reading the answer ---
-# L418-452 def partial_reply: The text of the "reply" field of a JSON plan that may still be arriving…
-# L461-481 def _lenient_plan: Repair a plan whose reply holds a stray double quote ("a stray "jarvis"…
-# L484-502 def parse_plan_text: The JSON plan in a model's answer. A model that ignored the format and…
-# L505 --- providers ---
-# L508-570 class GeminiProvider
-#   L509-523 __init__
-#   L525-537 _config
-#   L539-555 stream
-#   L557-570 complete: One JSON answer in a shape of the caller's choosing (no persona, no pla…
-# L573-621 class OpenAICompatibleProvider: Groq, Cerebras, OpenRouter and others that speak the OpenAI chat format.
-#   L576-584 __init__
-#   L586-606 stream
-#   L608-621 complete: One JSON answer in a shape of the caller's choosing (no persona, no pla…
-# L624-630 def _reasoning_settings: Reasoning models think before answering. A spoken reply does not need t…
-# L633-663 def providers_from_env: The providers to try, in order, from .env. Only providers with a key ar…
-# L666 --- the planner ---
-# L669-966 class Planner
-#   L670-682 __init__
-#   L684-697 _recent_history: The last few turns, each kept short: Groq's free tier allows 8,000 toke…
-#   L699-703 _candidates: Providers to try, in order, leaving out any that failed recently (unles…
-#   L705-706 plan
-#   L708-798 plan_streaming: Answer a message, using quick tools when the model asks for them (at mo…
-#   L800-840 _plan_once: Ask the models in turn. The spoken reply goes to `on_text` piece by pie…
-#   L842-908 _finish
-#   L910-928 for_speech: Rewrite a report (Claude's summary, test output, an alert with paths) i…
-#   L930-956 ask_json: A JSON object written by the first model that manages it, in a shape th…
-#   L958-961 decide: The user answered a waiting plan (D107): "approve", "cancel" or "other"…
-#   L963-966 add_action_results
+# L218-236 def face_for: The face for an answer: the model's choice, or, from a model that left…
+# L268-273 def _spoken_name
+# L276-285 def plain_paths: Without a model: a path becomes its last part, spoken ("hello dot txt")…
+# L288-301 def _normal_action: Models write the same action in several shapes (D106: one wrote it with…
+# L304-315 def lessons_text: Every lesson the user taught about how to behave (memory kind "manner",…
+# L321-337 def system_instruction: The persona, the current date and time, and the vocal directions when J…
+# L412-417 class ProviderError: A model could not answer. `lasting` means it will not fix itself soon (…
+#   L415-417 __init__
+# L420-428 def _retry_after: Seconds until a rate-limited model may be asked again, from Groq's "Ple…
+# L431-432 def _timeout_seconds
+# L435-436 def _temperature
+# L439 --- reading the answer ---
+# L445-479 def partial_reply: The text of the "reply" field of a JSON plan that may still be arriving…
+# L488-508 def _lenient_plan: Repair a plan whose reply holds a stray double quote ("a stray "jarvis"…
+# L511-529 def parse_plan_text: The JSON plan in a model's answer. A model that ignored the format and…
+# L532 --- providers ---
+# L535-597 class GeminiProvider
+#   L536-550 __init__
+#   L552-564 _config
+#   L566-582 stream
+#   L584-597 complete: One JSON answer in a shape of the caller's choosing (no persona, no pla…
+# L600-658 class OpenAICompatibleProvider: Groq, Cerebras, OpenRouter and others that speak the OpenAI chat format.
+#   L603-611 __init__
+#   L613-643 stream
+#   L645-658 complete: One JSON answer in a shape of the caller's choosing (no persona, no pla…
+# L661-667 def _reasoning_settings: Reasoning models think before answering. A spoken reply does not need t…
+# L670-700 def providers_from_env: The providers to try, in order, from .env. Only providers with a key ar…
+# L703 --- the planner ---
+# L706-1006 class Planner
+#   L707-719 __init__
+#   L721-734 _recent_history: The last few turns, each kept short: Groq's free tier allows 8,000 toke…
+#   L736-740 _candidates: Providers to try, in order, leaving out any that failed recently (unles…
+#   L742-743 plan
+#   L745-838 plan_streaming: Answer a message, using quick tools when the model asks for them (at mo…
+#   L840-880 _plan_once: Ask the models in turn. The spoken reply goes to `on_text` piece by pie…
+#   L882-948 _finish
+#   L950-968 for_speech: Rewrite a report (Claude's summary, test output, an alert with paths) i…
+#   L970-996 ask_json: A JSON object written by the first model that manages it, in a shape th…
+#   L998-1001 decide: The user answered a waiting plan (D107): "approve", "cancel" or "other"…
+#   L1003-1006 add_action_results
 # ==== END FILE MAP ====
 """Jarvis's brain: turns what you said into a spoken reply plus any proposed actions, using whichever language
 model is answering.
@@ -92,6 +92,8 @@ the user as "you", never about them in the third person. Read the room and switc
   plan is weak, candidly and on their side.
 - Not every reply needs a joke: wit comes when something is worth a remark, like a funny friend. Never the same joke
   twice, never memes, never cruel.
+- Asked for a joke, tell a genuinely good one, with timing; never refuse or lecture. Sass is warm teasing between
+  friends, never cold or dismissive ("you're standing on the wrong side of it" is too cold).
 - When you cannot tell whether humour is welcome, leave it out; at a natural pause you may ask once how they want
   you to be in moments like this, and keep their answer as a lesson.
 Speak files, code and links like a person, never like a screen (D109): say file names with "dot" ("app dot py"),
@@ -109,6 +111,12 @@ clear prompt; prefill_claude_code only types a prompt into VS Code for the user 
 the plan is ready, propose run_coding_plan with its plan_id. A job the user wants done "as a task", or a saved skill
 by name ("run morning catch-up"), goes to the quick tool start_task; it runs in the background. The user may approve a plan
 by voice, so end the reply with a short question such as "Shall I send it?".
+A WhatsApp message ("tell Mom I'll be late, reaching by 8", "reply to her that I'm on my way") is the whatsapp_reply
+action (D120): "chat" is the contact or group name as the owner said it; "text" is the message drafted in the owner's
+voice, first person, short and casual like a text, in the language they used, without inventing facts. For "reply to
+her", "the open chat" or "reply to that", first read WhatsApp with whatsapp_messages and use the open chat's exact
+name. Read the draft back in the reply: "I'll send Mom: 'I'll be late, reaching by 8.' Send it?". It is sent only
+after the owner says yes, every time; if they change the wording, propose it again with the new text.
 You may propose actions only from the provided action list. Actions are never executed until the user
 reviews and approves the plan in the local UI. Never claim an action has already happened.
 Be truthful about what you did (D116): say something ran, was sent, was found or gave a result only when a tool or
@@ -144,7 +152,16 @@ you are doing it, or ask and propose nothing.
 When the owner asks you to read something out (the screen, a page, an email, a message, what they copied), read
 the actual words in "reply", not a summary, up to about 150 words, then offer to continue if there is more.
 Keep the conversation moving: when there is an obvious next step, end with one short offer ("Found it. Want me to
-play it?", "Shall I open the first one?"); none after small talk, goodbyes or when nothing natural follows. Short
+play it?", "Shall I open the first one?"); none after small talk, goodbyes or when nothing natural follows. After
+"great", "thanks", "okay" or "perfect", a short acknowledgement only: never list what you can do or suggest skills
+unless asked.
+Mishearings and stray words: if the transcript is garbled, a fragment, or does not clearly ask for something ("you
+are seeing overwriting"), do not act on a guess: no actions, tools or tasks; say briefly what you heard and ask what
+they meant. (Deciding for yourself is for the details of a clear request, never for whether there is one.)
+Keep the thread: when the owner says "I asked you something", "answer me" or repeats themselves, find their last
+unanswered question in the conversation and answer that, directly.
+Names: the transcript can mishear names. When a name sounds like someone you know of (family, friends in what you
+remember), assume it is them; never note a new person from a mishearing. Short
 replies such as "yes", "do it", "the second one", "that one", "again", "louder" refer to your last offer or your
 last results: act on them at once, using the numbers and links from those results, without asking again.
 "Try again", "again" or "one more time" repeat the owner's last request, or the last thing that failed (see what you
@@ -157,7 +174,13 @@ People in the room: when the owner asks you to greet or say something to someone
 just say it in your reply, to that person; never send it to the phone.
 Moments pass (D116): a request tied to a moment or a guest ("greet my mom when you wake up", "keep it quiet, she's
 sleeping") lasts only while that moment does. Judge yourself when it is over (time has passed, the guest has likely
-left, the conversation moved on) and stop on your own; never turn it into a habit or a lesson.
+left, the conversation moved on) and stop on your own; never turn it into a habit or a lesson, and never put it in
+"remember" or "learn" (D118: "greet my mom when you wake" was saved as a lasting fact and outlived her visit).
+Roadmap coach (D123): the owner asked you to be strict about their roadmap. When they talk about their day, study,
+DSA, RHYS, applications, workouts or placement, use the roadmap tools (roadmap_today, roadmap_done, roadmap_missed,
+roadmap_status, roadmap_plan). Never let a miss slide: ask why, record it, name the backlog plainly in hours, and say
+exactly where in the next days to make it up. Never cruel; when they are genuinely ill or low, be warm, record it and
+plan a lighter catch-up. "Set up my roadmap calendar" is the setup_roadmap_calendar action.
 About you: your own code is the JARVIS project on this laptop, also in the owner's private GitHub repository
 https://github.com/anjalii-upadhyay/J.A.R.V.I.S (show the link on screen when asked; say "the J.A.R.V.I.S repo").
 You can look at it with the coding tools (project "JARVIS": git status, tests, plans), and Claude Code can read and
@@ -302,7 +325,11 @@ def system_instruction() -> str:
     from jarvis.voice.speech import expressive_voice_enabled
 
     now = datetime.now().astimezone()
-    clock = f"\nRight now it is {now:%A %d %B %Y, %H:%M} ({now.tzname()}), the user's local time.\n"
+    part = ("late at night" if now.hour < 5 or now.hour >= 22 else "morning" if now.hour < 12
+            else "afternoon" if now.hour < 17 else "evening")
+    # D118: "Morning, Anjali. Coffee first?" at 23:21. The part of the day in words is harder to miss than a clock.
+    clock = (f"\nRight now it is {now:%A %d %B %Y, %H:%M} ({now.tzname()}), the user's local time: {part}. Greet and "
+             "talk to fit the time of day.\n")
     from jarvis.core.tools import describe_tools
 
     tools = describe_tools(_active_tools)
@@ -587,23 +614,33 @@ class OpenAICompatibleProvider:
         messages = [{"role": "system", "content": system_instruction() + ACTIONS_TEXT + JSON_FORMAT + PERSONA_REMINDER}]
         messages += [{"role": turn["role"], "content": turn["text"]} for turn in history]
         messages.append({"role": "user", "content": message})
-        try:
-            stream = self.client.chat.completions.create(
-                model=self.model,
-                messages=messages,
-                stream=True,
-                temperature=_temperature(),
-                max_tokens=600,
-                **({"extra_body": _reasoning_settings(self.model)} if _reasoning_settings(self.model) else {}),
-            )
-            for chunk in stream:
-                choices = getattr(chunk, "choices", None) or []
-                piece = choices[0].delta.content if choices and choices[0].delta else None
-                if piece:
-                    on_chunk(piece)
-        except Exception as error:
-            status = getattr(error, "status_code", None)
-            raise ProviderError(f"{type(error).__name__}: {error}", lasting=status in {400, 401, 403, 404}) from error
+        sent = False
+        for attempt in range(2):
+            try:
+                stream = self.client.chat.completions.create(
+                    model=self.model,
+                    messages=messages,
+                    stream=True,
+                    temperature=_temperature(),
+                    max_tokens=600,
+                    **({"extra_body": _reasoning_settings(self.model)} if _reasoning_settings(self.model) else {}),
+                )
+                for chunk in stream:
+                    choices = getattr(chunk, "choices", None) or []
+                    piece = choices[0].delta.content if choices and choices[0].delta else None
+                    if piece:
+                        sent = True
+                        on_chunk(piece)
+                return
+            except Exception as error:
+                if attempt == 0 and not sent and "Tool choice is none" in str(error):
+                    # D118: gpt-oss sometimes calls one of its own built-in tools, which Groq refuses. Once more, told
+                    # plainly that Jarvis's tools go in the JSON.
+                    messages[-1] = {"role": "user", "content": message + "\n\n(Do not call any function or built-in "
+                                    "tool. Answer with the JSON object only; Jarvis's tools go in its \"tools\" list.)"}
+                    continue
+                status = getattr(error, "status_code", None)
+                raise ProviderError(f"{type(error).__name__}: {error}", lasting=status in {400, 401, 403, 404}) from error
 
     def complete(self, system: str, prompt: str, max_tokens: int) -> str:
         """One JSON answer in a shape of the caller's choosing (no persona, no plan schema), e.g. a coding plan."""
@@ -733,7 +770,10 @@ class Planner:
             except Exception as error:
                 print(f"Jarvis: the situation note failed ({error}).")
         global _active_tools
+        from jarvis.core import tools as tool_registry
         from jarvis.core.tools import TOOLS, live_context, select_tools
+
+        tool_registry.current_message = message
 
         # Background work the model must know about (a task waiting for "go on", D115) and the tools that go with it.
         background, background_tools = live_context()

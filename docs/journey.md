@@ -1,4 +1,4 @@
-﻿<!-- FILE MAP (python tools/file_map.py refreshes it)
+<!-- FILE MAP (python tools/file_map.py refreshes it)
 L19 The vision
 L37 First focus
 L41 The plan
@@ -6,11 +6,11 @@ L57 Roadmap (from 2026-11-26)
   L68 Done so far
   L80 Wave 1: quick wins (high impact, low risk, small effort)
   L100 Wave 2: bigger wins (medium effort, high impact)
-  L128 Wave 3: harder or riskier
-  L140 Later, maybe
-L145 Where we stand (2026-12-01)
-L183 Next up
-L195 Handy reference
+  L130 Wave 3: harder or riskier
+  L142 Later, maybe
+L147 Where we stand (2026-12-01)
+L187 Next up
+L199 Handy reference
 END FILE MAP -->
 # Jarvis journey
 
@@ -113,17 +113,19 @@ On 2026-12-01 the owner moved 3.4, 3.5, 3.6, 3.7, 3.10 and 3.11 into Wave 2. Bui
 | 2.8 | Coding status | git status and diff in plain words; run tests and report; explain an error | M | M | M | 1 to 2 days | Done 2026-12-01 (D106) |
 | 2.9 | Notes and to-dos | voice notes; a to-do list with priorities; read back; on the phone too | M | L | M | 1 day | Done 2026-12-01 (D101) |
 | 2.10 | Hindi and Hinglish | understand mixed speech; reply in Hindi when asked | M | L | M | 1 to 2 days | Started 2026-12-02 (D117): Hindi heard, Hinglish replies in Latin letters; Hindi voice to do |
-| 2.11 | Emotional voice without a daily cap | test Chatterbox Nano on the laptop, or Azure free tier with Ryan; keep troy where possible | M | L | M | 1 to 2 days | To do |
+| 2.11 | Emotional voice without a daily cap | test Chatterbox Nano on the laptop, or Azure free tier with Ryan; keep troy where possible | M | L | M | 1 to 2 days | Done 2026-12-02 (D119): Orpheus troy → Gemini TTS (Charon, 3.8 Flash TTS, directions as style) → Kokoro |
 | 2.12 | WhatsApp, read only (D86) | incoming messages from WhatsApp Desktop's Windows notifications; the open chat in WhatsApp Web through the extension; "any messages from X?", "read my unread" | M | M | H | 1 to 2 days | Done 2026-12-01, checked live (D90) |
 | 2.13 | College deadlines (Moodle) | Moodle calendar and app login; "what's due?" with submitted / overdue; daily alerts: new assignment, 36 h reminder, overdue (D92, D93) | M | M | H | 1 day | Done 2026-12-01, checked live |
 | 2.14 | Phone actions (D111) | find my phone (rings on silent and locked), alarms and timers, silent / vibrate / DND, volume, flashlight, battery and location, send links, notes and the clipboard to the phone; MacroDroid webhook + ntfy reply topic | M | L | H | 1 day | Built 2026-12-01; owner sets up MacroDroid (phone-setup.md) |
 | 2.15 | Voice training (D112) | 20 lines read normal, loud, soft, fast, tired and in Hinglish; every clip kept and matched by its nearest clips; the bar measured from the owner's clips and the voices turned away; raw audio kept for a better model later | M | M | H | half a day | Built 2026-12-01; owner does the training (REDO VOICE) |
+| 2.16 | Roadmap coach (D123) | the owner's daily study schedule and route to June 2027 (from their claude.ai page): morning plan to the phone, a nudge at each block, the evening review, backlog and projected finish, strict about misses; the schedule in a "Roadmap" Google Calendar with ✓ / ✗ marks | M | M | H | 1 day | Built 2026-12-03, tested with fakes; only ticked blocks count and Lease module 45 h in December (D124); owner grants calendar write and runs the setup |
 | 3.4 | Proactivity | speaks up on its own: due reminders, meeting soon, failed build, important mail; quiet hours; "not now" | L | M | H | 3 to 5 days | Done 2026-12-01 (D99, D106): briefing, meetings, important mail, Moodle, test results and failed builds |
 | 3.5 | Coding planner | goal â†’ questions â†’ plan â†’ agents step by step â†’ report (vision item 4) | L | H | H | 1 week | Done 2026-12-01 (D113), not yet tried live |
 | 3.6 | Everyday system settings | brightness, Do Not Disturb, Wi-Fi, Bluetooth (level 1); deeper settings always ask | M | M | M | 2 days | Done 2026-12-01 (D100): brightness, Do Not Disturb, Bluetooth, Wi-Fi, lock |
-| 3.7 | One brain everywhere | phone app with the same memory, context and push; "send this to my phone" | L | M | H | 1 to 2 weeks | To do |
-| 3.10 | Task mode (design from Gemini Tasks, D82) | skills as markdown files; task runner with plan, progress and cancel; permission gate and "your turn" hand-off; browser computer use in Jarvis's own profile; schedules, then event triggers. See `gemini-tasks-design.md` | L | H | H | 2 to 3 weeks | a, b, c, e built 2026-12-01 (D115); d next |
-| 3.11 | WhatsApp replies (D86) | draft by voice; read it back and show it; send only after approval, every time; through WhatsApp Web or Desktop, never an unofficial library | M | H | H | 1 to 2 days | To do |
+| 3.7 | One brain everywhere | phone app with the same memory, context and push; "send this to my phone" | L | M | H | 1 to 2 weeks | Done 2026-12-02 (D122): same server on phone and laptop; the changing ngrok link starts and reaches the phone by itself |
+| 3.10 | Task mode (design from Gemini Tasks, D82) | skills as markdown files; task runner with plan, progress and cancel; permission gate and "your turn" hand-off; browser computer use in Jarvis's own profile; schedules, then event triggers. See `gemini-tasks-design.md` | L | H | H | 2 to 3 weeks | a, b, c, e built 2026-12-01 (D115); d built 2026-12-02 (D121), off until the Gemini key has billing (T44) |
+| 3.11 | WhatsApp replies (D86) | draft by voice; read it back and show it; send only after approval, every time; through WhatsApp Web or Desktop, never an unofficial library | M | H | H | 1 to 2 days | Built 2026-12-02, tested with fakes; live check by the owner pending (D120) |
+| 3.14 | Android app: hands-free Hey Jarvis on the phone (D125) | a native app listens for "Hey Jarvis" on the phone (openWakeWord, on-device), then talks to Jarvis over the live socket; long-lived device sign-in; "Open in app" on the link notification; "send me the Jarvis app". See `android-app.md` | L | M | H | 2 to 3 days | Built 2026-12-04, not yet installed |
 
 ### Wave 3: harder or riskier
 
@@ -144,6 +146,8 @@ everyone's consent).
 
 ## Where we stand (2026-12-01)
 
+- 2026-12-04 (D125): Android app (3.14), server side: `POST /api/login` with a device name gives the app a long-lived token (hashed in ~/.jarvis/devices.json, revoked by "sign out the Jarvis app"); the link notification gets an "Open in app" button; `/api/app/download` and "send me the Jarvis app" (a 30-minute download link); the app's voice page takes over from the laptop's listening and hands it back. Tested with fakes; the app itself is not installed yet.
+- 2026-12-03 (D123): roadmap coach (2.16): Jarvis tracks the owner's roadmap itself (done / missed with reasons, backlog in hours, pace, finish vs 31 March, the next decision), pushes the day's plan at wake time, nudges at each block, runs the review after the last block, and is told to be strict. Personal data in ~/.jarvis/roadmap; optional "Roadmap" Google Calendar (calendar.app.created scope only).
 - 2026-12-01 (D115): the whole console is now the approved HUD: telemetry, Moodle deadlines and reminders on the left, the face and conversation in the middle, and approvals, a live system log, one-tap protocols and Halt all on the right. Everything shows real data. 704 tests pass; checked in a preview with fake data (desktop, plan waiting, phone). The old console is in assets/console-v1.
 - 2026-12-01 (D115): task mode (3.10) a, b, c and e built: skills as markdown (morning catch-up, project check, the coding plan), "do X as a task" runs in the background (3 at once) with status, stop and "also check X", level-2 steps ask through the usual approval, "your turn" waits for "go on", and skills run on schedules. 698 tests pass (22 new, fake model); not tried live. Next: d, browser computer use.
 - 2026-12-01 (D114): the console's "J" core is now Jarvis's hologram face. The model picks a look for every answer (laugh or a sassy comeback for jokes, smile, wink, dry wit, flirty, surprised, sad); the mouth moves while Jarvis talks and it blinks while idle. 676 tests pass. Next: a better "thinking" portrait, and the rest of the HUD layout.

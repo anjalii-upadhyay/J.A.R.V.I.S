@@ -11,12 +11,12 @@ L71 The design for Jarvis
   L107 6. Where it runs
 L115 Build order
 L132 Open questions
-L145 Sources
+L151 Sources
 END FILE MAP -->
 # Task mode for Jarvis: what we take from Gemini Tasks
 
 Written 2026-12-01. Gemini Tasks has no developer access that we could find, so we copy its design and build our own
-on Gemini's computer-use API. This note is the design only; nothing here is built. It becomes roadmap item 3.10 in
+on Gemini's computer-use API. This note started as the design only; steps a, b, c and e were built on 2026-12-01 (D115) and d on 2026-12-02 (D121). It becomes roadmap item 3.10 in
 `journey.md`, and the choice is recorded as D82 in `decisions.md`.
 
 ## What Gemini Tasks does
@@ -121,7 +121,7 @@ Each step is useful on its own and can be stopped after any of them. Scores foll
 | a | Skills as markdown files, run with the tools Jarvis already has | S | L | nothing new |
 | b | Task runner and the plan/progress panel; cancel and mid-task instructions | M | L | a |
 | c | The permission gate for task steps, with the "your turn" hand-off | M | M | b |
-| d | Browser computer-use loop in Jarvis's own profile | L | H | c, a Gemini key and its quota |
+| d | Browser computer-use loop in Jarvis's own profile (built 2026-12-02, D121; off until billing, T44) | L | H | c, a Gemini key and its quota |
 | e | Time schedules for tasks | S | L | b, reminders (done) |
 | f | Event triggers | M | M | proactivity 3.4, Gmail 2.4 |
 | g | Desktop environment | L | H | d |
@@ -136,6 +136,12 @@ coding planner (3.5). Voice and interruptions do not depend on any of this.
   $2.50 out per 1M tokens), gemini-3.8-flash ($0.75 / $3.75) and gemini-4-hydrogen ($1.50 / $7.50). A 20-step
   browser task with screenshots is roughly 200k input tokens: about 6 to 10 US cents on Flash-Lite. Step d needs
   billing on the Gemini key (the owner decides) or a free model driving a different browser tool.
+- **Live check 2026-12-02 (D121, T44).** The request format that works: `POST v1beta/interactions` (v1 refuses
+  images), `tools: [{"type": "computer_use", "environment": "browser", "enable_prompt_injection_detection": true}]`,
+  input text plus a PNG screenshot; function calls come back as `steps` of type `function_call` (`navigate`, `click`
+  with x/y on a 0-999 grid, `type`, `scroll`, ...). On the owner's key the first turn works, but every next turn with a
+  `function_result` is refused: HTTP 400 "Request blocked due to safety violations (harmful content)". So step d is
+  built and tested with fakes, and stays off (`JARVIS_BROWSE=on` enables it) until billing is on the key.
 - Whether to pick the model by speed or accuracy: a click loop makes many calls, so Groq's free limits would not
   work for it and Gemini would be needed.
 - India: phone calls to businesses and Google Pay are not available there, and Jarvis would need its own way to

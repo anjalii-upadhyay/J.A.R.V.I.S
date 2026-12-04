@@ -1,19 +1,20 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L91-103 class PendingPlan
-# L106-144 def _validate_action
-# L147-157 def _resolve_file_target
-# L160-184 def _validate_explicit_file_deletion
-# L196-272 def _calculate
-# L275-299 def _move_to_recycle_bin
-# L302-340 def _sync_action
-# L343-388 class BrowserActionLoop
-#   L344-349 __init__
-#   L351-354 _run
-#   L356-375 run
-#   L377-388 close
-# L391-402 def execute_action
-# L405-409 def validate_confirmation
-# L412-419 def confirmation_for
+# L99-111 class PendingPlan
+# L114-155 def _validate_action
+# L158-171 def _validate_whatsapp_reply: The chat must be a real name and the text one non-empty paragraph. The…
+# L174-184 def _resolve_file_target
+# L187-211 def _validate_explicit_file_deletion
+# L223-299 def _calculate
+# L302-326 def _move_to_recycle_bin
+# L329-375 def _sync_action
+# L378-423 class BrowserActionLoop
+#   L379-384 __init__
+#   L386-389 _run
+#   L391-410 run
+#   L412-423 close
+# L426-437 def execute_action
+# L440-444 def validate_confirmation
+# L447-454 def confirmation_for
 # ==== END FILE MAP ====
 """The actions Jarvis can take: their definitions, the safety checks on a proposed plan, approval, and running them.
 
@@ -71,6 +72,8 @@ ACTION_PROPERTIES = {
     "run_tests": {"project": "STRING"},
     "run_agent_task": {"project": "STRING", "prompt": "STRING"},  # Claude Code edits a project; always asks (D107)  # runs code, so it always asks (D66, D106)  # always asks (D100): with Wi-Fi off Jarvis cannot hear "turn it back on"
     "run_coding_plan": {"plan_id": "STRING", "project": "STRING"},  # Claude Code runs a planned job step by step; always asks (D113)
+    "whatsapp_reply": {"chat": "STRING", "text": "STRING"},  # sends a WhatsApp message for the owner; always asks (D120)
+    "setup_roadmap_calendar": {},  # writes a few hundred events to Jarvis's own Roadmap calendar; always asks (D123)
 }
 REQUIRED_ARGUMENTS = {
     "open_app": {"name"},
@@ -84,7 +87,12 @@ REQUIRED_ARGUMENTS = {
     "delete_file": {"path"},
     "set_browser": {"browser"},
     "open_path": {"path"},
+    "whatsapp_reply": {"chat", "text"},
 }
+MAX_WHATSAPP_TEXT = 1000
+# Not a chat's name: "reply to her" must first read the open chat (whatsapp_messages) to learn who it is (D120).
+_UNNAMED_CHATS = {"her", "him", "them", "they", "she", "he", "it", "this", "that", "chat", "open chat", "the open chat",
+                  "this chat", "current chat", "the chat", "whatsapp", "same chat", "same person"}
 DESTRUCTIVE_ACTIONS = {"delete_file"}
 
 @dataclass
@@ -130,6 +138,9 @@ def _validate_action(action: Any, user_request: str) -> dict[str, Any]:
 
     if name == "delete_file":
         _validate_explicit_file_deletion(arguments["path"], user_request)
+    if name == "whatsapp_reply":
+        arguments = _validate_whatsapp_reply(arguments)
+        action = {**action, "arguments": arguments}
     if name == "prefill_claude_code":
         link = laptop_tools.CLAUDE_CODE_LINK + quote(arguments["prompt"], safe="")
         if len(link) > laptop_tools.MAX_LINK_LENGTH:
@@ -142,6 +153,22 @@ def _validate_action(action: Any, user_request: str) -> dict[str, Any]:
         "arguments": arguments,
         "destructive": name in DESTRUCTIVE_ACTIONS,
     }
+
+
+def _validate_whatsapp_reply(arguments: dict[str, Any]) -> dict[str, Any]:
+    """The chat must be a real name and the text one non-empty paragraph. The cleaned text is what the owner sees
+    and approves, and exactly what is sent (WhatsApp sends on Enter, so a line break could not be typed safely)."""
+    chat = " ".join(arguments["chat"].split())
+    text = " ".join(arguments["text"].split())
+    if not chat or chat.casefold().strip(".!?'\" ") in _UNNAMED_CHATS:
+        raise RuntimeError("Name the WhatsApp chat: read the open chat with whatsapp_messages first to learn its name.")
+    if len(chat) > 120:
+        raise RuntimeError("That WhatsApp chat name is too long.")
+    if not text:
+        raise RuntimeError("The WhatsApp message is empty.")
+    if len(text) > MAX_WHATSAPP_TEXT:
+        raise RuntimeError(f"That WhatsApp message is too long (at most {MAX_WHATSAPP_TEXT} characters).")
+    return {"chat": chat, "text": text}
 
 
 def _resolve_file_target(path_text: str) -> Path:
@@ -329,6 +356,14 @@ def _sync_action(name: str, arguments: dict[str, Any]) -> str:
         from jarvis.tools.coding_plan import run_coding_plan
 
         return run_coding_plan(arguments.get("plan_id", ""), arguments.get("project", ""))
+    if name == "whatsapp_reply":
+        from jarvis.tools.chrome_bridge import whatsapp_send
+
+        return whatsapp_send(arguments.get("chat", ""), arguments.get("text", ""))
+    if name == "setup_roadmap_calendar":
+        from jarvis.tools.roadmap_calendar import start_setup
+
+        return start_setup()
     if name == "run_tests":
         from jarvis.tools.coding import run_tests
 

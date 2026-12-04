@@ -1,20 +1,23 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L46-49 class LockedOut
-#   L47-49 __init__
-# L52-214 class RemoteAccess
-#   L53-81 __init__
-#   L84-91 from_env
-#   L93-106 _load_sessions
-#   L108-120 _save_sessions
-#   L123-124 enabled
-#   L126-139 host_allowed: Is this Host header one of the outside addresses we accept? Always Fals…
-#   L141-158 login: Return a new session id for the right PIN. Raises LockedOut after too m…
-#   L161-162 guests_enabled
-#   L164-176 login_any: (session, role) for the owner PIN ("owner") or the guest PIN ("guest").…
-#   L178-190 guest_session: (session id, page token) of a live guest pass in this cookie header, or…
-#   L192-200 valid_session
-#   L203-208 session_from_cookie
-#   L210-214 _prune
+# L49-52 class LockedOut
+#   L50-52 __init__
+# L55-239 class RemoteAccess
+#   L56-89 __init__
+#   L92-100 from_env
+#   L102-115 _load_sessions
+#   L117-129 _save_sessions
+#   L132-133 enabled
+#   L135-148 host_allowed: Is this Host header one of the outside addresses we accept? Always Fals…
+#   L150-157 login: Return a new session id for the right PIN. Raises LockedOut after too m…
+#   L159-163 login_device: (device token, device details) for the owner PIN (D125). Only the owner…
+#   L165-167 device_ok: Is this a live device token? Never while remote access is off.
+#   L169-183 _check_owner_pin: The clock time when `pin` is the owner PIN. Raises LockedOut after too…
+#   L186-187 guests_enabled
+#   L189-201 login_any: (session, role) for the owner PIN ("owner") or the guest PIN ("guest").…
+#   L203-215 guest_session: (session id, page token) of a live guest pass in this cookie header, or…
+#   L217-225 valid_session
+#   L228-233 session_from_cookie
+#   L235-239 _prune
 # ==== END FILE MAP ====
 """Who may use the Jarvis console from somewhere other than the laptop itself.
 
@@ -61,6 +64,7 @@ class RemoteAccess:
         lockout_seconds: int = 600,
         guest_pin: str | None = None,
         store_path: str | None = None,
+        devices=None,
     ):
         self._pin = pin if pin and len(pin) >= MIN_PIN_LENGTH else None
         self._hosts = tuple(host.casefold() for host in (*DEFAULT_ALLOWED_HOSTS, *extra_hosts))
@@ -79,15 +83,20 @@ class RemoteAccess:
         self._load_sessions()
         self._failures = 0
         self._locked_until = 0.0
+        # Long-lived device tokens for the Android app (D125); in memory only unless a store with a file is given.
+        from jarvis.web.devices import DeviceStore
+
+        self.devices = devices if devices is not None else DeviceStore(None)
 
     @classmethod
     def from_env(cls) -> "RemoteAccess":
         extra = tuple(part.strip() for part in os.getenv("JARVIS_ALLOWED_HOSTS", "").split(",") if part.strip())
         from jarvis.core import store
+        from jarvis.web.devices import default_store
 
         return cls(
             os.getenv("JARVIS_REMOTE_PIN"), extra, guest_pin=os.getenv("JARVIS_GUEST_PIN"),
-            store_path=str(store.home() / "sessions.json"),
+            store_path=str(store.home() / "sessions.json"), devices=default_store(),
         )
 
     def _load_sessions(self) -> None:
@@ -140,16 +149,32 @@ class RemoteAccess:
 
     def login(self, pin: str) -> str:
         """Return a new session id for the right PIN. Raises LockedOut after too many wrong tries."""
+        now = self._check_owner_pin(pin)
+        self._prune(now)
+        session = secrets.token_urlsafe(32)
+        self._sessions[session] = now + self._session_seconds
+        self._save_sessions()
+        return session
+
+    def login_device(self, pin: str, name: str) -> tuple[str, dict]:
+        """(device token, device details) for the owner PIN (D125). Only the owner PIN signs a device in; the guest
+        PIN counts as a wrong one here. Same lockout as the browser login."""
+        self._check_owner_pin(pin)
+        return self.devices.add(name)
+
+    def device_ok(self, token: str) -> bool:
+        """Is this a live device token? Never while remote access is off."""
+        return self.enabled and self.devices.check(token) is not None
+
+    def _check_owner_pin(self, pin: str) -> float:
+        """The clock time when `pin` is the owner PIN. Raises LockedOut after too many wrong tries, and
+        PermissionError for a wrong PIN (counted towards the lockout)."""
         now = self._clock()
         if now < self._locked_until:
             raise LockedOut(int(self._locked_until - now) + 1)
         if self._pin is not None and hmac.compare_digest(pin.encode("utf-8"), self._pin.encode("utf-8")):
             self._failures = 0
-            self._prune(now)
-            session = secrets.token_urlsafe(32)
-            self._sessions[session] = now + self._session_seconds
-            self._save_sessions()
-            return session
+            return now
         self._failures += 1
         if self._failures >= self._max_failures:
             self._failures = 0

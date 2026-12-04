@@ -1,16 +1,16 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L55-78 def _connection: A connection with the table ready. The first open per process also drop…
-# L81-82 def _clean
-# L85-113 def log_activity: Record one thing Jarvis did. kind: action|tool|trust_reset; approval: y…
-# L116-117 def action_level
-# L120-127 def _domain
-# L130-144 def trust_target: What an approval is 'for': trusting Spotify should not trust every app,…
-# L147-163 def approvals: How many times you approved this action on this target since the last r…
-# L166-173 def is_trusted: True when this action may run without asking.
-# L176-178 def reset_trust: Forget earned trust for one action, or for everything when name is empt…
-# L181-197 def trusted_list: (name, target, approvals) for everything currently automatic, for the s…
-# L200-208 def activity_since
-# L229-244 def summary_text: Short plain lines ("09:14 opened app spotify (auto)") for the language…
+# L58-81 def _connection: A connection with the table ready. The first open per process also drop…
+# L84-85 def _clean
+# L88-116 def log_activity: Record one thing Jarvis did. kind: action|tool|trust_reset; approval: y…
+# L119-120 def action_level
+# L123-130 def _domain
+# L133-149 def trust_target: What an approval is 'for': trusting Spotify should not trust every app,…
+# L152-168 def approvals: How many times you approved this action on this target since the last r…
+# L171-180 def is_trusted: True when this action may run without asking.
+# L183-185 def reset_trust: Forget earned trust for one action, or for everything when name is empt…
+# L188-204 def trusted_list: (name, target, approvals) for everything currently automatic, for the s…
+# L207-215 def activity_since
+# L236-251 def summary_text: Short plain lines ("09:14 opened app spotify (auto)") for the language…
 # ==== END FILE MAP ====
 """The activity log and the trust ladder built on it.
 
@@ -47,7 +47,10 @@ ACTION_LEVELS = {
     "set_browser": 1,
     "delete_file": 2,
     "open_path": 1,
+    "whatsapp_reply": 2,
 }
+# Sending for the owner never becomes automatic, whatever its level says (D66 item 7, D120).
+NEVER_TRUSTED = frozenset({"whatsapp_reply"})
 
 _prepared: set[str] = set()  # database files already created and pruned in this process
 
@@ -141,6 +144,8 @@ def trust_target(name: str, arguments: dict) -> str:
         return _domain(str(arguments.get("url", "")))
     if name == "open_path":
         return str(arguments.get("path", "")).strip().strip('"').lower()  # this exact file or folder
+    if name == "whatsapp_reply":
+        return str(arguments.get("chat", "")).strip()  # the log shows who it went to; never trusted anyway
     return ""  # the action itself is the thing being trusted
 
 
@@ -165,6 +170,8 @@ def approvals(name: str, target: str) -> int:
 
 def is_trusted(name: str, arguments: dict) -> bool:
     """True when this action may run without asking."""
+    if name in NEVER_TRUSTED:
+        return False
     level = action_level(name)
     if level == 0:
         return True

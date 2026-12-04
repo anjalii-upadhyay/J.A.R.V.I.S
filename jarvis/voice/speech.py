@@ -1,88 +1,102 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L135-139 def _spoken_big_number: A number too long to read digit by digit, said the way a person would:…
-# L142-153 def speakable: Make text fit for reading aloud: no code blocks, links or markdown mark…
-# L156-157 def split_sentences
-# L160-184 def take_sentences: Pull finished sentences out of text that is still arriving. Returns (se…
-# L187-188 def _silence
-# L191 --- names said properly ---
-# L198-208 def _pronunciations
-# L211-229 def pronounce: The sentence as exact sounds when it contains a listed word, or None wh…
-# L235-237 def strip_directions: Remove vocal directions such as [deadpan] or [dark chuckle]: for the sc…
-# L240-245 def expressive_voice_enabled: Is Jarvis speaking with the expressive Orpheus voice on Groq? (JARVIS_T…
-# L248-253 def _respell: Apply the plain respellings from the pronunciation list (exact /sounds/…
-# L256-268 def _pieces: Cut text into pieces Groq accepts (at most `limit` characters), at sent…
-# L271-273 def groq_keys: The main Groq key and, if set, the backup key (GROQ_API_KEY_2), in the…
-# L276-281 def lasting_http_client: An HTTP client that keeps its connection to Groq open for minutes, so a…
-# L284-293 def _trim_silence: Cut the silence Orpheus pads around each clip (up to a second), keeping…
-# L299-313 def opening_piece: Split off the first few words of a reply at a natural break ("Okay," /…
-# L316-418 class GroqVoice: Orpheus on Groq: an expressive voice that laughs, sighs and changes ton…
-#   L325-333 __init__
-#   L335-348 load
-#   L350-365 _clients: One client per Groq key (main first, backup second), created once.
-#   L367-370 _cache_file
-#   L372-391 _request
-#   L393-397 synthesize: The sentence as 16-bit PCM at the owner's speaking rate (D95). The cach…
-#   L399-418 _synthesize
-# L424-428 def use_laptop_voice: Test mode (D102): for `minutes`, speak with the free laptop voice inste…
-# L431-432 def laptop_voice_forced
-# L435-441 def speech_rate: How fast Jarvis talks: 1.0 is the voice's own pace. The owner found it…
-# L444-481 def speed_up: Speech `rate` times faster without raising the pitch (WSOLA: overlappin…
-# L484-518 class KokoroVoice: Turns a sentence into 16-bit mono audio at 24 kHz using the Kokoro mode…
-#   L487-492 __init__
-#   L494-507 load
-#   L509-518 synthesize
-# L521-551 class PyAudioOutput: One playback stream on the chosen speaker. Opened per reply and closed…
-#   L524-541 __init__
-#   L543-544 write
-#   L546-551 close
-# L554-558 def wav_bytes: Wrap 16-bit mono PCM audio in a WAV header so a browser can play it.
-# L561-599 class ClipOutput: Collects a reply as WAV clips for a browser (the phone) to play instead…
-#   L573-583 __init__
-#   L585-586 write
-#   L588-594 flush
-#   L596-599 close
-# L602-613 class NullSpeechStream
-#   L603-604 add
-#   L606-607 end_sentence
-#   L609-610 add_audio
-#   L612-613 finish
-# L616-641 class NullSpeaker: Used when spoken replies are off, and in tests that must stay silent.
-#   L622-623 say
-#   L625-626 begin
-#   L628-629 say_prepared
-#   L631-632 prepare
-#   L634-635 stop
-#   L637-638 is_busy
-#   L640-641 close
-# L644-800 class SpeechStream: One reply being spoken. Add text as it arrives, then call finish().
-#   L650-663 __init__
-#   L666-667 live
-#   L669-696 add
-#   L698-702 end_sentence: Make what has been added so far end like a sentence, so the next text s…
-#   L704-707 add_audio: Play audio that is already made, such as a prepared filler.
-#   L709-721 finish
-#   L723-734 _speak
-#   L736-742 prefix: Play this audio first, before the reply. Only possible while nothing of…
-#   L744-771 next_audio: The next sentence's audio, waiting for it if needed. None when the repl…
-#   L773-778 _future_for
-#   L780-787 _prefetch_next: Start making the following sentence while the current one is made or pl…
-#   L789-800 cancel_pending: Forget sentences nobody will play, so they don't hold up the next reply…
-# L803-967 class Speaker
-#   L807-835 __init__
-# L837 --- what callers use ---
-#   L839-846 begin: Start a reply. Add text to the returned stream as it arrives and finish…
-#   L848-851 say
-#   L853-869 prepare: Make the audio for short phrases ahead of time so say_prepared() can pl…
-#   L871-892 say_prepared: Play one of the prepared phrases of a group now. Returns whether anythi…
-#   L894-897 stop: Cut off what is playing and drop everything waiting.
-#   L900-902 generation: Goes up every time stop() is called. Lets an output notice that its rep…
-#   L904-905 is_busy
-#   L907-910 close
-#   L912-913 submit_synthesis
-# L915 --- the playback thread ---
-#   L917-940 _run
-#   L942-967 _play
-# L970-1001 def create_speaker: The speaker the web console uses: real Kokoro voice, or silent when JAR…
+# L154-158 def _spoken_big_number: A number too long to read digit by digit, said the way a person would:…
+# L161-172 def speakable: Make text fit for reading aloud: no code blocks, links or markdown mark…
+# L175-176 def split_sentences
+# L179-203 def take_sentences: Pull finished sentences out of text that is still arriving. Returns (se…
+# L206-207 def _silence
+# L210 --- names said properly ---
+# L217-227 def _pronunciations
+# L230-248 def pronounce: The sentence as exact sounds when it contains a listed word, or None wh…
+# L254-256 def strip_directions: Remove vocal directions such as [deadpan] or [dark chuckle]: for the sc…
+# L259-267 def expressive_voice_enabled: Is Jarvis speaking with an expressive voice (Orpheus on Groq, or Gemini…
+# L270-280 def build_voice: The voice chain (D119): Orpheus on Groq while it has quota, then Gemini…
+# L283-288 def _respell: Apply the plain respellings from the pronunciation list (exact /sounds/…
+# L291-303 def _pieces: Cut text into pieces Groq accepts (at most `limit` characters), at sent…
+# L306-308 def groq_keys: The main Groq key and, if set, the backup key (GROQ_API_KEY_2), in the…
+# L311-316 def lasting_http_client: An HTTP client that keeps its connection to Groq open for minutes, so a…
+# L319-328 def _trim_silence: Cut the silence Orpheus pads around each clip (up to a second), keeping…
+# L334-348 def opening_piece: Split off the first few words of a reply at a natural break ("Okay," /…
+# L351-461 class GroqVoice: Orpheus on Groq: an expressive voice that laughs, sighs and changes ton…
+#   L360-368 __init__
+#   L370-383 load
+#   L385-400 _clients: One client per Groq key (main first, backup second), created once.
+#   L402-405 _cache_file
+#   L407-426 _request
+#   L428-432 synthesize: The sentence as 16-bit PCM at the owner's speaking rate (D95). The cach…
+#   L434-453 _synthesize
+#   L455-461 _fall_back: The next voice down. Gemini (D119) gets the directions and says whether…
+# L464 --- Gemini's voice (D119): expressive, between Orpheus and the laptop voice ---
+# L478-497 def gemini_style: Split a reply written for Orpheus into (words Gemini should say, how to…
+# L500-501 def gemini_key
+# L504-506 def gemini_voice_enabled: Gemini's voice is used when a Gemini key is set, unless JARVIS_GEMINI_T…
+# L509-523 def _wav_or_pcm: 16-bit mono samples at the playback rate from Gemini's audio (a WAV fil…
+# L526-626 class GeminiVoice: Gemini text-to-speech (D119): an expressive voice with no small daily c…
+#   L536-546 __init__
+#   L548-553 load
+#   L555-558 _cache_file
+#   L560-598 _request
+#   L600-602 synthesize
+#   L604-626 synthesize_flagged: (16-bit PCM at the voice's own pace, True) from Gemini, or (laptop voic…
+# L632-636 def use_laptop_voice: Test mode (D102): for `minutes`, speak with the free laptop voice inste…
+# L639-640 def laptop_voice_forced
+# L643-649 def speech_rate: How fast Jarvis talks: 1.0 is the voice's own pace. The owner found it…
+# L652-689 def speed_up: Speech `rate` times faster without raising the pitch (WSOLA: overlappin…
+# L692-726 class KokoroVoice: Turns a sentence into 16-bit mono audio at 24 kHz using the Kokoro mode…
+#   L695-700 __init__
+#   L702-715 load
+#   L717-726 synthesize
+# L729-759 class PyAudioOutput: One playback stream on the chosen speaker. Opened per reply and closed…
+#   L732-749 __init__
+#   L751-752 write
+#   L754-759 close
+# L762-766 def wav_bytes: Wrap 16-bit mono PCM audio in a WAV header so a browser can play it.
+# L769-807 class ClipOutput: Collects a reply as WAV clips for a browser (the phone) to play instead…
+#   L781-791 __init__
+#   L793-794 write
+#   L796-802 flush
+#   L804-807 close
+# L810-821 class NullSpeechStream
+#   L811-812 add
+#   L814-815 end_sentence
+#   L817-818 add_audio
+#   L820-821 finish
+# L824-849 class NullSpeaker: Used when spoken replies are off, and in tests that must stay silent.
+#   L830-831 say
+#   L833-834 begin
+#   L836-837 say_prepared
+#   L839-840 prepare
+#   L842-843 stop
+#   L845-846 is_busy
+#   L848-849 close
+# L852-1008 class SpeechStream: One reply being spoken. Add text as it arrives, then call finish().
+#   L858-871 __init__
+#   L874-875 live
+#   L877-904 add
+#   L906-910 end_sentence: Make what has been added so far end like a sentence, so the next text s…
+#   L912-915 add_audio: Play audio that is already made, such as a prepared filler.
+#   L917-929 finish
+#   L931-942 _speak
+#   L944-950 prefix: Play this audio first, before the reply. Only possible while nothing of…
+#   L952-979 next_audio: The next sentence's audio, waiting for it if needed. None when the repl…
+#   L981-986 _future_for
+#   L988-995 _prefetch_next: Start making the following sentence while the current one is made or pl…
+#   L997-1008 cancel_pending: Forget sentences nobody will play, so they don't hold up the next reply…
+# L1011-1175 class Speaker
+#   L1015-1043 __init__
+# L1045 --- what callers use ---
+#   L1047-1054 begin: Start a reply. Add text to the returned stream as it arrives and finish…
+#   L1056-1059 say
+#   L1061-1077 prepare: Make the audio for short phrases ahead of time so say_prepared() can pl…
+#   L1079-1100 say_prepared: Play one of the prepared phrases of a group now. Returns whether anythi…
+#   L1102-1105 stop: Cut off what is playing and drop everything waiting.
+#   L1108-1110 generation: Goes up every time stop() is called. Lets an output notice that its rep…
+#   L1112-1113 is_busy
+#   L1115-1118 close
+#   L1120-1121 submit_synthesis
+# L1123 --- the playback thread ---
+#   L1125-1148 _run
+#   L1150-1175 _play
+# L1178-1209 def create_speaker: The speaker the web console uses: real Kokoro voice, or silent when JAR…
 # ==== END FILE MAP ====
 """Spoken replies for the Jarvis web console: a local Kokoro voice played through the laptop speaker, or
 sent to a phone as audio clips.
@@ -100,6 +114,11 @@ Settings (environment variables or .env), all optional:
     JARVIS_OUTPUT_DEVICE      speaker number or part of its name (default: the Windows default)
     JARVIS_OUT_CHUNKS         playback chunk size in 10 ms units (default 20, see troubleshooting.md T9)
     JARVIS_SPEECH_LEAD_MS     silence before each reply on the laptop speaker so the device wakes up (default 300)
+    JARVIS_TTS                auto (Orpheus, then Gemini, then laptop), groq, gemini or local
+    JARVIS_GEMINI_TTS=0       leave Gemini's voice out of the chain (D119)
+    JARVIS_GEMINI_VOICE       Gemini prebuilt voice (default Charon)
+    JARVIS_GEMINI_TTS_MODELS  comma-separated Gemini TTS models, tried in order
+    JARVIS_GEMINI_STYLE       how Jarvis sounds on Gemini when the reply has no [direction]
 """
 
 import json
@@ -238,11 +257,27 @@ def strip_directions(text: str) -> str:
 
 
 def expressive_voice_enabled() -> bool:
-    """Is Jarvis speaking with the expressive Orpheus voice on Groq? (JARVIS_TTS=local keeps the laptop voice.)"""
+    """Is Jarvis speaking with an expressive voice (Orpheus on Groq, or Gemini's, D119) that acts out [directions]?
+    (JARVIS_TTS=local keeps the laptop voice.)"""
     if os.getenv("JARVIS_SPEAK", "1") == "0":
         return False
     mode = os.getenv("JARVIS_TTS", "auto").lower()
-    return mode in {"groq", "orpheus"} or (mode == "auto" and bool(os.getenv("GROQ_API_KEY")))
+    if mode == "gemini":
+        return gemini_voice_enabled()
+    return mode in {"groq", "orpheus"} or (mode == "auto" and (bool(os.getenv("GROQ_API_KEY")) or gemini_voice_enabled()))
+
+
+def build_voice():
+    """The voice chain (D119): Orpheus on Groq while it has quota, then Gemini's voice, then the laptop (Kokoro).
+    JARVIS_TTS=local: laptop only; JARVIS_TTS=gemini: Gemini then laptop; JARVIS_GEMINI_TTS=0 leaves Gemini out."""
+    laptop = KokoroVoice()
+    mode = os.getenv("JARVIS_TTS", "auto").lower()
+    if mode == "local" or not expressive_voice_enabled():
+        return laptop
+    second = GeminiVoice(laptop) if gemini_voice_enabled() else laptop
+    if mode == "gemini" or not os.getenv("GROQ_API_KEY"):
+        return second
+    return GroqVoice(second)
 
 
 def _respell(text: str) -> str:
@@ -402,17 +437,190 @@ class GroqVoice:
         if short and self._cache_file(spoken).exists():
             return self._cache_file(spoken).read_bytes(), True
         if time.monotonic() < self._resting_until or laptop_voice_forced():
-            return self.fallback.synthesize(strip_directions(text)), False
+            return self._fall_back(text)
         try:
             pcm = b"".join(self._request(piece) for piece in _pieces(spoken, self.LIMIT))
-        except Exception as error:  # offline, rate limited, terms withdrawn: the laptop voice carries on
+        except Exception as error:  # offline, rate limited, terms withdrawn: the next voice carries on
             self._resting_until = time.monotonic() + (60.0 if "429" in str(error) else 20.0)
-            print(f"Jarvis: the Groq voice failed ({str(error)[:160]}); using the laptop voice for now.")
-            return self.fallback.synthesize(strip_directions(text)), False
+            print(f"Jarvis: the Groq voice failed ({str(error)[:160]}); using the {getattr(self.fallback, 'name', 'laptop')} voice for now.")
+            return self._fall_back(text)
         if short:
             try:
                 self.cache.mkdir(parents=True, exist_ok=True)
                 self._cache_file(spoken).write_bytes(pcm)
+            except OSError:
+                pass
+        return pcm, True
+
+    def _fall_back(self, text: str) -> tuple[bytes, bool]:
+        """The next voice down. Gemini (D119) gets the directions and says whether its audio still needs speeding
+        up; the laptop voice (Kokoro) gets plain words at its own speed."""
+        chained = getattr(self.fallback, "synthesize_flagged", None)
+        if chained is not None:
+            return chained(text)
+        return self.fallback.synthesize(strip_directions(text)), False
+
+
+# --- Gemini's voice (D119): expressive, between Orpheus and the laptop voice --------------------------------------
+# Jarvis writes free-form directions ([deadpan], [dark chuckle]) for Orpheus. Gemini TTS reads its text word for word,
+# so the directions become a natural-language style ("Delivery for this line: deadpan, then a dark chuckle"), and
+# the ones that are sounds a person makes also become Gemini's inline tags (<chuckle>) at the same spot.
+GEMINI_TTS_MODELS = "gemini-3.8-flash-tts,gemini-3.8-flash-lite-tts,gemini-3.1-flash-tts-preview"
+GEMINI_BASE_STYLE = "Calm, confident and warm, with a dry wit; a natural conversational pace."
+_VOCAL_EVENTS = (  # part of a direction -> Gemini's tag for that sound
+    ("chuckl", "chuckle"), ("giggl", "giggle"), ("cackl", "cackle"), ("snicker", "snicker"), ("laugh", "laugh"),
+    ("sigh", "sigh"), ("gasp", "gasp"), ("groan", "groan"), ("yawn", "yawn"), ("exhale", "exhales"),
+    ("breath", "breath"), ("cough", "cough"), ("snort", "snort"), ("tsk", "tsk"), ("throat", "throat-clearing"),
+    ("phew", "phew"),
+)
+
+
+def gemini_style(text: str, base: str | None = None) -> tuple[str, str]:
+    """Split a reply written for Orpheus into (words Gemini should say, how to say them). No square bracket is ever
+    left in the words; a direction that is a sound ("dark chuckle") stays as Gemini's tag (<chuckle>) where it was."""
+    base = (GEMINI_BASE_STYLE if base is None else base).strip()
+    directions: list[str] = []
+
+    def replace(match: re.Match) -> str:
+        direction = re.sub(r"\s+", " ", match.group().strip()[1:-1]).strip()
+        if not direction:
+            return " "
+        directions.append(direction)
+        lowered = direction.lower()
+        tag = next((tag for part, tag in _VOCAL_EVENTS if part in lowered), None)
+        return f" <{tag}> " if tag else " "
+
+    words = re.sub(r"\s+", " ", _DIRECTION.sub(replace, text)).strip()
+    words = re.sub(r"\s+([,.!?;:])", r"\1", words).replace("[", "").replace("]", "")  # a stray bracket is never read
+    if not directions:
+        return words, base
+    return words, f"{base} Delivery for this line: {', then '.join(directions)}.".strip()
+
+
+def gemini_key() -> str:
+    return os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or ""
+
+
+def gemini_voice_enabled() -> bool:
+    """Gemini's voice is used when a Gemini key is set, unless JARVIS_GEMINI_TTS=0."""
+    return os.getenv("JARVIS_GEMINI_TTS", "1") != "0" and bool(gemini_key())
+
+
+def _wav_or_pcm(data: bytes, mime: str) -> np.ndarray:
+    """16-bit mono samples at the playback rate from Gemini's audio (a WAV file, or raw PCM with its rate in the type)."""
+    import io
+    import wave
+
+    if data[:4] == b"RIFF":
+        with wave.open(io.BytesIO(data)) as file:
+            rate, pcm = file.getframerate(), np.frombuffer(file.readframes(file.getnframes()), dtype=np.int16)
+    else:
+        found = re.search(r"rate=(\d+)", mime or "")
+        rate, pcm = (int(found.group(1)) if found else SAMPLE_RATE), np.frombuffer(data[: len(data) // 2 * 2], dtype=np.int16)
+    if rate != SAMPLE_RATE and len(pcm):  # Gemini sends 24 kHz, but resample rather than play at the wrong speed
+        positions = np.arange(0, len(pcm), rate / SAMPLE_RATE)
+        pcm = np.interp(positions, np.arange(len(pcm)), pcm).astype(np.int16)
+    return pcm
+
+
+class GeminiVoice:
+    """Gemini text-to-speech (D119): an expressive voice with no small daily cap, used when Orpheus has run out (or
+    has no key) before the flat laptop voice. Models are tried newest first; one that is busy (503), out of quota
+    (429) or gone (404) rests for a while and the next is tried. Test mode keeps the laptop voice (it costs nothing)."""
+
+    name = "Gemini"
+    quick_first_piece = False
+    batch_chars = 195  # whole replies in as few requests as possible, like Orpheus: each request takes seconds
+    URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
+
+    def __init__(self, fallback: "KokoroVoice", post: Callable | None = None):
+        self.fallback = fallback
+        self.voice = os.getenv("JARVIS_GEMINI_VOICE", "Charon")
+        self.models = [m.strip() for m in (os.getenv("JARVIS_GEMINI_TTS_MODELS") or GEMINI_TTS_MODELS).split(",") if m.strip()]
+        self.style = os.getenv("JARVIS_GEMINI_STYLE", GEMINI_BASE_STYLE)
+        self.timeout = float(os.getenv("JARVIS_GEMINI_TTS_TIMEOUT_SECONDS", "15"))
+        home = Path(os.getenv("JARVIS_HOME") or Path.home() / ".jarvis")
+        self.cache = home / "voice_cache" / f"gemini-{self.voice.lower()}"
+        self._post = post  # tests pass a fake; otherwise a lasting httpx client
+        self._resting: dict[str, float] = {}  # model -> when it may be tried again
+        self._lock = threading.Lock()
+
+    def load(self):
+        self.fallback.load()  # the laptop voice must be ready too
+        with self._lock:
+            if self._post is None:
+                self._post = lasting_http_client().post
+        return self
+
+    def _cache_file(self, words: str, style: str) -> Path:
+        import hashlib
+
+        return self.cache / (hashlib.sha1(f"{style}\n{words}".encode("utf-8")).hexdigest() + ".pcm")
+
+    def _request(self, words: str, style: str) -> bytes:
+        import base64
+
+        self.load()
+        now = time.monotonic()
+        ready = [model for model in self.models if self._resting.get(model, 0.0) <= now]
+        if not ready:
+            raise RuntimeError("every Gemini voice model is resting")
+        problems = []
+        for model in ready:
+            body = {
+                "model": model,
+                "input": [{"type": "user_input", "content": [{"type": "text", "text": words,
+                           "annotations": [{"type": "speech_metadata", "style": style}]}]}],
+                "response_format": {"type": "audio"},
+                "generation_config": {"speech_config": [{"voice": self.voice}]},
+            }
+            try:
+                response = self._post(self.URL, params={"key": gemini_key()}, json=body, timeout=self.timeout)
+            except Exception as error:  # timed out or offline: this model rests, the next one is tried
+                problems.append(f"{model} {type(error).__name__}")
+                self._resting[model] = time.monotonic() + 120
+                continue
+            status = response.status_code
+            if status in (404, 429) or status >= 500:
+                daily = status == 429 and re.search(r"per ?day", response.text, re.I)
+                self._resting[model] = time.monotonic() + (3600 if daily else 300 if status == 429 else 120)
+                problems.append(f"{model} {status}")
+                continue
+            if status != 200:
+                raise RuntimeError(f"Gemini voice {model} answered {status}: {response.text[:200]}")
+            audio = [part for step in response.json().get("steps", []) for part in step.get("content", [])
+                     if part.get("type") == "audio" and part.get("data")]
+            if not audio:
+                problems.append(f"{model} no audio")
+                continue
+            pcm = np.concatenate([_wav_or_pcm(base64.b64decode(part["data"]), part.get("mime_type", "")) for part in audio])
+            return _trim_silence(pcm).tobytes()
+        raise RuntimeError(f"every Gemini voice model failed ({', '.join(problems)})")
+
+    def synthesize(self, text: str) -> bytes:
+        pcm, from_gemini = self.synthesize_flagged(text)
+        return speed_up(pcm, speech_rate()) if from_gemini else pcm
+
+    def synthesize_flagged(self, text: str) -> tuple[bytes, bool]:
+        """(16-bit PCM at the voice's own pace, True) from Gemini, or (laptop voice audio, False). Like Orpheus, the
+        cache keeps the voice's own pace and the caller speeds it up to the owner's rate (D95)."""
+        words, style = gemini_style(_respell(text), self.style)
+        short = len(words) <= 80
+        if short and self._cache_file(words, style).exists():
+            return self._cache_file(words, style).read_bytes(), True
+        if not words:
+            return b"", False
+        if laptop_voice_forced() or not gemini_key():
+            return self.fallback.synthesize(strip_directions(text)), False
+        try:
+            pcm = b"".join(self._request(piece, style) for piece in _pieces(words, 900))
+        except Exception as error:  # quota spent, offline, refused: the laptop voice carries on
+            print(f"Jarvis: the Gemini voice failed ({str(error)[:200]}); using the laptop voice for now.")
+            return self.fallback.synthesize(strip_directions(text)), False
+        if short:
+            try:
+                self.cache.mkdir(parents=True, exist_ok=True)
+                self._cache_file(words, style).write_bytes(pcm)
             except OSError:
                 pass
         return pcm, True
@@ -974,7 +1182,7 @@ def create_speaker(
     """The speaker the web console uses: real Kokoro voice, or silent when JARVIS_SPEAK=0."""
     if os.getenv("JARVIS_SPEAK", "1") == "0":
         return NullSpeaker()
-    voice = GroqVoice(KokoroVoice()) if expressive_voice_enabled() else KokoroVoice()
+    voice = build_voice()
     speaker = Speaker(
         voice.synthesize,
         open_output=open_output,

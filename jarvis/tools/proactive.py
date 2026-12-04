@@ -13,18 +13,18 @@
 # L147-164 def _moodle_lines
 # L167-175 def _reminder_lines
 # L178-184 def _weather_line
-# L187-223 def briefing_text
-# L231-232 def morning_briefing
-# L235 --- the announcer ---
-# L237-241 def _due
-# L244-275 def check: The alerts due now; `state` is updated (pure apart from the Google/Mood…
-# L278-290 def _upcoming_events
-# L293-326 class Announcer
-#   L294-296 __init__
-#   L298-301 start
-#   L303-304 stop
-#   L306-310 _run
-#   L312-326 tick
+# L187-231 def briefing_text
+# L239-240 def morning_briefing
+# L243 --- the announcer ---
+# L245-249 def _due
+# L252-283 def check: The alerts due now; `state` is updated (pure apart from the Google/Mood…
+# L286-298 def _upcoming_events
+# L301-334 class Announcer
+#   L302-304 __init__
+#   L306-309 start
+#   L311-312 stop
+#   L314-318 _run
+#   L320-334 tick
 # ==== END FILE MAP ====
 """Jarvis speaks up on its own (Roadmap 2.6 morning briefing and 3.4 proactivity, D99).
 
@@ -215,6 +215,14 @@ def briefing_text(now: datetime | None = None) -> str:
         if todos:
             top = "; ".join(row["text"] for row in todos[:3])
             parts.append(f"{len(todos)} to-do{'s' if len(todos) != 1 else ''} open, starting with: {top}.")
+    except Exception:
+        pass
+    try:  # the roadmap coach (D123): today's blocks and the backlog
+        from jarvis.tools.roadmap import briefing_line
+
+        roadmap_line = briefing_line(now)
+        if roadmap_line:
+            parts.append(roadmap_line)
     except Exception:
         pass
     weather = got["weather"]

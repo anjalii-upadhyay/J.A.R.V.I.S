@@ -1,11 +1,12 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L35-42 def _get_toaster
-# L45-73 def notify_laptop
-# L76-77 def _profile_path
-# L80-94 def phone_topic: The private ntfy topic for the owner's phone; made up and saved in prof…
-# L104-117 def notify_phone
-# L120-121 def _ntfy_server
-# L124-134 def notify_phone_message: Something sent to the phone on purpose ("send this to my phone", D111):…
+# L36-43 def _get_toaster
+# L46-74 def notify_laptop
+# L77-78 def _profile_path
+# L81-95 def phone_topic: The private ntfy topic for the owner's phone; made up and saved in prof…
+# L106-119 def notify_phone
+# L122-123 def _ntfy_server
+# L126-140 def actions_header: ntfy's short `Actions` header for buttons: "view, <label>, <url>, clear…
+# L143-157 def notify_phone_message: Something sent to the phone on purpose ("send this to my phone", D111):…
 # ==== END FILE MAP ====
 """Getting a reminder in front of the owner: a Windows toast with Snooze/Done buttons, and a phone push via ntfy.
 
@@ -98,6 +99,7 @@ def phone_topic() -> str:
 ICONS = {
     "reminder": "alarm_clock", "briefing": "sunny", "meeting": "calendar", "mail": "email",
     "moodle": "books", "overdue": "warning", "tests_ok": "white_check_mark", "tests_failed": "x", "agent": "robot",
+    "roadmap": "dart", "review": "memo",  # the roadmap coach (D123)
 }
 
 
@@ -121,12 +123,33 @@ def _ntfy_server() -> str:
     return (os.getenv("NTFY_SERVER") or "https://ntfy.sh").rstrip("/")
 
 
-def notify_phone_message(title: str, text: str, click: str | None = None) -> bool:
-    """Something sent to the phone on purpose ("send this to my phone", D111): opens `click` when tapped."""
+def actions_header(actions: list[dict]) -> str:
+    """ntfy's short `Actions` header for buttons: "view, <label>, <url>, clear=true; ...". Only "view" buttons (open a
+    link) are used. Labels lose commas and semicolons, and links must not contain them (percent-encode them first),
+    because those separate the fields and the buttons."""
+    parts = []
+    for action in actions[:3]:  # ntfy shows at most three buttons
+        label = str(action.get("label", "")).replace(",", " ").replace(";", " ").strip()
+        url = str(action.get("url", ""))
+        if action.get("action", "view") != "view" or not label or not url or "," in url or ";" in url:
+            continue
+        part = f"view, {label}, {url}"
+        if action.get("clear"):
+            part += ", clear=true"
+        parts.append(part)
+    return "; ".join(parts).encode("latin-1", "replace").decode("latin-1")
+
+
+def notify_phone_message(title: str, text: str, click: str | None = None, actions: list[dict] | None = None) -> bool:
+    """Something sent to the phone on purpose ("send this to my phone", D111): opens `click` when tapped. `actions`
+    adds buttons, e.g. [{"action": "view", "label": "Open in app", "url": "jarvisapp://...", "clear": True}] (D125)."""
     try:
         headers = {"Title": title.encode("latin-1", "replace").decode("latin-1"), "Priority": "high", "Tags": "iphone"}
         if click:
             headers["Click"] = click
+        buttons = actions_header(actions or [])
+        if buttons:
+            headers["Actions"] = buttons
         response = httpx.post(f"{_ntfy_server()}/{phone_topic()}", content=text.encode("utf-8"), headers=headers, timeout=10)
         return response.status_code < 300
     except Exception:

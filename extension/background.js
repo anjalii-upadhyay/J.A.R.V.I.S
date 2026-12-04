@@ -1,7 +1,8 @@
 // Jarvis extension: a fixed set of safe commands for the owner's own Chrome.
 // The Jarvis server (127.0.0.1) sends {"id", "cmd", "args"}; we answer {"id", "ok", "result" | "error"}.
 // Nothing here evaluates text from the server: each command maps to a function written below.
-// No arbitrary clicking, no typing into fields, no form submit.
+// No arbitrary clicking, no typing into fields, no form submit. The one exception is whatsapp_send (D120): it types
+// one message the owner approved in Jarvis into the matching WhatsApp Web chat; its checks are in whatsapp_send.js.
 
 try {
   importScripts("config.js"); // defines self.JARVIS_TOKEN and optionally self.JARVIS_PORT
@@ -434,6 +435,32 @@ const COMMANDS = {
     const tabs = await chrome.tabs.query({ url: "https://web.whatsapp.com/*" });
     if (!tabs.length) throw new Error("WhatsApp Web is not open in Chrome. Open web.whatsapp.com and sign in once.");
     return runInPage(tabs[0], pageWhatsApp, [Math.min(Math.max(Math.round(number(args.limit, 15)), 1), 40)]);
+  },
+
+  // Send one approved message (Roadmap 3.11, D120). Jarvis calls this only after the owner approved this chat and
+  // this exact text; whatsapp_send.js refuses on any doubt and reports what happened.
+  async whatsapp_send(args) {
+    const chat = String(args.chat || "").trim().slice(0, 120);
+    const text = String(args.text || "").slice(0, 2000);
+    if (!chat || !text.trim()) throw new Error("A chat and a message are both needed.");
+    const tabs = await chrome.tabs.query({ url: "https://web.whatsapp.com/*" });
+    if (!tabs.length) throw new Error("WhatsApp Web is not open in Chrome.");
+    if (tabs.length > 1) throw new Error("WhatsApp Web is open in more than one tab; close the extra ones.");
+    const tab = tabs[0];
+    // Bring it to the front: typing needs a focused page, and the owner sees what happens.
+    await chrome.windows.update(tab.windowId, { focused: true });
+    await chrome.tabs.update(tab.id, { active: true });
+    try {
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["whatsapp_send.js"] });
+      const results = await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        func: (c, t) => self.jarvisWhatsApp.send(self.jarvisWhatsApp.pageDom(document), c, t),
+        args: [chat, text],
+      });
+      return results && results[0] ? results[0].result : { sent: false, reason: "WhatsApp Web did not answer." };
+    } catch (error) {
+      throw new Error(`Could not work in WhatsApp Web: ${error.message || error}`);
+    }
   },
 
   async skip_ad(args) {

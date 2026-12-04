@@ -2,12 +2,12 @@
 # L32-50 class ScriptBrain: A fake model. Each step (by title) answers from its own list; the last…
 # L53-59 def wait_until
 # L62-65 def settled: The task reached an end and its thread has finished telling and saving.
-# L77-121 class TaskTestCase
-# L124-164 class SkillTests
-# L167-276 class RunnerTests
-# L279-357 class GateTests
-# L360-402 class ScheduleTests
-# L405-431 class AlertTests
+# L77-124 class TaskTestCase
+# L127-167 class SkillTests
+# L170-279 class RunnerTests
+# L282-360 class GateTests
+# L363-405 class ScheduleTests
+# L408-434 class AlertTests
 # ==== END FILE MAP ====
 """D115: task mode (Roadmap 3.10 a, b, c, e): skills, the background runner, the permission gate, your turn, schedules."""
 
@@ -76,6 +76,9 @@ description: Agenda and a short report.
 
 class TaskTestCase(unittest.TestCase):
     def setUp(self):
+        from jarvis.core import tools as tool_registry
+
+        tool_registry.current_message = ""  # no owner's words: the D118 request check stays out of these tests
         self.home = tempfile.TemporaryDirectory()
         self.told, self.shown, self.executed, self.tool_calls = [], [], [], []
 
