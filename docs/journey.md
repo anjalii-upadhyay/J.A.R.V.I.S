@@ -6,11 +6,11 @@ L57 Roadmap (from 2026-11-26)
   L68 Done so far
   L80 Wave 1: quick wins (high impact, low risk, small effort)
   L100 Wave 2: bigger wins (medium effort, high impact)
-  L130 Wave 3: harder or riskier
-  L142 Later, maybe
-L147 Where we stand (2026-12-01)
-L187 Next up
-L199 Handy reference
+  L132 Wave 3: harder or riskier
+  L144 Later, maybe
+L149 Where we stand (2026-12-01)
+L194 Next up
+L206 Handy reference
 END FILE MAP -->
 # Jarvis journey
 
@@ -126,6 +126,8 @@ On 2026-12-01 the owner moved 3.4, 3.5, 3.6, 3.7, 3.10 and 3.11 into Wave 2. Bui
 | 3.10 | Task mode (design from Gemini Tasks, D82) | skills as markdown files; task runner with plan, progress and cancel; permission gate and "your turn" hand-off; browser computer use in Jarvis's own profile; schedules, then event triggers. See `gemini-tasks-design.md` | L | H | H | 2 to 3 weeks | a, b, c, e built 2026-12-01 (D115); d built 2026-12-02 (D121), off until the Gemini key has billing (T44) |
 | 3.11 | WhatsApp replies (D86) | draft by voice; read it back and show it; send only after approval, every time; through WhatsApp Web or Desktop, never an unofficial library | M | H | H | 1 to 2 days | Built 2026-12-02, tested with fakes; live check by the owner pending (D120) |
 | 3.14 | Android app: hands-free Hey Jarvis on the phone (D125) | a native app listens for "Hey Jarvis" on the phone (openWakeWord, on-device), then talks to Jarvis over the live socket; long-lived device sign-in; "Open in app" on the link notification; "send me the Jarvis app". See `android-app.md` | L | M | H | 2 to 3 days | Built 2026-12-04, not yet installed |
+| 3.15 | Hand gestures (D127) | camera only in gesture mode; open palm stops, swipes change tabs or windows, thumbs up / down and finger counts answer Jarvis (never a level-2 approval), wave wakes, finger on lips sleeps; hand skeleton on the console; off when unplugged. See `gestures.md` | L | M | M | 2 days | Built 2026-12-04, tested with fakes; only the owner's hand since 2026-12-08 (D129: face print, "learn my face"); owner tries it live and records traces |
+| 3.16 | Skill forge (D126, workshop mode D131) | "learn how to X": Jarvis designs, writes, sandboxes, tests, fixes and judges a new look-up skill, then asks to install it; answers in IST | L | M | H | 1 day | Built 2026-12-04, live since 2026-12-08; learned live in tests: ISS location, sunrise/sunset in IST |
 
 ### Wave 3: harder or riskier
 
@@ -146,6 +148,12 @@ everyone's consent).
 
 ## Where we stand (2026-12-01)
 
+- 2026-12-08 (D130, D132-D139): a day of live testing. The face now changes with what is being spoken, not the background work, and failed requests are kept. The laptop switched itself off four times on battery under heavy load, so gesture mode now refuses to run on battery and the camera runs at 15 fps. Swipes were made to work for real: the face is checked once at the start, swipes may leave the frame, fast hands stay tracked, and a swipe reaches the window behind Jarvis's console. The owner then chose a new scheme: open palm stops Jarvis mid-sentence, two fingers switch tabs, pinch and throw switches windows, four fingers switch desktops, and a hand drop shows the desktop. "Switch on gesture mode" now really switches it on, the prompt is about a third smaller for Groq's free limits, and the thinking face is in use. 1,036 tests pass.
+- 2026-12-08 (D133): Planning mode. Give Jarvis a goal that needs several steps ("I want to build a voice agent", "help me get ready for Friday's exam") and the console zones out behind a full-screen road map. He thinks the plan out loud, one stop at a time: each sentence is spoken and shown as a caption, and the next stop appears only after it. You can cut in at any moment (type, Talk over Jarvis, or talk over him on the phone or in earbuds): he stops mid-sentence and changes the plan (drop, add, reword). Nothing runs until you say "confirm" or press Confirm & run; then the Task view shows the steps as cards, and steps that change something still ask first. Not yet tried by the owner in the live console.
+- 2026-12-08 (D131): workshop mode. While Jarvis learns a skill, the console reshapes itself: the forge opens in the centre (stage rail, the code as written, sandbox walls, real test answers, every fetch, the judge), the core shrinks into the left column with the protocols, and it all moves back after the install. Learned skills appear as new protocols. The console is now edge to edge, and the dark box around the face is fixed (T48).
+- 2026-12-08 (D129): only the owner's hand drives gestures (3.15). "Learn my face" walks the owner through 8 poses and keeps about 24 face embeddings (numbers, never pictures, only on the laptop; "forget my face" deletes them). In gesture mode the owner's face is found with OpenCV's YuNet + SFace, the owner's body with MediaPipe's pose model, and only hands whose wrist sits at the owner's wrist reach the recogniser; a chip on the console says "You ✓", "Not your hand", "I don't see you" or "Face not learned". Hands stay at 30 fps. Tested with fakes; not yet tried with the camera.
+- 2026-12-04 (D127): hand gestures (3.15). "Gesture mode on" (or the console button) opens the laptop camera; MediaPipe 1.3 finds the hands and the mouth, the recogniser turns them into gestures, and Jarvis acts: stop, next / previous tab or window, yes / no / option N to its own question (never a level-2 approval), wake and sleep, all in the activity log. Hand points (no video) go to the console skeleton. Unplugging turns it off. Tested with fakes; not yet tried with the camera.
+- 2026-12-04 (D126): the skill forge. "Learn how to X" makes Jarvis design a skill, write its code, check it, test it in a locked-down sandbox (its own process, an audit hook, no secrets, only its own web domains), fix it from the errors and the network trace, have a second model judge the real answers, and then ask to install it. It works at once, with no restart. Learned live: ISS location (first attempt) and sunrise/sunset for any city (second attempt, the judge caught times left in UTC). Next: the Iron Man hand gestures (idea 2) and a forge panel on the console.
 - 2026-12-04 (D125): Android app (3.14), server side: `POST /api/login` with a device name gives the app a long-lived token (hashed in ~/.jarvis/devices.json, revoked by "sign out the Jarvis app"); the link notification gets an "Open in app" button; `/api/app/download` and "send me the Jarvis app" (a 30-minute download link); the app's voice page takes over from the laptop's listening and hands it back. Tested with fakes; the app itself is not installed yet.
 - 2026-12-03 (D123): roadmap coach (2.16): Jarvis tracks the owner's roadmap itself (done / missed with reasons, backlog in hours, pace, finish vs 31 March, the next decision), pushes the day's plan at wake time, nudges at each block, runs the review after the last block, and is told to be strict. Personal data in ~/.jarvis/roadmap; optional "Roadmap" Google Calendar (calendar.app.created scope only).
 - 2026-12-01 (D115): the whole console is now the approved HUD: telemetry, Moodle deadlines and reminders on the left, the face and conversation in the middle, and approvals, a live system log, one-tap protocols and Halt all on the right. Everything shows real data. 704 tests pass; checked in a preview with fake data (desktop, plan waiting, phone). The old console is in assets/console-v1.

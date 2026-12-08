@@ -381,8 +381,8 @@ class FollowUpTests(unittest.TestCase):
         ])
         recent = planner._recent_history()
         self.assertIn("8. Video number 8", recent[2]["text"])
-        self.assertEqual(len(recent[0]["text"]), 500)  # older results stay short (token budget)
-        self.assertEqual(len(recent[1]["text"]), 500)
+        self.assertEqual(len(recent[0]["text"]), 400)  # older results stay short (token budget, D137)
+        self.assertEqual(len(recent[1]["text"]), 400)
 
     def test_the_instructions_ask_for_one_offer_and_to_act_on_short_replies(self):
         from jarvis.brain.planner import SYSTEM_INSTRUCTION

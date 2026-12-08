@@ -1,102 +1,106 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L154-158 def _spoken_big_number: A number too long to read digit by digit, said the way a person would:…
-# L161-172 def speakable: Make text fit for reading aloud: no code blocks, links or markdown mark…
-# L175-176 def split_sentences
-# L179-203 def take_sentences: Pull finished sentences out of text that is still arriving. Returns (se…
-# L206-207 def _silence
-# L210 --- names said properly ---
-# L217-227 def _pronunciations
-# L230-248 def pronounce: The sentence as exact sounds when it contains a listed word, or None wh…
-# L254-256 def strip_directions: Remove vocal directions such as [deadpan] or [dark chuckle]: for the sc…
-# L259-267 def expressive_voice_enabled: Is Jarvis speaking with an expressive voice (Orpheus on Groq, or Gemini…
-# L270-280 def build_voice: The voice chain (D119): Orpheus on Groq while it has quota, then Gemini…
-# L283-288 def _respell: Apply the plain respellings from the pronunciation list (exact /sounds/…
-# L291-303 def _pieces: Cut text into pieces Groq accepts (at most `limit` characters), at sent…
-# L306-308 def groq_keys: The main Groq key and, if set, the backup key (GROQ_API_KEY_2), in the…
-# L311-316 def lasting_http_client: An HTTP client that keeps its connection to Groq open for minutes, so a…
-# L319-328 def _trim_silence: Cut the silence Orpheus pads around each clip (up to a second), keeping…
-# L334-348 def opening_piece: Split off the first few words of a reply at a natural break ("Okay," /…
-# L351-461 class GroqVoice: Orpheus on Groq: an expressive voice that laughs, sighs and changes ton…
-#   L360-368 __init__
-#   L370-383 load
-#   L385-400 _clients: One client per Groq key (main first, backup second), created once.
-#   L402-405 _cache_file
-#   L407-426 _request
-#   L428-432 synthesize: The sentence as 16-bit PCM at the owner's speaking rate (D95). The cach…
-#   L434-453 _synthesize
-#   L455-461 _fall_back: The next voice down. Gemini (D119) gets the directions and says whether…
-# L464 --- Gemini's voice (D119): expressive, between Orpheus and the laptop voice ---
-# L478-497 def gemini_style: Split a reply written for Orpheus into (words Gemini should say, how to…
-# L500-501 def gemini_key
-# L504-506 def gemini_voice_enabled: Gemini's voice is used when a Gemini key is set, unless JARVIS_GEMINI_T…
-# L509-523 def _wav_or_pcm: 16-bit mono samples at the playback rate from Gemini's audio (a WAV fil…
-# L526-626 class GeminiVoice: Gemini text-to-speech (D119): an expressive voice with no small daily c…
-#   L536-546 __init__
-#   L548-553 load
-#   L555-558 _cache_file
-#   L560-598 _request
-#   L600-602 synthesize
-#   L604-626 synthesize_flagged: (16-bit PCM at the voice's own pace, True) from Gemini, or (laptop voic…
-# L632-636 def use_laptop_voice: Test mode (D102): for `minutes`, speak with the free laptop voice inste…
-# L639-640 def laptop_voice_forced
-# L643-649 def speech_rate: How fast Jarvis talks: 1.0 is the voice's own pace. The owner found it…
-# L652-689 def speed_up: Speech `rate` times faster without raising the pitch (WSOLA: overlappin…
-# L692-726 class KokoroVoice: Turns a sentence into 16-bit mono audio at 24 kHz using the Kokoro mode…
-#   L695-700 __init__
-#   L702-715 load
-#   L717-726 synthesize
-# L729-759 class PyAudioOutput: One playback stream on the chosen speaker. Opened per reply and closed…
-#   L732-749 __init__
-#   L751-752 write
-#   L754-759 close
-# L762-766 def wav_bytes: Wrap 16-bit mono PCM audio in a WAV header so a browser can play it.
-# L769-807 class ClipOutput: Collects a reply as WAV clips for a browser (the phone) to play instead…
-#   L781-791 __init__
-#   L793-794 write
-#   L796-802 flush
-#   L804-807 close
-# L810-821 class NullSpeechStream
-#   L811-812 add
-#   L814-815 end_sentence
-#   L817-818 add_audio
-#   L820-821 finish
-# L824-849 class NullSpeaker: Used when spoken replies are off, and in tests that must stay silent.
-#   L830-831 say
-#   L833-834 begin
-#   L836-837 say_prepared
-#   L839-840 prepare
-#   L842-843 stop
-#   L845-846 is_busy
-#   L848-849 close
-# L852-1008 class SpeechStream: One reply being spoken. Add text as it arrives, then call finish().
-#   L858-871 __init__
-#   L874-875 live
-#   L877-904 add
-#   L906-910 end_sentence: Make what has been added so far end like a sentence, so the next text s…
-#   L912-915 add_audio: Play audio that is already made, such as a prepared filler.
-#   L917-929 finish
-#   L931-942 _speak
-#   L944-950 prefix: Play this audio first, before the reply. Only possible while nothing of…
-#   L952-979 next_audio: The next sentence's audio, waiting for it if needed. None when the repl…
-#   L981-986 _future_for
-#   L988-995 _prefetch_next: Start making the following sentence while the current one is made or pl…
-#   L997-1008 cancel_pending: Forget sentences nobody will play, so they don't hold up the next reply…
-# L1011-1175 class Speaker
-#   L1015-1043 __init__
-# L1045 --- what callers use ---
-#   L1047-1054 begin: Start a reply. Add text to the returned stream as it arrives and finish…
-#   L1056-1059 say
-#   L1061-1077 prepare: Make the audio for short phrases ahead of time so say_prepared() can pl…
-#   L1079-1100 say_prepared: Play one of the prepared phrases of a group now. Returns whether anythi…
-#   L1102-1105 stop: Cut off what is playing and drop everything waiting.
-#   L1108-1110 generation: Goes up every time stop() is called. Lets an output notice that its rep…
-#   L1112-1113 is_busy
-#   L1115-1118 close
-#   L1120-1121 submit_synthesis
-# L1123 --- the playback thread ---
-#   L1125-1148 _run
-#   L1150-1175 _play
-# L1178-1209 def create_speaker: The speaker the web console uses: real Kokoro voice, or silent when JAR…
+# L158-162 def _spoken_big_number: A number too long to read digit by digit, said the way a person would:…
+# L165-167 def _unit: '32 h' -> '32 hours', '1 h' -> '1 hour': the number stays, the short un…
+# L170-176 def spoken_units: Short units written for the screen, said in full (D128: the briefing's…
+# L179-192 def speakable: Make text fit for reading aloud: no code blocks, links or markdown mark…
+# L195-196 def split_sentences
+# L199-223 def take_sentences: Pull finished sentences out of text that is still arriving. Returns (se…
+# L226-227 def _silence
+# L230 --- names said properly ---
+# L237-247 def _pronunciations
+# L250-268 def pronounce: The sentence as exact sounds when it contains a listed word, or None wh…
+# L274-276 def strip_directions: Remove vocal directions such as [deadpan] or [dark chuckle]: for the sc…
+# L279-287 def expressive_voice_enabled: Is Jarvis speaking with an expressive voice (Orpheus on Groq, or Gemini…
+# L290-300 def build_voice: The voice chain (D119): Orpheus on Groq while it has quota, then Gemini…
+# L303-308 def _respell: Apply the plain respellings from the pronunciation list (exact /sounds/…
+# L311-323 def _pieces: Cut text into pieces Groq accepts (at most `limit` characters), at sent…
+# L326-328 def groq_keys: The main Groq key and, if set, the backup key (GROQ_API_KEY_2), in the…
+# L331-336 def lasting_http_client: An HTTP client that keeps its connection to Groq open for minutes, so a…
+# L339-348 def _trim_silence: Cut the silence Orpheus pads around each clip (up to a second), keeping…
+# L354-368 def opening_piece: Split off the first few words of a reply at a natural break ("Okay," /…
+# L371-481 class GroqVoice: Orpheus on Groq: an expressive voice that laughs, sighs and changes ton…
+#   L380-388 __init__
+#   L390-403 load
+#   L405-420 _clients: One client per Groq key (main first, backup second), created once.
+#   L422-425 _cache_file
+#   L427-446 _request
+#   L448-452 synthesize: The sentence as 16-bit PCM at the owner's speaking rate (D95). The cach…
+#   L454-473 _synthesize
+#   L475-481 _fall_back: The next voice down. Gemini (D119) gets the directions and says whether…
+# L484 --- Gemini's voice (D119): expressive, between Orpheus and the laptop voice ---
+# L498-517 def gemini_style: Split a reply written for Orpheus into (words Gemini should say, how to…
+# L520-521 def gemini_key
+# L524-526 def gemini_voice_enabled: Gemini's voice is used when a Gemini key is set, unless JARVIS_GEMINI_T…
+# L529-543 def _wav_or_pcm: 16-bit mono samples at the playback rate from Gemini's audio (a WAV fil…
+# L546-646 class GeminiVoice: Gemini text-to-speech (D119): an expressive voice with no small daily c…
+#   L556-566 __init__
+#   L568-573 load
+#   L575-578 _cache_file
+#   L580-618 _request
+#   L620-622 synthesize
+#   L624-646 synthesize_flagged: (16-bit PCM at the voice's own pace, True) from Gemini, or (laptop voic…
+# L652-656 def use_laptop_voice: Test mode (D102): for `minutes`, speak with the free laptop voice inste…
+# L659-660 def laptop_voice_forced
+# L663-669 def speech_rate: How fast Jarvis talks: 1.0 is the voice's own pace. The owner found it…
+# L672-709 def speed_up: Speech `rate` times faster without raising the pitch (WSOLA: overlappin…
+# L712-746 class KokoroVoice: Turns a sentence into 16-bit mono audio at 24 kHz using the Kokoro mode…
+#   L715-720 __init__
+#   L722-735 load
+#   L737-746 synthesize
+# L749-779 class PyAudioOutput: One playback stream on the chosen speaker. Opened per reply and closed…
+#   L752-769 __init__
+#   L771-772 write
+#   L774-779 close
+# L782-786 def wav_bytes: Wrap 16-bit mono PCM audio in a WAV header so a browser can play it.
+# L789-827 class ClipOutput: Collects a reply as WAV clips for a browser (the phone) to play instead…
+#   L801-811 __init__
+#   L813-814 write
+#   L816-822 flush
+#   L824-827 close
+# L830-841 class NullSpeechStream
+#   L831-832 add
+#   L834-835 end_sentence
+#   L837-838 add_audio
+#   L840-841 finish
+# L844-869 class NullSpeaker: Used when spoken replies are off, and in tests that must stay silent.
+#   L850-851 say
+#   L853-854 begin
+#   L856-857 say_prepared
+#   L859-860 prepare
+#   L862-863 stop
+#   L865-866 is_busy
+#   L868-869 close
+# L872-1037 class SpeechStream: One reply being spoken. Add text as it arrives, then call finish().
+#   L878-894 __init__
+#   L896-900 set_face: The face for this reply. If it is already playing, the face changes now.
+#   L903-904 live
+#   L906-933 add
+#   L935-939 end_sentence: Make what has been added so far end like a sentence, so the next text s…
+#   L941-944 add_audio: Play audio that is already made, such as a prepared filler.
+#   L946-958 finish
+#   L960-971 _speak
+#   L973-979 prefix: Play this audio first, before the reply. Only possible while nothing of…
+#   L981-1008 next_audio: The next sentence's audio, waiting for it if needed. None when the repl…
+#   L1010-1015 _future_for
+#   L1017-1024 _prefetch_next: Start making the following sentence while the current one is made or pl…
+#   L1026-1037 cancel_pending: Forget sentences nobody will play, so they don't hold up the next reply…
+# L1040-1217 class Speaker
+#   L1044-1074 __init__
+# L1076 --- what callers use ---
+#   L1078-1086 begin: Start a reply. Add text to the returned stream as it arrives and finish…
+#   L1088-1091 say
+#   L1093-1100 _started
+#   L1102-1118 prepare: Make the audio for short phrases ahead of time so say_prepared() can pl…
+#   L1120-1141 say_prepared: Play one of the prepared phrases of a group now. Returns whether anythi…
+#   L1143-1146 stop: Cut off what is playing and drop everything waiting.
+#   L1149-1151 generation: Goes up every time stop() is called. Lets an output notice that its rep…
+#   L1153-1154 is_busy
+#   L1156-1159 close
+#   L1161-1162 submit_synthesis
+# L1164 --- the playback thread ---
+#   L1166-1189 _run
+#   L1191-1217 _play
+# L1220-1251 def create_speaker: The speaker the web console uses: real Kokoro voice, or silent when JAR…
 # ==== END FILE MAP ====
 """Spoken replies for the Jarvis web console: a local Kokoro voice played through the laptop speaker, or
 sent to a phone as audio clips.
@@ -158,12 +162,28 @@ def _spoken_big_number(match: re.Match) -> str:
     return f"about {digits[0]}.{digits[1:3]} times 10 to the {len(digits) - 1}, a {len(digits)}-digit number"
 
 
+def _unit(word: str):
+    """'32 h' -> '32 hours', '1 h' -> '1 hour': the number stays, the short unit is said in full."""
+    return lambda m: f"{m.group(1)} {word}" + ("" if m.group(1) == "1" else "s")
+
+
+def spoken_units(text: str) -> str:
+    """Short units written for the screen, said in full (D128: the briefing's '32 h behind on DSA' was read as
+    '32 H'). The screen keeps the short form."""
+    text = re.sub(r"\b(\d+(?:\.\d+)?)\s?km/h\b", r"\1 kilometres per hour", text)
+    text = re.sub(r"\b(\d+(?:\.\d+)?)\s?(?:h|hr|hrs)\b(?![/.]\w)", _unit("hour"), text)
+    text = re.sub(r"\b(\d+(?:\.\d+)?)\s?(?:min|mins)\b(?![/.]\w)", _unit("minute"), text)
+    return text
+
+
 def speakable(text: str, limit: int = MAX_SPOKEN_CHARS) -> str:
-    """Make text fit for reading aloud: no code blocks, links or markdown marks, and not too long."""
+    """Make text fit for reading aloud: no code blocks, links or markdown marks, short units said in full, and not
+    too long."""
     text = re.sub(r"```.*?```", " ", text, flags=re.S)
     text = re.sub(r"https?://\S+", "a link", text)
     text = re.sub(r"[`*#>|]+", "", text)
     text = re.sub(r"\d{16,}", _spoken_big_number, text)  # D117: 55! was read out as 74 digits
+    text = spoken_units(text)
     text = re.sub(r"\s+", " ", text).strip()
     if len(text) <= limit:
         return text
@@ -827,10 +847,10 @@ class NullSpeaker:
     generation = 0
     audio_count = 0
 
-    def say(self, text: str) -> None:
+    def say(self, text: str, face: str | None = None) -> None:
         pass
 
-    def begin(self) -> NullSpeechStream:
+    def begin(self, face: str | None = None) -> NullSpeechStream:
         return NullSpeechStream()
 
     def say_prepared(self, group: str = "filler") -> bool:
@@ -869,6 +889,15 @@ class SpeechStream:
         self._prefix: list[bytes] = []  # audio to play before everything else (a filler)
         self._prefix_lock = threading.Lock()
         self.started = False  # becomes True once the first audio has been handed to the speaker
+        # The look Jarvis's face wears while this reply is heard (D130). Shown when it starts playing, not when it
+        # was decided: a reply waiting behind another one must not change the face early.
+        self.face: str | None = None
+
+    def set_face(self, name: str | None) -> None:
+        """The face for this reply. If it is already playing, the face changes now."""
+        self.face = name
+        if self.started:
+            self._speaker._started(self)
 
     @property
     def live(self) -> bool:
@@ -1036,6 +1065,8 @@ class Speaker:
         self._idle.set()
         self._prepared: dict[str, dict[str, bytes]] = {}
         self._current: SpeechStream | None = None  # the reply the playback thread is working on
+        # Called with each reply as its first audio goes out (D130): the console shows that reply's face then.
+        self.on_stream_start: Callable[["SpeechStream"], None] | None = None
         self.audio_count = 0  # how many replies have actually started playing; lets callers tell "still silent"
         # One synthesis thread: Kokoro is not built for parallel calls, and it lets the next
         # sentence be prepared while the current one plays.
@@ -1044,19 +1075,29 @@ class Speaker:
 
     # --- what callers use -------------------------------------------------------------------
 
-    def begin(self) -> SpeechStream:
+    def begin(self, face: str | None = None) -> SpeechStream:
         """Start a reply. Add text to the returned stream as it arrives and finish it at the end."""
         with self._lock:
             self._pending += 1
             self._idle.clear()
             stream = SpeechStream(self, self._generation)
+            stream.face = face
             self._queue.put(stream)
         return stream
 
-    def say(self, text: str) -> None:
-        stream = self.begin()
+    def say(self, text: str, face: str | None = None) -> None:
+        stream = self.begin(face)
         stream.add(text)
         stream.finish()
+
+    def _started(self, stream: "SpeechStream") -> None:
+        hook = self.on_stream_start
+        if hook is None:
+            return
+        try:
+            hook(stream)
+        except Exception as error:  # the face must never stop the voice
+            print(f"Jarvis voice: face update failed: {error}")
 
     def prepare(self, phrases, group: str = "filler", volume: float = 1.0) -> None:
         """Make the audio for short phrases ahead of time so say_prepared() can play one instantly.
@@ -1155,6 +1196,7 @@ class Speaker:
         output = self._open_output()
         try:
             self.audio_count += 1
+            self._started(stream)
             lead = getattr(output, "lead_ms", self._lead_ms)
             if lead:
                 output.write(_silence(lead))

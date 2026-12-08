@@ -1,55 +1,57 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L156-160 def _max_calls
-# L163-168 def _wait_seconds: How long a task waits for the owner's answer or "go on" before giving u…
-# L171-174 def tasks_dir
-# L177-178 def _slug
-# L181-183 def _active
-# L186-201 def _find: A task by its id or by words from its name or goal; else the newest one…
-# L204-208 def _save
-# L211-227 def _tell: Tell the owner: the full `text` on screen, `say` spoken (the screen tex…
-# L230-237 def _show
-# L240-247 def _log: Every call a task makes goes in the activity log (source "task"), like…
-# L250 --- the permission gate ---
-# L253-269 def call_level: The trust level a call needs inside a task, or None when tasks may not…
-# L272-280 def _trusted: A level 1 call runs without asking once the owner has approved it three…
-# L283-291 def _carry_out: Run one call: a quick tool by name, or an action through the action eng…
-# L294-313 class Approval: One call of a task waiting for the owner's OK. The console shows it as…
-#   L298-306 __init__
-#   L308-309 run
-#   L311-313 finish
-# L316-321 def _describe
-# L324-370 def _ask: Pause the task until the owner approves or refuses this call; returns w…
-# L373-377 def _your_turn
-# L380 --- running a step ---
-# L383-388 def _actions_text
-# L391-392 def _request_text
-# L395-417 def _step_prompt
-# L420-461 def _call: Carry out one call the step model asked for, through the gate. Returns…
-# L464-467 def _browse_on
-# L470-489 def _browse: Run the browser computer-use loop (D121) through this task's gate: risk…
-# L492-534 def _do_step: The step model's short loop: one call at a time until it says done, fai…
-# L537 --- starting and running a task ---
-# L540-552 def _steps_from
-# L555-560 def _plan_text
-# L563-594 def _execute
-# L597-642 def _start
-# L645-656 def _asked_for: A thin guard (D118): a task starts only when the owner's words ask for…
-# L667-677 def start_task
-# L680-692 def run_scheduled: The reminder scheduler: a scheduled task came due ("task: Morning catch…
-# L699-714 def _status_of
-# L722-727 def task_status
-# L736-745 def stop_task
-# L753-769 def add_to_task
-# L777-786 def continue_task
-# L790-794 def list_skills
-# L802-819 def save_skill
-# L822 --- schedules ---
-# L832-858 def schedule_task
-# L861-864 def _schedules
-# L868-878 def list_task_schedules
-# L883-900 def cancel_task_schedule
-# L903 --- what the chat model sees about running tasks ---
-# L906-927 def _context
+# L159-163 def _max_calls
+# L166-171 def _wait_seconds: How long a task waits for the owner's answer or "go on" before giving u…
+# L174-177 def tasks_dir
+# L180-181 def _slug
+# L184-186 def _active
+# L189-204 def _find: A task by its id or by words from its name or goal; else the newest one…
+# L207-211 def _save
+# L214-230 def _tell: Tell the owner: the full `text` on screen, `say` spoken (the screen tex…
+# L233-240 def _show
+# L243-250 def _log: Every call a task makes goes in the activity log (source "task"), like…
+# L253 --- the permission gate ---
+# L256-272 def call_level: The trust level a call needs inside a task, or None when tasks may not…
+# L275-283 def _trusted: A level 1 call runs without asking once the owner has approved it three…
+# L286-294 def _carry_out: Run one call: a quick tool by name, or an action through the action eng…
+# L297-316 class Approval: One call of a task waiting for the owner's OK. The console shows it as…
+#   L301-309 __init__
+#   L311-312 run
+#   L314-316 finish
+# L319-324 def _describe
+# L327-373 def _ask: Pause the task until the owner approves or refuses this call; returns w…
+# L376-380 def _your_turn
+# L383 --- running a step ---
+# L386-391 def _actions_text
+# L394-395 def _request_text
+# L398-420 def _step_prompt
+# L423-464 def _call: Carry out one call the step model asked for, through the gate. Returns…
+# L467-470 def _browse_on
+# L473-492 def _browse: Run the browser computer-use loop (D121) through this task's gate: risk…
+# L495-537 def _do_step: The step model's short loop: one call at a time until it says done, fai…
+# L540 --- starting and running a task ---
+# L543-555 def _steps_from
+# L558-563 def _plan_text
+# L566-597 def _execute
+# L600-645 def _start
+# L648-666 def start_prepared: Run a plan the owner already confirmed in Planning mode (D133): `items`…
+# L669-680 def snapshot: The running tasks and those finished in the last few hours, newest firs…
+# L683-694 def _asked_for: A thin guard (D118): a task starts only when the owner's words ask for…
+# L705-715 def start_task
+# L718-730 def run_scheduled: The reminder scheduler: a scheduled task came due ("task: Morning catch…
+# L737-752 def _status_of
+# L760-765 def task_status
+# L774-783 def stop_task
+# L791-807 def add_to_task
+# L815-824 def continue_task
+# L828-832 def list_skills
+# L840-857 def save_skill
+# L860 --- schedules ---
+# L870-896 def schedule_task
+# L899-902 def _schedules
+# L906-916 def list_task_schedules
+# L921-938 def cancel_task_schedule
+# L941 --- what the chat model sees about running tasks ---
+# L944-978 def _context
 # ==== END FILE MAP ====
 """Task mode (Roadmap 3.10 steps a, b, c and e; D115; docs/gemini-tasks-design.md).
 
@@ -120,6 +122,7 @@ _SENSITIVE_URL = re.compile(r"checkout|payment|/pay\b|billing|/buy\b|/cart|login
                             r"password|account", re.I)
 
 _tasks: dict[str, TaskPlan] = {}
+RECENT_RESULT_HOURS = 3  # finished tasks whose results the planner still sees
 _lock = threading.RLock()
 
 PLAN_SYSTEM = """You plan a background task for Jarvis, a personal assistant on the owner's Windows laptop. The task
@@ -642,6 +645,41 @@ def _start(skill: str = "", goal: str = "", details: str = "", source: str = "vo
     return plan, ""
 
 
+def start_prepared(name: str, goal: str, items: list[dict], source: str = "planning") -> tuple[TaskPlan | None, str]:
+    """Run a plan the owner already confirmed in Planning mode (D133): `items` are {title, prompt, level} steps, no
+    model call is made to plan again. Returns (plan, "") or (None, why not)."""
+    steps = _steps_from(items)
+    if not steps:
+        return None, "The plan has no steps to run."
+    with _lock:
+        if len(_active()) >= MAX_ACTIVE:
+            names = ", ".join(plan.target for plan in _active())
+            return None, f"{MAX_ACTIVE} tasks are already running ({names}). Wait for one to finish or stop one first."
+        name = (str(name or "").strip() or " ".join(str(goal).split()[:4]) or "plan")[:60]
+        plan = TaskPlan(id=f"{_slug(name)}-{time.strftime('%Y%m%d-%H%M%S')}", kind="task", goal=str(goal)[:1000],
+                        target=name, summary="", steps=steps, status="running", source=source)
+        while plan.id in _tasks:
+            plan.id += "x"
+        _tasks[plan.id] = plan
+    _save(plan)
+    threading.Thread(target=_execute, args=(plan,), name=f"Jarvis task {name}", daemon=True).start()
+    return plan, ""
+
+
+def snapshot() -> list[dict]:
+    """The running tasks and those finished in the last few hours, newest first, for the console's Task view (D133)."""
+    cutoff = time.time() - RECENT_RESULT_HOURS * 3600
+    with _lock:
+        plans = [p for p in _tasks.values() if p.kind == "task" and (p.status in {"running", "waiting"} or (p.finished or p.created) >= cutoff)]
+        plans.sort(key=lambda p: p.created, reverse=True)
+        return [{
+            "id": p.id, "target": p.target, "goal": p.goal, "status": p.status, "waiting": p.waiting,
+            "waiting_for": p.waiting_for, "report": str(p.report or "")[:1500],
+            "steps": [{"title": st.title, "status": st.status, "result": str(st.result or "")[:400], "level": st.level}
+                      for st in p.steps],
+        } for p in plans[:5]]
+
+
 def _asked_for(skill: str) -> bool:
     """A thin guard (D118): a task starts only when the owner's words ask for one ("as a task", "run", a plan) or name
     the skill. Live, "You are seeing overwriting." started a project check on a project that does not exist."""
@@ -912,8 +950,21 @@ def _context() -> tuple[str, tuple[str, ...]]:
     except Exception:
         known = ""
     skill_note = f"Saved skills (start_task runs them as background tasks): {known}." if known else ""
+    # Tasks that finished in the last few hours, with what they found: asked for one of these ("give me the morning
+    # catch-up" right after it ran), Jarvis reads its result out instead of asking or starting it again (seen live).
+    cutoff = time.time() - RECENT_RESULT_HOURS * 3600
+    with _lock:
+        recent = sorted((p for p in _tasks.values() if p.kind == "task" and p.status == "done"
+                         and (p.finished or 0) >= cutoff and getattr(p, "report", "")),
+                        key=lambda p: p.finished or 0)[-3:]
+    recent_note = ""
+    if recent:
+        recent_note = (" Finished recently (when the owner asks for one of these, tell them its result in your own "
+                       "words; do not ask what to include and do not start it again unless they ask for a fresh run): "
+                       + " | ".join(f"'{p.target}' at {datetime.fromtimestamp(p.finished).strftime('%H:%M')}: "
+                                    f"{str(p.report)[:900]}" for p in recent) + ".")
     if not active:
-        return skill_note, ("start_task",)
+        return (skill_note + recent_note).strip(), ("start_task", "task_status") if recent else ("start_task",)
     parts = []
     for plan in active:
         if plan.waiting_for == "you":
@@ -923,7 +974,7 @@ def _context() -> tuple[str, tuple[str, ...]]:
         else:
             current = next((n for n, s in enumerate(plan.steps, 1) if s.status == "running"), plan.done_count())
             parts.append(f"'{plan.target}' is running, step {current} of {len(plan.steps)}")
-    return ("Background tasks: " + "; ".join(parts) + ". " + skill_note,
+    return ("Background tasks: " + "; ".join(parts) + ". " + skill_note + recent_note,
             ("task_status", "stop_task", "add_to_task", "continue_task", "start_task"))
 
 

@@ -1,0 +1,190 @@
+/* Planning mode and the Task view (D133), from the approved "Jarvis Planning Mode" preview. A full-screen overlay
+   (#planning) that planning.js opens over the console while state.planning is active: the console blurs and drifts
+   back (.app.plan-out), the road map fades in, then the console fades out completely (.app.plan-gone). Every class
+   here starts with pl- so nothing leaks into the console's own styles. Same tokens as style.css. */
+
+/* ------------ the console steps back ------------ */
+.app { transition: filter 1.3s ease, transform 1.6s cubic-bezier(.3, .7, .2, 1), opacity 1.3s ease; }
+.app.plan-out { filter: blur(3.5px) brightness(.6) saturate(.75); transform: scale(.95); transform-origin: 50% 0; }
+.app.plan-gone { opacity: 0; visibility: hidden; transition: opacity 1.2s ease, visibility 0s 1.2s, filter 1.3s ease, transform 1.6s cubic-bezier(.3, .7, .2, 1); }
+html.pl-lock, html.pl-lock body { overflow: hidden; }
+html.pl-instant .app, html.pl-instant #planning, html.pl-instant #planning * { transition: none !important; animation-duration: 0s !important; animation-delay: 0s !important; }
+
+/* ------------ the overlay ------------ */
+#planning { --pl-panel: #05131e; --pl-panel-2: #071b2a; --pl-idle: #35566a; --pl-dim: #4d6a7c;
+  position: fixed; inset: 0; z-index: 60; visibility: hidden; opacity: 0; pointer-events: none;
+  background: radial-gradient(900px 420px at 50% 40%, rgba(2, 6, 11, .18), rgba(2, 6, 11, .5));
+  transition: opacity .7s ease, visibility 0s .7s; }
+#planning.on { visibility: visible; opacity: 1; pointer-events: auto; transition: opacity 1s ease; }
+#planning * { box-sizing: border-box; }
+#planning button { font: inherit; color: inherit; }
+
+.pl-map, .pl-task { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: auto; padding: 16px 22px 14px;
+  padding-left: max(22px, env(safe-area-inset-left, 0px)); padding-right: max(22px, env(safe-area-inset-right, 0px));
+  background: repeating-linear-gradient(0deg, transparent 0 39px, rgba(27, 88, 120, .10) 39px 40px), repeating-linear-gradient(90deg, transparent 0 39px, rgba(27, 88, 120, .10) 39px 40px);
+  transition: opacity .9s ease, transform .7s ease, visibility 0s .9s; }
+.pl-map { visibility: hidden; opacity: 0; }
+#planning[data-view="map"] .pl-map { visibility: visible; opacity: 1; transition: opacity 1s ease; }
+#planning[data-view="task"] .pl-map { visibility: hidden; opacity: 0; transform: scale(.97); transition: opacity .7s, transform .7s, visibility 0s .7s; }
+.pl-task { visibility: hidden; opacity: 0; transform: translateY(14px); background-color: rgba(2, 6, 11, .86); gap: 14px; }
+#planning[data-view="task"] .pl-task { visibility: visible; opacity: 1; transform: none; transition: opacity .8s, transform .8s; }
+#planning.on[data-view="map"] .pl-mh { animation: pl-drop .8s .15s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes pl-drop { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+
+.pl-mh { display: grid; gap: 10px; }
+.pl-top { display: flex; gap: 14px; align-items: center; }
+.pl-titles { flex: 1; min-width: 0; }
+.pl-eyebrow { font-size: 10.5px; letter-spacing: .2em; color: var(--cy); }
+.pl-goal { margin: 2px 0 0; font: 600 24px/1.15 var(--hud); text-wrap: balance; overflow-wrap: anywhere; }
+.pl-chip { border: 1px solid currentColor; padding: 3px 10px; font-size: 11px; letter-spacing: .1em; white-space: nowrap; color: var(--cy); }
+.pl-chip.listen, .pl-chip.run { color: var(--amber); }
+.pl-chip.ready { color: var(--green); }
+.pl-chip.bad { color: var(--red); }
+.pl-chip .d::after { content: ""; animation: pl-dots 1.2s steps(4, end) infinite; }
+
+.pl-orb { position: relative; width: 54px; height: 54px; flex: none; display: grid; place-items: center; --oc: var(--cy); }
+.pl-orb b { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #fff, var(--oc) 55%, transparent 75%); box-shadow: 0 0 22px var(--oc); transition: background .3s; }
+.pl-orb i { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid var(--oc); opacity: 0; }
+.pl-orb.thinking i:nth-child(1) { opacity: .8; border-top-color: transparent; animation: pl-spin 1.4s linear infinite; }
+.pl-orb.speaking i { animation: pl-wave 1.2s ease-out infinite; }
+.pl-orb.speaking i:nth-child(2) { animation-delay: .4s; }
+.pl-orb.speaking i:nth-child(1) { border-top-color: var(--oc); }
+.pl-orb.listening { --oc: var(--amber); }
+.pl-orb.listening i:nth-child(1) { opacity: .9; animation: pl-wave 1.6s ease-out infinite; }
+
+/* what Jarvis is saying right now, shown word by word as the voice says it */
+.pl-cap { border-left: 3px solid var(--cy); background: rgba(5, 19, 30, .78); padding: 9px 14px; display: grid; gap: 3px; min-height: 68px; align-content: start; }
+.pl-cap.think { border-left-color: var(--pl-idle); }
+.pl-cap.reply { border-left-color: var(--amber); }
+.pl-cap.err { border-left-color: var(--red); }
+.pl-capk { font-size: 10px; letter-spacing: .18em; color: var(--muted); }
+.pl-capt { margin: 0; font: 500 17px/1.4 var(--hud); text-wrap: pretty; overflow-wrap: anywhere; }
+.pl-cap.think .pl-capt { font-style: italic; }
+.pl-cap.err .pl-capt { color: var(--red); }
+.pl-w { color: var(--pl-dim); transition: color .15s; }
+.pl-w.on { color: var(--fg); }
+.pl-cap.reply .pl-w.on { color: var(--amber); }
+.pl-cap.cut .pl-capt::after { content: " \2014"; color: var(--amber); }
+.pl-carry { background: transparent; border: 1px solid var(--amber); color: var(--amber); padding: 2px 10px; cursor: pointer; font-size: 11px; letter-spacing: .08em; justify-self: start; margin-top: 4px; }
+.pl-stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 12px; color: var(--muted); min-height: 20px; }
+.pl-stats b { color: var(--fg); font: 600 13px var(--hud); letter-spacing: .04em; }
+.pl-stats .lk b { color: var(--amber); }
+
+/* the road */
+.pl-world { position: relative; flex: 0 0 auto; margin: 10px 0 0; transition: height .6s ease; }
+.pl-band { position: absolute; top: 0; bottom: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--pc) 17%, transparent), color-mix(in srgb, var(--pc) 4%, transparent) 75%, transparent); border-top: 2px solid var(--pc); pointer-events: none; }
+.pl-band span { position: absolute; left: 10px; top: 8px; font-size: 10.5px; letter-spacing: .16em; color: var(--pc); white-space: nowrap; }
+.pl-p0 { --pc: var(--cy); } .pl-p1 { --pc: var(--green); } .pl-p2 { --pc: var(--amber); }
+svg.pl-road { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.pl-road path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.pl-r1 { stroke: #0a2536; stroke-width: 24; } .pl-r2 { stroke: #123b54; stroke-width: 17; }
+.pl-r3 { stroke: rgba(205, 232, 244, .75); stroke-width: 2; stroke-dasharray: 9 11; animation: pl-dash 1.1s linear infinite; }
+.pl-rf { stroke: var(--line-hi); stroke-width: 2; stroke-dasharray: 2 9; opacity: .8; }
+
+.pl-nd { position: absolute; left: 0; top: 0; width: 44px; height: 44px; z-index: 3; }
+.pl-nd.gone { transition: opacity .45s, scale .45s; opacity: 0; scale: .2; }
+.pl-nd button { all: unset; box-sizing: border-box; cursor: pointer; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #031018; border: 2px solid var(--pc); color: var(--pc);
+  box-shadow: 0 0 0 5px rgba(2, 6, 11, .9), 0 0 22px -3px var(--pc); animation: pl-pop .55s cubic-bezier(.2, 1.5, .4, 1) both; position: relative; }
+.pl-nd.still button { animation: none; }
+.pl-nd button:focus-visible { outline: 2px solid var(--fg); outline-offset: 6px; }
+.pl-nd svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pl-nd .no { position: absolute; top: -9px; left: -9px; width: 19px; height: 19px; border-radius: 50%; background: var(--pc); color: var(--bg); font: 700 10.5px/19px var(--mono); text-align: center; }
+.pl-nd .lk { position: absolute; bottom: -8px; right: -8px; width: 20px; height: 20px; border-radius: 50%; background: var(--amber); color: var(--bg); display: grid; place-items: center; transform: scale(0); transition: transform .45s cubic-bezier(.2, 1.6, .4, 1); }
+.pl-nd .lk svg { width: 11px; height: 11px; stroke-width: 2.4; }
+.pl-nd.ask .lk { transform: scale(1); }
+.pl-nd.think button::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--pc); animation: pl-ring 1.3s ease-out infinite; }
+.pl-nd.sel button { background: color-mix(in srgb, var(--pc) 22%, #031018); }
+.pl-nd.lit button { animation: pl-lit .7s ease both; }
+
+.pl-co { position: absolute; left: 0; top: 0; height: 0; z-index: 2; transition: opacity .45s; }
+.pl-co.gone { opacity: 0; }
+.pl-co-in { position: absolute; cursor: pointer; padding: 6px 4px 0; border-top: 2px solid var(--pc); display: grid; gap: 3px; background: linear-gradient(180deg, rgba(2, 6, 11, .55), transparent); }
+.pl-co.up .pl-co-in { left: 0; right: 0; bottom: 36px; } .pl-co.down .pl-co-in { left: 0; right: 0; top: 36px; }
+.pl-co.sl .pl-co-in, .pl-co.sr .pl-co-in { top: 0; left: 0; right: 0; transform: translateY(-50%); border-top: 0; background: none; }
+.pl-co.sr .pl-co-in { border-left: 2px solid var(--pc); padding: 2px 4px 2px 9px; } .pl-co.sl .pl-co-in { border-right: 2px solid var(--pc); padding: 2px 9px 2px 4px; text-align: right; }
+.pl-co::before { content: ""; position: absolute; background: var(--pc); opacity: .8; }
+.pl-co.up::before { left: var(--sx, 50%); top: -36px; width: 1px; height: 14px; } .pl-co.down::before { left: var(--sx, 50%); top: 22px; width: 1px; height: 14px; }
+.pl-co.sr::before { left: -14px; top: 0; width: 14px; height: 1px; } .pl-co.sl::before { right: -14px; top: 0; width: 14px; height: 1px; }
+.pl-eb { font-size: 10px; letter-spacing: .16em; color: var(--pc); }
+.pl-tx { font: 600 14px/1.3 var(--hud); min-height: 1.3em; text-wrap: balance; overflow-wrap: anywhere; }
+.pl-co.typing .pl-tx::after { content: "\258D"; color: var(--pc); animation: pl-blink .8s steps(2) infinite; margin-left: 1px; }
+.pl-tx:empty::before { content: "\00B7\00B7\00B7"; color: var(--muted); animation: pl-blink 1s infinite; }
+.pl-co.rev .pl-tx { text-decoration: line-through; text-decoration-color: var(--red); color: var(--muted); }
+.pl-mt { font-size: 11px; color: var(--muted); opacity: 0; transition: opacity .5s; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.pl-co.sl .pl-mt { justify-content: flex-end; } .pl-co.done .pl-mt { opacity: 1; }
+.pl-lv { font-size: 10.5px; padding: 0 6px; border: 1px solid var(--line-hi); color: var(--muted); }
+.pl-lv.L1 { color: var(--cy); border-color: var(--cy); } .pl-lv.L2 { color: var(--amber); border-color: var(--amber); }
+
+.pl-mk { position: absolute; left: 0; top: 0; z-index: 1; display: grid; place-items: center; font-size: 10px; letter-spacing: .14em; color: var(--muted); }
+.pl-mk.start { width: 12px; height: 12px; border-radius: 50%; background: var(--line-hi); } .pl-mk.start span { position: absolute; top: 18px; left: -10px; white-space: nowrap; }
+.pl-mk.flag { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--green); color: var(--green); background: #031018; opacity: 0; transition: opacity .6s; box-shadow: 0 0 20px -4px var(--green); }
+.pl-mk.flag.on { opacity: 1; } .pl-mk.flag svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .pl-mk.flag span { position: absolute; top: 44px; white-space: nowrap; color: var(--green); }
+
+.pl-detail { border: 1px solid var(--line-hi); background: rgba(5, 19, 30, .97); padding: 12px 16px; margin: 6px 0 4px; display: grid; gap: 4px; max-width: 760px; align-self: center; width: 100%; position: relative; }
+.pl-detail h3 { margin: 0; font: 600 16px/1.3 var(--hud); padding-right: 34px; overflow-wrap: anywhere; }
+.pl-detail .x { position: absolute; right: 8px; top: 8px; background: transparent; border: 1px solid var(--line-hi); width: 26px; height: 26px; cursor: pointer; color: var(--muted); }
+.pl-drow { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+.pl-drow > span { font-size: 10.5px; letter-spacing: .14em; color: var(--muted); padding-top: 2px; } .pl-drow p { margin: 0; overflow-wrap: anywhere; }
+.pl-chips { display: flex; flex-wrap: wrap; gap: 6px; } .pl-chips span { border: 1px solid var(--line-hi); padding: 0 8px; font-size: 11.5px; }
+
+/* you, the input, the suggestions, the confirm strip */
+.pl-foot { display: grid; gap: 9px; margin-top: auto; border-top: 1px solid var(--line); padding-top: 12px; }
+.pl-line { display: flex; gap: 12px; align-items: baseline; min-height: 20px; }
+.pl-who { flex: none; width: 66px; font-size: 10.5px; letter-spacing: .14em; color: var(--muted); }
+.pl-line p { margin: 0; min-width: 0; color: var(--muted); overflow-wrap: anywhere; }
+.pl-say { display: flex; gap: 8px; flex-wrap: wrap; }
+.pl-say input { flex: 1 1 260px; min-width: 0; background: var(--pl-panel); border: 1px solid var(--line-hi); padding: 9px 12px; color: var(--fg); font: inherit; }
+.pl-say input::placeholder { color: #55788d; }
+.pl-btn { background: transparent; border: 1px solid var(--line-hi); padding: 8px 14px; cursor: pointer; letter-spacing: .06em; font-size: 12px; }
+.pl-btn:hover:not(:disabled) { background: rgba(69, 224, 255, .09); }
+.pl-btn.am { border-color: var(--amber); color: var(--amber); }
+.pl-btn.go { border-color: var(--green); color: var(--green); background: rgba(61, 255, 168, .08); font-weight: 700; }
+.pl-btn.bad { border-color: var(--red); color: var(--red); }
+.pl-btn svg { width: 13px; height: 13px; vertical-align: -2px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; margin-right: 6px; }
+.pl-sugg { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pl-sugg small { color: var(--muted); letter-spacing: .12em; font-size: 10px; margin-right: 4px; }
+.pl-sugg button { background: transparent; border: 1px dashed var(--line-hi); padding: 4px 10px; cursor: pointer; font-size: 12px; color: var(--fg); }
+.pl-sugg button:hover { border-style: solid; background: rgba(69, 224, 255, .08); }
+.pl-acts { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; transition: opacity .5s, transform .5s, visibility 0s; min-height: 38px; }
+.pl-acts.hide { opacity: 0; transform: translateY(10px); visibility: hidden; pointer-events: none; transition: opacity .5s, transform .5s, visibility 0s .5s; }
+.pl-sayrow[hidden], .pl-sugg[hidden] { display: none; }
+
+/* ------------ task view (cards) ------------ */
+.pl-tcards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.pl-tc { position: relative; padding-top: 32px; --c: var(--pl-idle); --tc: var(--muted); }
+.pl-tc.s-d { --c: var(--green); --tc: var(--green); } .pl-tc.s-r { --c: var(--cy); --tc: var(--cy); } .pl-tc.s-a { --c: var(--amber); --tc: var(--amber); } .pl-tc.s-f { --c: var(--red); --tc: var(--red); }
+.pl-tc .nodeT { position: absolute; top: 0; left: 0; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--c); background: var(--bg); display: grid; place-items: center; font: 700 11px var(--mono); color: var(--tc); }
+.pl-tc.s-r .nodeT { animation: pl-ring2 1.8s ease-out infinite; }
+.pl-tc::after { content: ""; position: absolute; top: 10px; left: 28px; right: -12px; height: 2px; background: var(--line); }
+.pl-tc.s-d::after { background: rgba(61, 255, 168, .7); } .pl-tc:last-child::after { display: none; }
+.pl-tcard { display: grid; align-content: start; gap: 6px; height: 100%; background: var(--pl-panel-2); border: 1px solid var(--line); box-shadow: inset 0 2px 0 var(--c); padding: 11px 12px 12px; }
+.pl-tcard .pl-eb { color: var(--pc); }
+.pl-tcard .t { font: 600 14.5px/1.25 var(--hud); overflow-wrap: anywhere; }
+.pl-tcard .d { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.pl-tcard .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pl-tag { font-size: 10.5px; letter-spacing: .08em; color: var(--tc); }
+.pl-tsay { min-height: 22px; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.pl-tsay b { color: var(--cy); font-weight: 500; letter-spacing: .14em; font-size: 10.5px; margin-right: 12px; }
+.pl-tbar { margin-top: auto; display: flex; flex-wrap: wrap; gap: 10px 16px; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: 12px; }
+.pl-tbar .pl-stats { flex: 1 1 200px; }
+
+@keyframes pl-spin { to { transform: rotate(360deg); } }
+@keyframes pl-blink { 50% { opacity: .15; } }
+@keyframes pl-dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+@keyframes pl-dash { to { stroke-dashoffset: -20; } }
+@keyframes pl-pop { 0% { transform: scale(.2); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes pl-ring { 0% { transform: scale(.85); opacity: .9; } 100% { transform: scale(1.5); opacity: 0; } }
+@keyframes pl-ring2 { 0% { box-shadow: 0 0 0 0 rgba(69, 224, 255, .55); } 100% { box-shadow: 0 0 0 9px rgba(69, 224, 255, 0); } }
+@keyframes pl-wave { 0% { transform: scale(.75); opacity: .9; } 100% { transform: scale(1.35); opacity: 0; } }
+@keyframes pl-lit { 0% { box-shadow: 0 0 0 5px rgba(2, 6, 11, .9), 0 0 0 0 var(--pc); } 50% { box-shadow: 0 0 0 5px rgba(2, 6, 11, .9), 0 0 34px 6px var(--pc); } 100% { box-shadow: 0 0 0 5px rgba(2, 6, 11, .9), 0 0 22px -3px var(--pc); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-r3, .pl-nd.think button::after, .pl-orb i, .pl-tc.s-r .nodeT, .pl-chip .d::after, .pl-co.typing .pl-tx::after { animation: none !important; }
+  .pl-nd button { animation: none; }
+  #planning.on[data-view="map"] .pl-mh { animation: none; }
+}
+@media (max-width: 640px) {
+  .pl-map, .pl-task { padding: 14px 12px; }
+  .pl-goal { font-size: 19px; } .pl-capt { font-size: 15px; }
+  .pl-drow { grid-template-columns: 1fr; gap: 2px; } .pl-who { width: 54px; } .pl-btn { flex: 1 1 auto; } .pl-tx { font-size: 13.5px; }
+}

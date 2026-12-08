@@ -2,7 +2,8 @@
 // Jarvis's hologram face (D114). One generated portrait per expression lives in /face; this file only chooses which
 // one shows and crossfades to it, it never draws or warps a face. app.js calls jarvisFace.update(state) on every
 // state change. The brain picks the look for each answer (state.face, a new `seq` per answer); the status decides
-// the rest: neutral with blinks while idle or listening, mouth frames while speaking, closed eyes while asleep.
+// the rest: neutral with blinks while idle or listening, the thinking portrait while thinking (D137), mouth frames
+// while speaking, closed eyes while asleep.
 
 (() => {
   const node = document.querySelector("#face");
@@ -81,6 +82,10 @@
         show(MOUTHS[Math.floor(Math.random() * MOUTHS.length)], true);
         nextMouth = now + 110 + Math.random() * 90;
       }
+    } else if (status === "thinking") {
+      // The owner chose the existing thinking portrait as it is (2026-12-08, D137).
+      if (look !== "neutral" && now > lookUntil && now > lingerUntil) look = "neutral";
+      show("thinking");
     } else {
       if (look !== "neutral" && now > lookUntil && now > lingerUntil) look = "neutral";
       if (!reduce && now > nextBlink) { blinkUntil = now + 130; nextBlink = now + 2600 + Math.random() * 3400; }

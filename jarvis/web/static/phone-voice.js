@@ -5,32 +5,32 @@
 // L90 function authHeaders
 // L95 --- the live connection ---
 // L97 function connectSocket
-// L128 function sendLive
-// L132 --- audio output ---
-// L134 function ensureAudioContext
-// L146 function applySpeaker: Sends sound to the chosen output (earbuds, speaker) where the browser a…
-// L158 function sendClipDone
-// L164 function decodeAndSchedule: Clips are played one straight after another, each scheduled to start ex…
-// L190 function receiveClip: A clip pushed over the live connection.
-// L197 function fetchClip: The same clip fetched with a plain request: only used when the live con…
-// L203 --- waking by name: the page switches listening on by itself ---
-// L214 function maybeArm: When this page opens, start listening for the name, or take over from a…
-// L222 function audioUnlocked
-// L230 function armWakeWord
-// L254 function driveBrowserVoice: Called with every state update: play Jarvis's reply, stop it if it was…
-// L283 --- the phone's microphone ---
-// L285 function openMicrophone
-// L296 function startPhoneMicrophone
-// L334 function stopPhoneMicrophone
-// L343 function warnMicMuted
-// L350 function keepScreenOn: A phone that locks its screen stops the microphone, so ask for the scre…
-// L367 function queuePhoneAudio: requests only what Jarvis is listening to is sent, to keep the number o…
-// L380 function pumpPhoneAudio
-// L409 function updateMicDebug: One line of facts about the phone microphone, so a silent mic can be di…
-// L433 --- choosing earbuds or another microphone and speaker ---
-// L435 function fillSelect
-// L450 function refreshDevices
-// L480 function startLive
+// L129 function sendLive
+// L133 --- audio output ---
+// L135 function ensureAudioContext
+// L147 function applySpeaker: Sends sound to the chosen output (earbuds, speaker) where the browser a…
+// L159 function sendClipDone
+// L165 function decodeAndSchedule: Clips are played one straight after another, each scheduled to start ex…
+// L191 function receiveClip: A clip pushed over the live connection.
+// L198 function fetchClip: The same clip fetched with a plain request: only used when the live con…
+// L204 --- waking by name: the page switches listening on by itself ---
+// L215 function maybeArm: When this page opens, start listening for the name, or take over from a…
+// L223 function audioUnlocked
+// L231 function armWakeWord
+// L255 function driveBrowserVoice: Called with every state update: play Jarvis's reply, stop it if it was…
+// L284 --- the phone's microphone ---
+// L286 function openMicrophone
+// L297 function startPhoneMicrophone
+// L335 function stopPhoneMicrophone
+// L344 function warnMicMuted
+// L351 function keepScreenOn: A phone that locks its screen stops the microphone, so ask for the scre…
+// L368 function queuePhoneAudio: requests only what Jarvis is listening to is sent, to keep the number o…
+// L381 function pumpPhoneAudio
+// L410 function updateMicDebug: One line of facts about the phone microphone, so a silent mic can be di…
+// L434 --- choosing earbuds or another microphone and speaker ---
+// L436 function fillSelect
+// L451 function refreshDevices
+// L481 function startLive
 // ==== END FILE MAP ====
 "use strict";
 
@@ -109,6 +109,7 @@ function connectSocket() {
     if (typeof event.data === "string") {
       const message = JSON.parse(event.data);
       if (message.type === "state") drawState(message.state);
+      else if (message.type === "hand" && window.jarvisHud) window.jarvisHud.hand(message);
     } else {
       const clip = JarvisVoice.parseClipMessage(event.data);
       if (clip) receiveClip(clip);

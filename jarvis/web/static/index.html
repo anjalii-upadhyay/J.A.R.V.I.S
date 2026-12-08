@@ -7,15 +7,17 @@
   <meta name="theme-color" content="#02060b">
   <title>J.A.R.V.I.S // Command Console</title>
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/planning.css">
   <script src="/voice-core.js" defer></script>
   <script src="/phone-voice.js" defer></script>
   <script src="/face.js" defer></script>
   <script src="/hud.js" defer></script>
+  <script src="/planning.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
 <!-- The HUD console (D115): telemetry and lists on the left, the face and conversation in the middle, approvals,
-     log, quick requests and safeguards on the right. Element ids are what app.js, phone-voice.js and hud.js use. -->
+     log, hand gestures, quick requests and safeguards on the right. Element ids are what app.js, phone-voice.js and hud.js use. -->
 <div class="app">
   <header class="panel top"><div class="in">
     <a class="brand" href="/" aria-label="Jarvis home">
@@ -37,9 +39,9 @@
     <div class="clock"><div class="t" id="clock">--:--:--</div><div class="d" id="date">---</div></div>
   </div></header>
 
-  <main class="grid">
-    <div class="col">
-      <section class="panel"><div class="in">
+  <main class="grid" id="grid">
+    <div class="col colL" id="col-left">
+      <section class="panel info"><div class="in">
         <div class="ph"><span class="id">[01]</span>Telemetry<span class="rule"></span><span class="hex" id="uptime">UPTIME --:--:--</span></div>
         <div class="gauges">
           <div class="gauge"><svg viewBox="0 0 100 100" id="g-cpu" role="img" aria-label="CPU use"></svg><span>CPU</span></div>
@@ -50,19 +52,19 @@
         <div class="seg"><span class="k">NET ↓</span><span class="bar"><i id="net"></i></span><b id="netv">—</b></div>
       </div></section>
 
-      <section class="panel"><div class="in">
+      <section class="panel info"><div class="in">
         <div class="ph"><span class="id">[02]</span>Deadlines<span class="rule"></span><span class="hex">MOODLE</span></div>
         <ul class="entries" id="deadlines"><li class="empty">Checking Moodle…</li></ul>
       </div></section>
 
-      <section class="panel"><div class="in">
+      <section class="panel info"><div class="in">
         <div class="ph"><span class="id">[03]</span>Reminders<span class="rule"></span><span class="hex" id="reminder-count">—</span></div>
         <ul class="entries" id="reminders"><li class="empty">No reminders set.</li></ul>
       </div></section>
     </div>
 
-    <div class="col center">
-      <section class="panel core"><div class="in">
+    <div class="col center" id="col-center">
+      <section class="panel core" id="core-panel"><div class="in">
         <div class="ph"><span class="id">[00]</span>Jarvis core<span class="rule"></span><span class="hex" id="message-count">00 / SESSION</span></div>
         <div class="stage">
           <div class="sweep" aria-hidden="true"></div>
@@ -105,9 +107,30 @@
           <button class="cbtn send" id="send-button" type="submit">SEND ↗</button>
         </form>
       </div></section>
+
+      <!-- Workshop mode (D131): while a skill is being learned (state.forge.job) this panel opens here, the core
+           shrinks into the left column with the protocols under it, and it all moves back a moment after the skill
+           is installed, refused or fails. hud.js draws it. -->
+      <div class="fx-wrap" id="fx-wrap" aria-hidden="true" inert><div>
+        <section class="panel fx" aria-label="Skill forge"><div class="in">
+          <div class="ph"><span class="id">[09]</span>Skill forge<span class="rule"></span><span class="hex" id="fx-clock">0.0 s</span><button class="link-button" id="fx-leave" type="button">CONSOLE ↩</button></div>
+          <div class="fx-meta"><span>learning <b id="fx-goal">—</b></span><span>skill <b id="fx-name">—</b></span><span>attempt <b id="fx-try">—</b></span><span>reads <b id="fx-dom">—</b></span><span>answers in <b id="fx-zone">IST</b></span></div>
+          <div class="fx-rail" id="fx-rail"></div>
+          <div class="fx-grid">
+            <pre class="fx-code" id="fx-code" aria-label="The skill's code as Jarvis writes it"></pre>
+            <div class="fx-side">
+              <div><div class="fx-h"><span>Sandbox</span><span>own process</span></div><div class="walls" id="fx-walls"></div></div>
+              <div><div class="fx-h"><span>Tests</span><span id="fx-score"></span></div><ul class="tests" id="fx-tests"></ul></div>
+              <div><div class="fx-h"><span>Network</span><span>every fetch</span></div><div class="net" id="fx-net"></div></div>
+              <div class="judge" id="fx-judge"></div>
+              <div><div class="fx-h"><span>Story</span><span id="fx-stage"></span></div><ul class="fx-story" id="fx-story"></ul></div>
+            </div>
+          </div>
+        </div></section>
+      </div></div>
     </div>
 
-    <div class="col">
+    <div class="col colR" id="col-right">
       <section class="panel auth" id="auth-panel"><div class="in">
         <div class="hazard" aria-hidden="true"></div>
         <div class="ph"><span class="id">[04]</span>Authorization<span class="rule"></span><span class="hex" id="auth-tag">CLEAR</span></div>
@@ -120,9 +143,56 @@
         <div class="log" id="log" role="log" aria-live="off"></div>
       </div></section>
 
-      <section class="panel"><div class="in">
-        <div class="ph"><span class="id">[06]</span>Protocols<span class="rule"></span></div>
-        <div class="quick">
+      <!-- Hand gestures (D126, docs/gestures.md part 3): drawn from state.gestures and the "hand" socket messages.
+           Only the 21 hand points reach this page; no video. Off: one line with the reason and an On button. -->
+      <section class="panel gest off" id="gest-panel" aria-label="Hand gestures"><div class="in">
+        <div class="ph"><span class="id">[06]</span>Gestures<span class="rule"></span><span class="gest-who" id="gest-who" hidden></span><span class="hex" id="gest-tag">OFF</span></div>
+        <!-- Only the owner's hand (D129): learning the face (prompt + step) or the "say learn my face" hint. -->
+        <div class="gest-face" id="gest-face" aria-live="polite" hidden>
+          <div class="gest-sub"><span id="gest-face-head">Learning your face</span><b id="gest-face-step"></b></div>
+          <b id="gest-face-text"></b>
+          <div class="gest-meter" id="gest-face-meter"><i id="gest-face-fill"></i></div>
+        </div>
+        <div class="gest-off" id="gest-off">
+          <span><b>Gestures off</b> <span id="gest-reason"></span></span>
+          <button class="cbtn" id="gest-on" type="button">On</button>
+        </div>
+        <div class="gest-body" id="gest-body" hidden>
+          <div class="gest-cam" id="gest-cam">
+            <canvas id="gest-view" aria-label="Hand skeleton from the camera's hand points"></canvas>
+            <div class="gest-zone" aria-hidden="true"></div>
+            <span class="brk tl"></span><span class="brk tr"></span><span class="brk bl"></span><span class="brk br"></span>
+            <p class="gest-nohand">No hand in view</p>
+            <p class="gest-note">Only the 21 hand points are drawn. No video is shown or saved.</p>
+          </div>
+          <div class="gest-ro">
+            <div><span>Frame rate</span><b id="gest-fps">—</b></div>
+            <div><span>Delay</span><b id="gest-lat">—</b></div>
+            <div><span>Sure</span><b id="gest-conf">—</b></div>
+            <div><span>In front</span><b id="gest-app">—</b></div>
+          </div>
+          <div class="gest-now" aria-live="polite">
+            <div class="gest-sub"><span>Now</span><b id="gest-phase">Watching</b></div>
+            <div class="gest-name" id="gest-name">No gesture</div>
+            <div class="gest-act" id="gest-action">Hold a gesture inside the zone</div>
+            <div class="gest-ctx" id="gest-ctx"></div>
+            <div class="gest-meter" id="gest-meter"><i id="gest-meter-fill"></i></div>
+            <div class="gest-mlabel"><span id="gest-check">Deliberate?</span><span id="gest-pct">0%</span></div>
+          </div>
+          <div class="gest-sub"><span>Step 1 gestures</span></div>
+          <ul class="gest-list" id="gest-list"></ul>
+          <div class="gest-sub"><span>Gesture log</span><b>Also in the activity log</b></div>
+          <ul class="gest-log" id="gest-log"></ul>
+          <div class="gest-controls">
+            <button class="cbtn on" id="gest-toggle" type="button">Gesture mode: on</button>
+            <button class="cbtn" id="gest-raw" type="button" aria-pressed="false">Show raw points</button>
+          </div>
+        </div>
+      </div></section>
+
+      <section class="panel" id="proto-panel"><div class="in">
+        <div class="ph"><span class="id">[07]</span>Protocols<span class="rule"></span></div>
+        <div class="quick" id="quick">
           <button class="cbtn" type="button" data-say="Give me my morning briefing."><span>P-01</span>Morning brief</button>
           <button class="cbtn" type="button" data-say="What's on my screen?"><span>P-02</span>Read my screen</button>
           <button class="cbtn" type="button" data-say="Any important new emails?"><span>P-03</span>Scan inbox</button>
@@ -130,8 +200,8 @@
         </div>
       </div></section>
 
-      <section class="panel"><div class="in">
-        <div class="ph"><span class="id">[07]</span>Safeguards<span class="rule"></span></div>
+      <section class="panel" id="guard-panel"><div class="in">
+        <div class="ph"><span class="id">[08]</span>Safeguards<span class="rule"></span></div>
         <ul class="guard">
           <li><span>[OK]</span>Plans need your authorization</li>
           <li><span>[OK]</span>Deletes need typed confirmation</li>
@@ -149,5 +219,59 @@
 
   <div class="foot"><span>DESIGNED TO ASSIST · BUILT TO ASK BEFORE ACTING</span><span id="foot-host">LOCAL CONSOLE</span></div>
 </div>
+
+<!-- Planning mode and the Task view (D133): a full-screen layer planning.js opens over the console while
+     state.planning is active (the console blurs and fades back, see planning.css). Everything inside is filled by
+     planning.js from state.planning / state.tasks; point text comes from a model and is only ever set as text. -->
+<section id="planning" data-view="map" aria-label="Planning mode" aria-hidden="true" inert>
+  <div class="pl-map" id="pl-map">
+    <header class="pl-mh">
+      <div class="pl-top">
+        <div class="pl-orb" id="pl-orb" aria-hidden="true"><i></i><i></i><b></b></div>
+        <div class="pl-titles"><div class="pl-eyebrow">PLANNING MODE</div><h1 class="pl-goal" id="pl-goal"></h1></div>
+        <span class="pl-chip" id="pl-chip"></span>
+      </div>
+      <div class="pl-cap" id="pl-cap">
+        <span class="pl-capk" id="pl-capk">JARVIS</span>
+        <p class="pl-capt" id="pl-capt" aria-hidden="true"></p>
+        <p class="sr-only" id="pl-caps" aria-live="polite"></p>
+        <button class="pl-carry" id="pl-carry" type="button" hidden>CARRY ON</button>
+      </div>
+      <div class="pl-stats" id="pl-stats"></div>
+    </header>
+    <div class="pl-world" id="pl-world">
+      <div id="pl-bands"></div>
+      <svg class="pl-road" id="pl-road" aria-hidden="true"><path class="pl-rf" id="pl-rf"/><path class="pl-r1" id="pl-r1"/><path class="pl-r2" id="pl-r2"/><path class="pl-r3" id="pl-r3"/></svg>
+      <div class="pl-mk start" id="pl-mstart"><span>START</span></div>
+      <div class="pl-mk flag" id="pl-mflag"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span>GOAL</span></div>
+      <div id="pl-nodes"></div>
+    </div>
+    <div class="pl-detail" id="pl-detail" hidden></div>
+    <footer class="pl-foot">
+      <div class="pl-line"><span class="pl-who">YOU</span><p id="pl-you"></p></div>
+      <form class="pl-say pl-sayrow" id="pl-form" autocomplete="off">
+        <input id="pl-msg" type="text" maxlength="4000" aria-label="Talk to Jarvis about the plan" placeholder="Talk over Jarvis: “skip step 3”, “add a test call”, “make it faster”">
+        <button class="pl-btn" id="pl-send" type="submit">SEND</button>
+        <button class="pl-btn am" id="pl-talk" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>TALK OVER JARVIS</button>
+      </form>
+      <div class="pl-sugg" id="pl-sugg"><small>TRY SAYING</small></div>
+      <div class="pl-acts hide" id="pl-acts">
+        <button class="pl-btn" id="pl-cancel" type="button" hidden>CANCEL PLAN</button>
+        <button class="pl-btn go" id="pl-confirm" type="button" hidden>CONFIRM &amp; RUN</button>
+        <button class="pl-btn" id="pl-back-map" type="button" hidden>BACK TO CONSOLE</button>
+      </div>
+    </footer>
+  </div>
+
+  <div class="pl-task" id="pl-task">
+    <header class="pl-mh">
+      <div class="pl-top"><div class="pl-titles"><div class="pl-eyebrow">TASK VIEW · PLAN CONFIRMED</div><h2 class="pl-goal" id="pl-tgoal"></h2></div><span class="pl-chip run" id="pl-tchip">RUNNING</span></div>
+      <div class="pl-stats" id="pl-tstats"></div>
+    </header>
+    <ol class="pl-tcards" id="pl-tcards" aria-label="Plan steps"></ol>
+    <div class="pl-tsay" id="pl-tsay" aria-live="polite"></div>
+    <div class="pl-tbar"><span class="pl-stats" id="pl-thint"></span><div class="pl-acts" id="pl-tacts"></div></div>
+  </div>
+</section>
 </body>
 </html>

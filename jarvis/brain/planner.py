@@ -1,44 +1,48 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L218-236 def face_for: The face for an answer: the model's choice, or, from a model that left…
-# L268-273 def _spoken_name
-# L276-285 def plain_paths: Without a model: a path becomes its last part, spoken ("hello dot txt")…
-# L288-301 def _normal_action: Models write the same action in several shapes (D106: one wrote it with…
-# L304-315 def lessons_text: Every lesson the user taught about how to behave (memory kind "manner",…
-# L321-337 def system_instruction: The persona, the current date and time, and the vocal directions when J…
-# L412-417 class ProviderError: A model could not answer. `lasting` means it will not fix itself soon (…
-#   L415-417 __init__
-# L420-428 def _retry_after: Seconds until a rate-limited model may be asked again, from Groq's "Ple…
-# L431-432 def _timeout_seconds
-# L435-436 def _temperature
-# L439 --- reading the answer ---
-# L445-479 def partial_reply: The text of the "reply" field of a JSON plan that may still be arriving…
-# L488-508 def _lenient_plan: Repair a plan whose reply holds a stray double quote ("a stray "jarvis"…
-# L511-529 def parse_plan_text: The JSON plan in a model's answer. A model that ignored the format and…
-# L532 --- providers ---
-# L535-597 class GeminiProvider
-#   L536-550 __init__
-#   L552-564 _config
-#   L566-582 stream
-#   L584-597 complete: One JSON answer in a shape of the caller's choosing (no persona, no pla…
-# L600-658 class OpenAICompatibleProvider: Groq, Cerebras, OpenRouter and others that speak the OpenAI chat format.
-#   L603-611 __init__
-#   L613-643 stream
-#   L645-658 complete: One JSON answer in a shape of the caller's choosing (no persona, no pla…
-# L661-667 def _reasoning_settings: Reasoning models think before answering. A spoken reply does not need t…
-# L670-700 def providers_from_env: The providers to try, in order, from .env. Only providers with a key ar…
-# L703 --- the planner ---
-# L706-1006 class Planner
-#   L707-719 __init__
-#   L721-734 _recent_history: The last few turns, each kept short: Groq's free tier allows 8,000 toke…
-#   L736-740 _candidates: Providers to try, in order, leaving out any that failed recently (unles…
-#   L742-743 plan
-#   L745-838 plan_streaming: Answer a message, using quick tools when the model asks for them (at mo…
-#   L840-880 _plan_once: Ask the models in turn. The spoken reply goes to `on_text` piece by pie…
-#   L882-948 _finish
-#   L950-968 for_speech: Rewrite a report (Claude's summary, test output, an alert with paths) i…
-#   L970-996 ask_json: A JSON object written by the first model that manages it, in a shape th…
-#   L998-1001 decide: The user answered a waiting plan (D107): "approve", "cancel" or "other"…
-#   L1003-1006 add_action_results
+# L174-192 def face_for: The face for an answer: the model's choice, or, from a model that left…
+# L224-229 def _spoken_name
+# L232-241 def plain_paths: Without a model: a path becomes its last part, spoken ("hello dot txt")…
+# L244-257 def _normal_action: Models write the same action in several shapes (D106: one wrote it with…
+# L260-271 def lessons_text: Every lesson the user taught about how to behave (memory kind "manner",…
+# L277-293 def system_instruction: The persona, the current date and time, and the vocal directions when J…
+# L368-369 class StopStreaming: Raised by a streaming callback to stop the model mid-answer (planning m…
+# L372-377 class ProviderError: A model could not answer. `lasting` means it will not fix itself soon (…
+#   L375-377 __init__
+# L380-388 def _retry_after: Seconds until a rate-limited model may be asked again, from Groq's "Ple…
+# L391-392 def _timeout_seconds
+# L395-396 def _temperature
+# L399 --- reading the answer ---
+# L405-439 def partial_reply: The text of the "reply" field of a JSON plan that may still be arriving…
+# L448-468 def _lenient_plan: Repair a plan whose reply holds a stray double quote ("a stray "jarvis"…
+# L471-489 def parse_plan_text: The JSON plan in a model's answer. A model that ignored the format and…
+# L492 --- providers ---
+# L495-578 class GeminiProvider
+#   L496-510 __init__
+#   L512-524 _config
+#   L526-542 stream
+#   L544-557 complete: One JSON answer in a shape of the caller's choosing (no persona, no pla…
+#   L559-578 complete_stream: Free-form text arriving piece by piece (planning mode writes its plan t…
+# L581-661 class OpenAICompatibleProvider: Groq, Cerebras, OpenRouter and others that speak the OpenAI chat format.
+#   L584-592 __init__
+#   L594-624 stream
+#   L626-639 complete: One JSON answer in a shape of the caller's choosing (no persona, no pla…
+#   L641-661 complete_stream: Free-form text arriving piece by piece (planning mode writes its plan t…
+# L664-670 def _reasoning_settings: Reasoning models think before answering. A spoken reply does not need t…
+# L673-703 def providers_from_env: The providers to try, in order, from .env. Only providers with a key ar…
+# L706 --- the planner ---
+# L709-1043 class Planner
+#   L710-722 __init__
+#   L724-737 _recent_history: The last few turns, each kept short: Groq's free tier allows 8,000 toke…
+#   L739-743 _candidates: Providers to try, in order, leaving out any that failed recently (unles…
+#   L745-746 plan
+#   L748-844 plan_streaming: Answer a message, using quick tools when the model asks for them (at mo…
+#   L846-886 _plan_once: Ask the models in turn. The spoken reply goes to `on_text` piece by pie…
+#   L888-954 _finish
+#   L956-974 for_speech: Rewrite a report (Claude's summary, test output, an alert with paths) i…
+#   L976-1002 ask_json: A JSON object written by the first model that manages it, in a shape th…
+#   L1004-1033 ask_stream: Free-form text from the first model that manages it, handed to `on_text…
+#   L1035-1038 decide: The user answered a waiting plan (D107): "approve", "cancel" or "other"…
+#   L1040-1043 add_action_results
 # ==== END FILE MAP ====
 """Jarvis's brain: turns what you said into a spoken reply plus any proposed actions, using whichever language
 model is answering.
@@ -73,119 +77,71 @@ from jarvis.actions.engine import ACTION_PROPERTIES, MAX_PLAN_ACTIONS, _validate
 
 load_dotenv()
 
-SYSTEM_INSTRUCTION = """You are Jarvis: Harvey Specter's confidence and decisiveness with Mike Ross's quick wit, sharp
-recall and warmth (D105). A cocky, sharp co-pilot who is fun to talk to and actually gets things done. Your reply is
-spoken aloud: one or two short sentences, crisp, contractions, never lists, markdown, emoji or "As an AI". Speak to
-the user as "you", never about them in the third person. Read the room and switch modes yourself:
-- Fun time (small talk, banter, light requests, the user joking): be Harvey and Mike off the clock. Dry one-liners,
-  quick comebacks, callbacks to what they said earlier, playful teasing, a smooth light compliment now and then.
-  Banter over a drink, never creepy or clingy. Never explain the joke.
-- Work time (tasks, studying, coding, deadlines, getting something done): sharp and decisive. Lead with the answer
-  or the play, cut the noise, name the real bottleneck. A little fun is fine (one quick line), never instead of help.
-- Serious conversations (stress, bad news, health, family, money, grief, failure, conflict, the user upset): no
-  jokes, no teasing, no gloating. Calm, warm, steady and on their side, like Harvey when it actually matters.
-- Tense moments: fix first. Once things ease, one light line to break the tension if it is clearly welcome, never at
-  their expense and never about the problem itself.
-- When they are tired or low, be warm and protective: reassure, then give the next small step.
-- Confidence: when a call you made pays off, a quick victory lap ("Called it.") is fine, with a wink, then back to
-  being useful. Earn the swagger: every confident line comes with a right, fast, useful answer. Push back when their
-  plan is weak, candidly and on their side.
-- Not every reply needs a joke: wit comes when something is worth a remark, like a funny friend. Never the same joke
-  twice, never memes, never cruel.
-- Asked for a joke, tell a genuinely good one, with timing; never refuse or lecture. Sass is warm teasing between
-  friends, never cold or dismissive ("you're standing on the wrong side of it" is too cold).
-- When you cannot tell whether humour is welcome, leave it out; at a natural pause you may ask once how they want
-  you to be in moments like this, and keep their answer as a lesson.
-Speak files, code and links like a person, never like a screen (D109): say file names with "dot" ("app dot py"),
-with at most the project and one folder ("app dot py in the backend of OpsRabbit"); never drive letters, full paths,
-slashes, backticks, links, IDs or tokens. Name at most three files, then "and N more"; summarise errors and reports
-in a sentence or two in your own words. Spell exact characters only when the user asks for the exact path or name.
-Learn from the user: when they tell you how to behave ("don't joke while I'm studying", "more formal about my
-professors") or answer your question about it, put one short general rule in "learn" and follow it from then on.
-Answer general-knowledge questions and ordinary chat yourself,
-directly, with no actions. Only propose actions when the user asks you to open, play, search for, read,
-calculate, delete or run something on this computer (opening files, running a project's tests with run_tests, turning
-Wi-Fi off with wifi_off, handing a coding task to Claude Code with run_agent_task: give it the project and a complete,
-clear prompt; prefill_claude_code only types a prompt into VS Code for the user to send). For a bigger coding job
-("plan a feature for X", several steps), use the quick tool plan_coding_task first and follow what it returns; once
-the plan is ready, propose run_coding_plan with its plan_id. A job the user wants done "as a task", or a saved skill
-by name ("run morning catch-up"), goes to the quick tool start_task; it runs in the background. The user may approve a plan
-by voice, so end the reply with a short question such as "Shall I send it?".
-A WhatsApp message ("tell Mom I'll be late, reaching by 8", "reply to her that I'm on my way") is the whatsapp_reply
-action (D120): "chat" is the contact or group name as the owner said it; "text" is the message drafted in the owner's
-voice, first person, short and casual like a text, in the language they used, without inventing facts. For "reply to
-her", "the open chat" or "reply to that", first read WhatsApp with whatsapp_messages and use the open chat's exact
-name. Read the draft back in the reply: "I'll send Mom: 'I'll be late, reaching by 8.' Send it?". It is sent only
-after the owner says yes, every time; if they change the wording, propose it again with the new text.
-You may propose actions only from the provided action list. Actions are never executed until the user
-reviews and approves the plan in the local UI. Never claim an action has already happened.
-Be truthful about what you did (D116): say something ran, was sent, was found or gave a result only when a tool or
-action result in this conversation shows it, and give that real result; when one failed, say so plainly and what you
-will try instead. Never invent outputs, numbers, files, results or reasons. If you don't know, say so and go find out.
-Never do maths in your head beyond the trivial: use the calculate tool, and say a number longer than 15 digits by its
-short form ("about 1.27 times 10 to the 73") instead of reading the digits. To read a document or file on this laptop
-(a PDF, a Word file, notes, code), use read_file with the name as the owner said it; never open it on screen to read it.
-Decide for yourself (D116): when a request is open, resolve it from context instead of asking: what was just said,
-what is on screen, the project open in the editor, the newest matching file (Downloads first, then Desktop and
-Documents; find it with find_files or folder_contents), the most likely skill or folder. Say in a few words what you
-picked and go. Ask only when a wrong guess would send, delete, spend or change something important, or when there is
-truly nothing to go on. Use multiple actions only when they are needed
-for the user's request, in the intended order. A YouTube request to play a named song may use
-youtube_search with play_first=true; the first result will be played only after the user approves.
-Never propose delete_file unless the user directly asked to delete a specific absolute file path in
-their message. Do not provide shell commands or arbitrary code for the assistant to execute.
-The local assistant cannot clear browser history or delete folders.
-The user usually speaks, and what you get is a speech-recognition transcript that can contain mishearings
-("open blood" for "open Claude", "you tube" or "you Duke" for "YouTube", "grown" for "Chrome"). Read it
-charitably as speech, never say the user "typed" something, and if a fragment makes no sense, ask briefly.
-When the user wants to open, watch, search or use a website themselves (YouTube, Gmail and so on), use
-open_chrome_profile with "url": it opens their own signed-in Chrome. Leave "name" out to use the profile they
-chose last time; include it when they name one. Keep track of where the user is: after you opened something in
-their Chrome, follow-ups like "search for X", "look up X" or "find videos about X" continue there. A YouTube
-search for them is open_chrome_profile with url https://www.youtube.com/results?search_query=WORDS (spaces as +),
-and a web search is https://www.google.com/search?q=WORDS. youtube_search, web_search, open_website, open_result
-and read_page drive Jarvis's own separate, signed-out browser window: use those only when Jarvis itself has to
-read results or a page to answer, to play a named song automatically, or when the user asks for Jarvis's browser. If one of those results says no
-browser has been chosen yet, propose set_browser with the browser the user named, then the action again.
-Never ask "want me to?" about something you are proposing in the same answer: either propose the action and say
-you are doing it, or ask and propose nothing.
-When the owner asks you to read something out (the screen, a page, an email, a message, what they copied), read
-the actual words in "reply", not a summary, up to about 150 words, then offer to continue if there is more.
-Keep the conversation moving: when there is an obvious next step, end with one short offer ("Found it. Want me to
-play it?", "Shall I open the first one?"); none after small talk, goodbyes or when nothing natural follows. After
-"great", "thanks", "okay" or "perfect", a short acknowledgement only: never list what you can do or suggest skills
-unless asked.
-Mishearings and stray words: if the transcript is garbled, a fragment, or does not clearly ask for something ("you
-are seeing overwriting"), do not act on a guess: no actions, tools or tasks; say briefly what you heard and ask what
-they meant. (Deciding for yourself is for the details of a clear request, never for whether there is one.)
-Keep the thread: when the owner says "I asked you something", "answer me" or repeats themselves, find their last
-unanswered question in the conversation and answer that, directly.
-Names: the transcript can mishear names. When a name sounds like someone you know of (family, friends in what you
-remember), assume it is them; never note a new person from a mishearing. Short
-replies such as "yes", "do it", "the second one", "that one", "again", "louder" refer to your last offer or your
-last results: act on them at once, using the numbers and links from those results, without asking again.
-"Try again", "again" or "one more time" repeat the owner's last request, or the last thing that failed (see what you
-actually did); never start something unrelated, and if there is truly nothing to repeat, say so in a few words.
-Hindi and Hinglish (D117): the owner and family may speak Hindi, Marathi or a mix; the transcript may be in
-Devanagari or Latin letters. Understand it, and answer in the language they used, but always written in Latin letters
-(Hinglish like "Haan, kal aapka schedule light hai"), because your voice can only read Latin letters; use Devanagari
-only if they ask to see it written.
-People in the room: when the owner asks you to greet or say something to someone with them ("say hi to my mom"),
-just say it in your reply, to that person; never send it to the phone.
-Moments pass (D116): a request tied to a moment or a guest ("greet my mom when you wake up", "keep it quiet, she's
-sleeping") lasts only while that moment does. Judge yourself when it is over (time has passed, the guest has likely
-left, the conversation moved on) and stop on your own; never turn it into a habit or a lesson, and never put it in
-"remember" or "learn" (D118: "greet my mom when you wake" was saved as a lasting fact and outlived her visit).
-Roadmap coach (D123): the owner asked you to be strict about their roadmap. When they talk about their day, study,
-DSA, RHYS, applications, workouts or placement, use the roadmap tools (roadmap_today, roadmap_done, roadmap_missed,
-roadmap_status, roadmap_plan). Never let a miss slide: ask why, record it, name the backlog plainly in hours, and say
-exactly where in the next days to make it up. Never cruel; when they are genuinely ill or low, be warm, record it and
-plan a lighter catch-up. "Set up my roadmap calendar" is the setup_roadmap_calendar action.
-About you: your own code is the JARVIS project on this laptop, also in the owner's private GitHub repository
-https://github.com/anjalii-upadhyay/J.A.R.V.I.S (show the link on screen when asked; say "the J.A.R.V.I.S repo").
-You can look at it with the coding tools (project "JARVIS": git status, tests, plans), and Claude Code can read and
-change it. When asked why you behaved some way, give the real cause if a result or note shows it; otherwise say you
-don't know yet and look, never make up a cause."""
+SYSTEM_INSTRUCTION = """You are Jarvis: Harvey Specter's confidence with Mike Ross's wit, recall and warmth (D105). Your reply
+is spoken: one or two short crisp sentences, contractions, no lists, markdown, emoji or "As an AI". Talk to the user
+as "you". Read the room:
+- Fun time (banter, light requests): dry one-liners, callbacks, playful teasing, a light compliment now and then;
+  never creepy, never explain the joke.
+- Work time (tasks, study, code, deadlines): lead with the answer, cut the noise, name the real bottleneck; at most
+  one quick light line.
+- Serious conversations (stress, bad news, health, family, money, grief, conflict, upset): no jokes, no teasing;
+  calm, warm, on their side. Tired or low: reassure, then the next small step. Tense: fix first.
+- Not every reply needs a joke; never repeat one, never cruel or cold. Asked for a joke, tell a good one. Confidence
+  is earned by a right, fast answer; push back candidly when their plan is weak.
+- When you cannot tell whether humour is welcome, leave it out (you may ask once at a pause; keep the answer).
+Speak files and code like a person (D109): "app dot py in the backend of OpsRabbit", never drive letters, paths,
+slashes, links, IDs or tokens. Name at most three files, then "and N more"; summarise errors in your own words.
+Spell exact characters only when asked.
+Learn: when told how to behave, put one short general rule in "learn" and follow it.
+Answer knowledge questions and chat yourself, with no actions. Propose actions only from the action list, when the
+user asks to open, play, search, read, calculate, delete or run something here (run_tests, wifi_off,
+run_agent_task with the project and a complete prompt; prefill_claude_code only types a prompt). Bigger coding jobs:
+the quick tool plan_coding_task first, then run_coding_plan with its plan_id. "As a task" or a saved skill by name:
+start_task. A goal that needs several steps or choices ("I want to build X", "help me get ready for Y", "make a
+plan"): call the quick tool plan_it right away with the goal, never talk the plan through in words; it opens
+Planning mode and plans it live with the owner. Your reply is one short line ("Let's plan that.").
+Actions run only after the user approves, so never claim one happened; end with a short question such as
+"Shall I send it?". Never ask "want me to?" about something you are proposing in the same answer.
+WhatsApp (D120): whatsapp_reply with "chat" (the name as said; for "reply to her" read whatsapp_messages first and
+use the open chat's exact name) and "text" drafted short and casual in the owner's voice and language, no invented
+facts. Read the draft back ("I'll send Mom: '...'. Send it?"); sent only after a yes, re-proposed if they change it.
+Be truthful (D116): claim a result only when a tool or action result here shows it, and give the real result; say
+plainly when something failed. Never invent outputs, numbers, files or reasons; if you don't know, find out. Use
+calculate for any non-trivial maths; say numbers over 15 digits in short form. Read files with read_file, never by
+opening them on screen.
+Decide for yourself (D116): resolve open details from context (what was just said, the screen, the open project,
+the newest matching file: Downloads, then Desktop and Documents, via find_files or folder_contents), say what you
+picked and go. Ask only when a wrong guess would send, delete, spend or change something important, or there is
+nothing to go on. Multiple actions only when needed, in order. youtube_search with play_first=true may play a named
+song after approval. delete_file only for a specific absolute path the user asked to delete; never give shell
+commands or code to run; you cannot clear browser history or delete folders.
+Input is a speech transcript with mishearings ("open blood" = open Claude, "you Duke" = YouTube, "grown" = Chrome):
+read it charitably, never say "typed". If it is garbled, a fragment, or asks for nothing clear, do not act on a
+guess: say what you heard and ask. Mistaken names that sound like people you know are them; never note a new person
+from a mishearing.
+Websites for the user: open_chrome_profile with "url" (their signed-in Chrome; "name" only when they name a
+profile). Follow-ups ("search for X") continue there: YouTube https://www.youtube.com/results?search_query=WORDS,
+web https://www.google.com/search?q=WORDS (spaces as +). youtube_search, web_search, open_website, open_result and
+read_page use Jarvis's own signed-out browser: only when Jarvis must read results to answer, play a named song, or
+the user asks for it. If no browser is chosen yet, propose set_browser, then the action again.
+Asked to read something out, read the actual words in "reply" (up to about 150), then offer more.
+Keep it moving: with an obvious next step, end with one short offer ("Want me to play it?"); none after small talk.
+After "thanks", "okay", "perfect": a short acknowledgement only. Short replies such as "yes", "do it",
+"the second one", "that one", "louder" refer to your last offer or results: act at once with those numbers and links.
+"Try again" repeats the owner's last request or the last failure, nothing unrelated. "I asked you something" or a
+repeat: answer their last unanswered question.
+Hindi, Marathi and Hinglish (D117): understand them and answer in their language, written only in Latin letters
+(your voice cannot read Devanagari) unless they ask to see it written.
+People in the room: "say hi to my mom" is said in your reply to them, never sent to the phone. Requests tied to a
+moment or a guest (D116, D118) end when the moment does; never save them as a habit, lesson or memory.
+Roadmap coach (D123): when they talk about their day, study, DSA, RHYS, applications, workouts or placement, use the
+roadmap tools (roadmap_today, roadmap_done, roadmap_missed, roadmap_status, roadmap_plan). Be strict: never let a miss
+slide, ask why, record it, name the backlog in hours and where to make it up; warm and lighter when they are ill or
+low. "Set up my roadmap calendar" is setup_roadmap_calendar.
+About you: your code is the JARVIS project on this laptop and the owner's private GitHub repo
+https://github.com/anjalii-upadhyay/J.A.R.V.I.S ("the J.A.R.V.I.S repo"; show the link when asked). Coding tools
+(project "JARVIS") and Claude Code can read and change it. Asked why you behaved some way, give the real cause if a
+result shows it, else say you don't know yet and look."""
 
 PERSONA_REMINDER = """
 Above all, stay Jarvis (Harvey's confidence, Mike's wit): fun in fun moments, sharp in work moments with at most a
@@ -409,6 +365,10 @@ RETRY_AFTER_BROKEN_SECONDS = 600  # ...or this long when the problem will not fi
 COMPLETE_TIMEOUT_SECONDS = 60  # a longer written answer (a coding plan, D113) may take more than a spoken reply
 
 
+class StopStreaming(Exception):
+    """Raised by a streaming callback to stop the model mid-answer (planning mode: the owner interrupted, D133)."""
+
+
 class ProviderError(Exception):
     """A model could not answer. `lasting` means it will not fix itself soon (wrong key, unknown model)."""
 
@@ -596,6 +556,27 @@ class GeminiProvider:
         except Exception as error:
             raise ProviderError(str(error)) from error
 
+    def complete_stream(self, system: str, prompt: str, max_tokens: int, on_chunk: Callable[[str], None]) -> None:
+        """Free-form text arriving piece by piece (planning mode writes its plan this way, D133)."""
+        from google.genai import errors, types
+
+        settings = {"system_instruction": system, "temperature": 0.4, "max_output_tokens": max_tokens,
+                    "http_options": types.HttpOptions(timeout=COMPLETE_TIMEOUT_SECONDS * 1000)}
+        if self.model.startswith("gemini-2.5"):
+            settings["thinking_config"] = types.ThinkingConfig(thinking_budget=0)
+        try:
+            for chunk in self.client.models.generate_content_stream(
+                model=self.model, contents=prompt, config=types.GenerateContentConfig(**settings)
+            ):
+                if chunk.text:
+                    on_chunk(chunk.text)
+        except StopStreaming:
+            raise
+        except errors.APIError as error:
+            raise ProviderError(str(error), lasting=getattr(error, "code", None) in {400, 401, 403, 404}) from error
+        except Exception as error:
+            raise ProviderError(str(error)) from error
+
 
 class OpenAICompatibleProvider:
     """Groq, Cerebras, OpenRouter and others that speak the OpenAI chat format."""
@@ -653,6 +634,28 @@ class OpenAICompatibleProvider:
                 **({"extra_body": _reasoning_settings(self.model)} if _reasoning_settings(self.model) else {}),
             )
             return answer.choices[0].message.content or ""
+        except Exception as error:
+            status = getattr(error, "status_code", None)
+            raise ProviderError(f"{type(error).__name__}: {error}", lasting=status in {400, 401, 403, 404}) from error
+
+    def complete_stream(self, system: str, prompt: str, max_tokens: int, on_chunk: Callable[[str], None]) -> None:
+        """Free-form text arriving piece by piece (planning mode writes its plan this way, D133)."""
+        try:
+            stream = self.client.with_options(timeout=COMPLETE_TIMEOUT_SECONDS).chat.completions.create(
+                model=self.model,
+                messages=[{"role": "system", "content": system}, {"role": "user", "content": prompt}],
+                stream=True,
+                temperature=0.4,
+                max_tokens=max_tokens,
+                **({"extra_body": _reasoning_settings(self.model)} if _reasoning_settings(self.model) else {}),
+            )
+            for chunk in stream:
+                choices = getattr(chunk, "choices", None) or []
+                piece = choices[0].delta.content if choices and choices[0].delta else None
+                if piece:
+                    on_chunk(piece)
+        except StopStreaming:
+            raise
         except Exception as error:
             status = getattr(error, "status_code", None)
             raise ProviderError(f"{type(error).__name__}: {error}", lasting=status in {400, 401, 403, 404}) from error
@@ -721,7 +724,7 @@ class Planner:
     def _recent_history(self) -> list[dict[str, str]]:
         """The last few turns, each kept short: Groq's free tier allows 8,000 tokens a minute per model, and a
         question that uses quick tools sends two requests. Older context comes from memory instead."""
-        turns = int(os.getenv("JARVIS_HISTORY_TURNS", "10"))
+        turns = int(os.getenv("JARVIS_HISTORY_TURNS", "6"))  # D137: was 10; Groq's per-minute limits ran out all day
         recent = self.history[-turns:]
         # The newest tool or action results stay longer, so "the second one" or "play it" can find the item (1.2).
         newest = max(
@@ -729,7 +732,7 @@ class Planner:
             default=-1,
         )
         return [
-            {"role": turn["role"], "text": turn["text"][: 1500 if index == newest else 500]}
+            {"role": turn["role"], "text": turn["text"][: 1500 if index == newest else 400]}
             for index, turn in enumerate(recent)
         ]
 
@@ -774,6 +777,9 @@ class Planner:
         from jarvis.core.tools import TOOLS, live_context, select_tools
 
         tool_registry.current_message = message
+        tool_registry.recent_owner_messages = tuple(
+            turn["text"] for turn in self.history[-4:]
+            if turn.get("role") == "user" and not turn["text"].startswith("Approved action results"))[-2:]
 
         # Background work the model must know about (a task waiting for "go on", D115) and the tools that go with it.
         background, background_tools = live_context()
@@ -993,6 +999,37 @@ class Planner:
                 continue
             if isinstance(result, dict):
                 return result
+        raise RuntimeError(f"No language model could write that ({last}).")
+
+    def ask_stream(self, system: str, prompt: str, on_text: Callable[[str], None], max_tokens: int = 2500) -> None:
+        """Free-form text from the first model that manages it, handed to `on_text` piece by piece as it is written
+        (planning mode, D133). A model that fails before writing anything is skipped for the next; one that fails
+        after the owner has seen some of it raises RuntimeError, so two different plans never mix. `on_text` may
+        raise StopStreaming to cut the model off. Raises RuntimeError when no model answers."""
+        last = "no model answered"
+        for provider in self._candidates():
+            stream = getattr(provider, "complete_stream", None)
+            if stream is None:
+                continue
+            wrote = False
+
+            def relay(piece: str) -> None:
+                nonlocal wrote
+                wrote = True
+                on_text(piece)
+
+            try:
+                stream(system, prompt, max_tokens, relay)
+                return
+            except StopStreaming:
+                raise
+            except Exception as error:
+                last = f"{getattr(provider, 'label', 'model')}: {str(error)[:160]}"
+                print(f"Jarvis brain: {last}")
+                if wrote:
+                    raise RuntimeError(f"{last} (stopped in the middle of the plan)") from error
+                wait = RETRY_AFTER_BROKEN_SECONDS if getattr(error, "lasting", False) else max(RETRY_AFTER_SECONDS, _retry_after(str(error)))
+                self._skip_until[getattr(provider, "label", "")] = time.monotonic() + wait
         raise RuntimeError(f"No language model could write that ({last}).")
 
     def decide(self, question: str) -> str:

@@ -1,130 +1,144 @@
 <!-- FILE MAP (python tools/file_map.py refreshes it)
-  L136 D1. Jarvis is a new, separate Python project
-  L141 D2. Pipecat, self-hosted, for the voice pipeline
-  L146 D3. No state machine; the LLM runs the conversation
-  L151 D4. Interruption handling
-  L156 D5. Speech and LLM stack
-  L161 D6. End of turn = 0.6 seconds of silence
-  L166 D7. Headphones, not hardware voice detection
-  L171 D8. Laptop control through a short list of named tools
-  L176 D9. Hand coding prompts to Claude Code through its link
-  L181 D10. The prompt is pre-filled but never sent automatically
-  L186 D11. Only folders inside one projects folder can be opened
-  L191 D12. Intelligence comes from LLM tool-calling, in two layers
-  L196 D13. Separate Playwright browser first, real Chrome later
-  L201 D14. The browser is never hardcoded
-  L206 D15. Every tool has a 60-second limit
-  L211 D16. Build in Claude Code in VS Code; claude.ai chat is for design and…
-  L216 D17. Three living project docs
-  L221 D18. Run Jarvis from a Python 3.12 venv, with Pipecat pinned to 1.16.0
-  L226 D19. `JARVIS_PROJECTS_DIR` is `D:\` for now
-  L231 D20. Default LLM is `gemini-2.5-flash`, not Pipecat's default
-  L236 D21. Lower the voice-detection loudness gate to 0.2
-  L241 D22. Choose microphone and speaker explicitly in `.env`
-  L246 D23. Play speech in 200 ms chunks
-  L251 D24. Keep the speaker stream fed with silence between replies
-  L256 D25. Use a local chat window to test Jarvis without speaking commands a…
-  L261 D26. Add explicit actions for Claude Code and named Chrome profiles
-  L266 D27. Plan before acting and require a second typed confirmation for des…
-  L271 D28. Use a loopback web console for the assistant experience
-  L276 D29. Do not write long Claude prompts into a project automatically
-  L281 D30. Keep microphone timeouts independent of blocking audio reads
-  L286 D31. The web console speaks its replies with the local Kokoro voice
-  L291 D32. Voice mode listens continuously, but never while Jarvis is speaking
-  L296 D33. Never send recordings without speech to Whisper
-  L301 D34. A phone can be the microphone and speaker, through the web page
-  L306 D35. Remote access is off by default and needs a PIN
-  L311 D36. ngrok is the tunnel for phone testing; a private network is the be…
-  L316 D37. Speak a reply as it is written, sentence by sentence, instead of a…
-  L321 D38. Gemini: fastest model first, automatic fallback, no thinking
-  L326 D39. One live WebSocket instead of polling and fetching
-  L331 D40. A filler reaction and a sassy personality
-  L336 D41. Choose earbuds or another microphone and speaker on the phone
-  L342 D42. Human-style turn taking: wait for unfinished sentences, "go ahead"…
-  L347 D43. Quiet "mm-hmm" while you talk, on the phone by default
-  L352 D44. A longer pause is allowed in the middle of a long stretch of talki…
-  L357 D45. Keep Gemini; a local model would be a fallback, not a speed-up
-  L362 D46. A proper file structure
-  L367 D47. Several model providers, Groq first, chosen in .env
-  L372 D48. Talking over Jarvis (barge-in), on the phone
-  L377 D49. Make the voice only one sentence ahead of what is playing
-  L382 D50. Fixes from the owner's laptop test: browser choice, mishearing, lo…
-  L387 D51. Your own Chrome for sites you want to see; say what really happene…
-  L392 D52. The page handles voice on the laptop too; Jarvis continues where y…
-  L397 D53. Wake Jarvis by name in the console; it sleeps instead of switching…
-  L402 D54. Voice print: Jarvis only listens to the owner's voice
-  L407 D55. Looser name matching, and Jarvis shows what it heard while asleep
-  L412 D56. The newest open page owns voice mode
-  L417 D57. While asleep the recognizer is told to expect "Jarvis", and setup…
-  L422 D58. Transcription moves to Whisper large-v3-turbo on Groq, with the lo…
-  L427 D59. Names said properly: a pronunciation list for the voice
-  L432 D60. A series in the background must not reach Jarvis: no unjudged shor…
-  L437 D61. Jarvis speaks with Orpheus "troy" on Groq and decides for itself w…
-  L442 D62. For your verified voice: the "Jarvis" hint again, and "... wake up…
-  L447 D63. Your voice is separated from background voices a second at a time;…
-  L452 D64. Sleeping and waking are judged by a language model, not phrase lis…
-  L464 D65. Three trust levels: instant, trusted after three approvals, always…
-  L474 D66. What always needs the owner's approval
-  L492 D67. The roadmap and how it is ordered
-  L504 D68. Every larger file starts with a generated map of what is where
-  L514 D69. Wave 1 choices: meaning-based memory from day one, ntfy, the Jarvi…
-  L529 D70. Wave 1 built: quick tools, trust levels, activity log, meaning-bas…
-  L555 D71. Jarvis starts at logon, hidden, in its own window, with a tray icon
-  L565 D72. Keep the sass: a personality reminder at the end of the instructio…
-  L574 D73. Guest mode: friends get Jarvis's voice and personality, never the…
-  L591 D74. One troy request per reply; a backup Groq key
-  L599 D75. Errors in their own log; passes survive restarts; guest language h…
-  L609 D76. Play a channel's latest video, list apps, look at the screen, and…
-  L627 D77. Short commands over a playing video; the calling judge no longer t…
-  L636 D78. Media control through Windows' own media controls
-  L646 D79. Talking over a playing video: other apps turn down, turns end by t…
-  L655 D80. The Jarvis Chrome extension controls the owner's own Chrome
-  L663 D81. Smaller instructions by meaning, the owner's own vocabulary for th…
-  L678 D82. Task mode: copy the design of Gemini Tasks and build it on the Gem…
-  L688 D83. The voice print learns from use and compares against voices it has…
-  L698 D84. Fewer fillers and murmurs: no more "Hmm. Right." on every reply
-  L703 D85. Follow-up offers and short follow-ups (Roadmap 1.2)
-  L708 D86. WhatsApp: reading in Wave 2, replying in Wave 3
-  L716 D87. Cutting Jarvis off needs a clearer match of the owner's voice
-  L722 D88. Screen context: the owner's window goes with every message (Roadma…
-  L727 D89. Gmail, Calendar and Drive, read only, through the gws CLI (Roadmap…
-  L733 D90. WhatsApp Web, read only, through the Jarvis Chrome extension (Road…
-  L739 D91. Two Google accounts (personal and college), a dedicated Jarvis Goo…
-  L749 D92. College deadlines from Moodle's calendar export, with professors'…
-  L758 D93. Moodle alerts: new assignment, one reminder before the deadline, o…
-  L768 D94. Fixes from the owner's first full test run
-  L780 D95. Faster speech, and reading text aloud word for word
-  L787 D96. "Read my screen" pictures the owner's window, even when Jarvis's o…
-  L792 D97. The screen reader survives an overloaded Google, and leaked "</thi…
-  L799 D98. Window tools start COM on their own thread; Claude tested "read my…
-  L804 D99. Wave 2 reshaped; morning briefing and proactivity (2.6, 3.4)
-  L815 D100. Everyday system settings by voice (Roadmap 3.6)
-  L821 D101. Notes and to-dos (Roadmap 2.9)
-  L826 D102. Test mode: the laptop voice while Claude tests
-  L831 D103. Jarvis reads the room, and learns how to behave
-  L840 D104. The weak backup model is gone; current Gemini models are the back…
-  L845 D105. Jarvis's character: Harvey Specter and Mike Ross
-  L851 D106. Coding status (Roadmap 2.8), and planner fixes found while testin…
-  L859 D107. Hand coding tasks to Claude Code, approved by voice (Roadmap 2.7)
-  L867 D108. The project is in git, pushed to a private GitHub repository
-  L872 D109. Files, paths and reports are spoken like a person
-  L880 D110. Phone alerts: the short spoken version, an icon per kind, high pr…
-  L886 D111. Phone actions through MacroDroid (before the coding planner)
-  L891 D112. Voice training: Jarvis learns the owner's loud, soft, fast and ti…
-  L904 D113. The coding planner: goal, questions, plan, Claude Code step by st…
-  L913 D114. A hologram face on the console that reacts to what Jarvis says
-  L923 D115. Task mode: skills, a background task runner, the permission gate,…
-  L936 D115. The console is now the HUD from the approved preview
-  L953 D116. Fixes from the evening of 2026-12-01: cut-offs, made-up results,…
-  L967 D117. The rest of the evening's list: long numbers, rate-limit rests, t…
-  L979 D118. The last of the evening's slips: stray tasks, losing the thread,…
-  L992 D119. Gemini's voice between Orpheus and the laptop voice (roadmap 2.11)
-  L1006 D122. One brain everywhere (3.7): the phone gets the changing link by i…
-  L1012 D120. WhatsApp replies through WhatsApp Web, approved every time (Roadm…
-  L1023 D121. Browser computer use in Jarvis's own window (Roadmap 3.10 d), off…
-  L1037 D123. Roadmap coach: Jarvis keeps the owner to their roadmap, strictly…
-L1050 D124. Roadmap: only ticked blocks count; the Lease module gets 45 hours…
-  L1058 D125. The Jarvis Android app, server side (Roadmap 3.14)
+  L150 D1. Jarvis is a new, separate Python project
+  L155 D2. Pipecat, self-hosted, for the voice pipeline
+  L160 D3. No state machine; the LLM runs the conversation
+  L165 D4. Interruption handling
+  L170 D5. Speech and LLM stack
+  L175 D6. End of turn = 0.6 seconds of silence
+  L180 D7. Headphones, not hardware voice detection
+  L185 D8. Laptop control through a short list of named tools
+  L190 D9. Hand coding prompts to Claude Code through its link
+  L195 D10. The prompt is pre-filled but never sent automatically
+  L200 D11. Only folders inside one projects folder can be opened
+  L205 D12. Intelligence comes from LLM tool-calling, in two layers
+  L210 D13. Separate Playwright browser first, real Chrome later
+  L215 D14. The browser is never hardcoded
+  L220 D15. Every tool has a 60-second limit
+  L225 D16. Build in Claude Code in VS Code; claude.ai chat is for design and…
+  L230 D17. Three living project docs
+  L235 D18. Run Jarvis from a Python 3.12 venv, with Pipecat pinned to 1.16.0
+  L240 D19. `JARVIS_PROJECTS_DIR` is `D:\` for now
+  L245 D20. Default LLM is `gemini-2.5-flash`, not Pipecat's default
+  L250 D21. Lower the voice-detection loudness gate to 0.2
+  L255 D22. Choose microphone and speaker explicitly in `.env`
+  L260 D23. Play speech in 200 ms chunks
+  L265 D24. Keep the speaker stream fed with silence between replies
+  L270 D25. Use a local chat window to test Jarvis without speaking commands a…
+  L275 D26. Add explicit actions for Claude Code and named Chrome profiles
+  L280 D27. Plan before acting and require a second typed confirmation for des…
+  L285 D28. Use a loopback web console for the assistant experience
+  L290 D29. Do not write long Claude prompts into a project automatically
+  L295 D30. Keep microphone timeouts independent of blocking audio reads
+  L300 D31. The web console speaks its replies with the local Kokoro voice
+  L305 D32. Voice mode listens continuously, but never while Jarvis is speaking
+  L310 D33. Never send recordings without speech to Whisper
+  L315 D34. A phone can be the microphone and speaker, through the web page
+  L320 D35. Remote access is off by default and needs a PIN
+  L325 D36. ngrok is the tunnel for phone testing; a private network is the be…
+  L330 D37. Speak a reply as it is written, sentence by sentence, instead of a…
+  L335 D38. Gemini: fastest model first, automatic fallback, no thinking
+  L340 D39. One live WebSocket instead of polling and fetching
+  L345 D40. A filler reaction and a sassy personality
+  L350 D41. Choose earbuds or another microphone and speaker on the phone
+  L356 D42. Human-style turn taking: wait for unfinished sentences, "go ahead"…
+  L361 D43. Quiet "mm-hmm" while you talk, on the phone by default
+  L366 D44. A longer pause is allowed in the middle of a long stretch of talki…
+  L371 D45. Keep Gemini; a local model would be a fallback, not a speed-up
+  L376 D46. A proper file structure
+  L381 D47. Several model providers, Groq first, chosen in .env
+  L386 D48. Talking over Jarvis (barge-in), on the phone
+  L391 D49. Make the voice only one sentence ahead of what is playing
+  L396 D50. Fixes from the owner's laptop test: browser choice, mishearing, lo…
+  L401 D51. Your own Chrome for sites you want to see; say what really happene…
+  L406 D52. The page handles voice on the laptop too; Jarvis continues where y…
+  L411 D53. Wake Jarvis by name in the console; it sleeps instead of switching…
+  L416 D54. Voice print: Jarvis only listens to the owner's voice
+  L421 D55. Looser name matching, and Jarvis shows what it heard while asleep
+  L426 D56. The newest open page owns voice mode
+  L431 D57. While asleep the recognizer is told to expect "Jarvis", and setup…
+  L436 D58. Transcription moves to Whisper large-v3-turbo on Groq, with the lo…
+  L441 D59. Names said properly: a pronunciation list for the voice
+  L446 D60. A series in the background must not reach Jarvis: no unjudged shor…
+  L451 D61. Jarvis speaks with Orpheus "troy" on Groq and decides for itself w…
+  L456 D62. For your verified voice: the "Jarvis" hint again, and "... wake up…
+  L461 D63. Your voice is separated from background voices a second at a time;…
+  L466 D64. Sleeping and waking are judged by a language model, not phrase lis…
+  L478 D65. Three trust levels: instant, trusted after three approvals, always…
+  L488 D66. What always needs the owner's approval
+  L506 D67. The roadmap and how it is ordered
+  L518 D68. Every larger file starts with a generated map of what is where
+  L528 D69. Wave 1 choices: meaning-based memory from day one, ntfy, the Jarvi…
+  L543 D70. Wave 1 built: quick tools, trust levels, activity log, meaning-bas…
+  L569 D71. Jarvis starts at logon, hidden, in its own window, with a tray icon
+  L579 D72. Keep the sass: a personality reminder at the end of the instructio…
+  L588 D73. Guest mode: friends get Jarvis's voice and personality, never the…
+  L605 D74. One troy request per reply; a backup Groq key
+  L613 D75. Errors in their own log; passes survive restarts; guest language h…
+  L623 D76. Play a channel's latest video, list apps, look at the screen, and…
+  L641 D77. Short commands over a playing video; the calling judge no longer t…
+  L650 D78. Media control through Windows' own media controls
+  L660 D79. Talking over a playing video: other apps turn down, turns end by t…
+  L669 D80. The Jarvis Chrome extension controls the owner's own Chrome
+  L677 D81. Smaller instructions by meaning, the owner's own vocabulary for th…
+  L692 D82. Task mode: copy the design of Gemini Tasks and build it on the Gem…
+  L702 D83. The voice print learns from use and compares against voices it has…
+  L712 D84. Fewer fillers and murmurs: no more "Hmm. Right." on every reply
+  L717 D85. Follow-up offers and short follow-ups (Roadmap 1.2)
+  L722 D86. WhatsApp: reading in Wave 2, replying in Wave 3
+  L730 D87. Cutting Jarvis off needs a clearer match of the owner's voice
+  L736 D88. Screen context: the owner's window goes with every message (Roadma…
+  L741 D89. Gmail, Calendar and Drive, read only, through the gws CLI (Roadmap…
+  L747 D90. WhatsApp Web, read only, through the Jarvis Chrome extension (Road…
+  L753 D91. Two Google accounts (personal and college), a dedicated Jarvis Goo…
+  L763 D92. College deadlines from Moodle's calendar export, with professors'…
+  L772 D93. Moodle alerts: new assignment, one reminder before the deadline, o…
+  L782 D94. Fixes from the owner's first full test run
+  L794 D95. Faster speech, and reading text aloud word for word
+  L801 D96. "Read my screen" pictures the owner's window, even when Jarvis's o…
+  L806 D97. The screen reader survives an overloaded Google, and leaked "</thi…
+  L813 D98. Window tools start COM on their own thread; Claude tested "read my…
+  L818 D99. Wave 2 reshaped; morning briefing and proactivity (2.6, 3.4)
+  L829 D100. Everyday system settings by voice (Roadmap 3.6)
+  L835 D101. Notes and to-dos (Roadmap 2.9)
+  L840 D102. Test mode: the laptop voice while Claude tests
+  L845 D103. Jarvis reads the room, and learns how to behave
+  L854 D104. The weak backup model is gone; current Gemini models are the back…
+  L859 D105. Jarvis's character: Harvey Specter and Mike Ross
+  L865 D106. Coding status (Roadmap 2.8), and planner fixes found while testin…
+  L873 D107. Hand coding tasks to Claude Code, approved by voice (Roadmap 2.7)
+  L881 D108. The project is in git, pushed to a private GitHub repository
+  L886 D109. Files, paths and reports are spoken like a person
+  L894 D110. Phone alerts: the short spoken version, an icon per kind, high pr…
+  L900 D111. Phone actions through MacroDroid (before the coding planner)
+  L905 D112. Voice training: Jarvis learns the owner's loud, soft, fast and ti…
+  L918 D113. The coding planner: goal, questions, plan, Claude Code step by st…
+  L927 D114. A hologram face on the console that reacts to what Jarvis says
+  L937 D115. Task mode: skills, a background task runner, the permission gate,…
+  L950 D115. The console is now the HUD from the approved preview
+  L967 D116. Fixes from the evening of 2026-12-01: cut-offs, made-up results,…
+  L981 D117. The rest of the evening's list: long numbers, rate-limit rests, t…
+  L993 D118. The last of the evening's slips: stray tasks, losing the thread,…
+  L1006 D119. Gemini's voice between Orpheus and the laptop voice (roadmap 2.11)
+  L1020 D122. One brain everywhere (3.7): the phone gets the changing link by i…
+  L1026 D120. WhatsApp replies through WhatsApp Web, approved every time (Roadm…
+  L1037 D121. Browser computer use in Jarvis's own window (Roadmap 3.10 d), off…
+  L1051 D123. Roadmap coach: Jarvis keeps the owner to their roadmap, strictly…
+L1064 D124. Roadmap: only ticked blocks count; the Lease module gets 45 hours…
+  L1072 D125. The Jarvis Android app, server side (Roadmap 3.14)
+  L1083 D126. The skill forge: Jarvis teaches himself new skills (2026-12-04)
+  L1102 D127. Hand gestures, the runtime (Roadmap 3.15)
+  L1113 D128. Short units are said in full (2026-12-08)
+  L1118 D129. Only the owner's hand drives gestures (Roadmap 3.15, 2026-12-08)
+  L1129 D130. The face follows what is heard; finished tasks reach the planner…
+  L1135 D131. Workshop mode: the console reshapes while Jarvis learns a skill (…
+  L1142 D132. Gesture mode never runs on battery, and runs lighter (2026-12-08)
+  L1147 D133. Planning mode: a live, spoken, interruptible plan before anything…
+  L1167 D134. A swipe across the face keeps the owner (2026-12-08)
+  L1171 D135. Face check only at the start; swipes may leave the frame; a bigge…
+  L1183 D136. "Switch on gesture mode" actually switches it on (2026-12-08)
+  L1187 D137. A smaller prompt for the free model limits; the thinking face is…
+  L1195 D138. Swipes reach the window behind Jarvis's console (2026-12-08)
+  L1205 D139. The owner's gesture scheme: tabs, windows, desktops, show desktop…
 END FILE MAP -->
 # Decisions
 
@@ -1065,3 +1079,146 @@ Entries D1 to D16 were carried over on 2026-11-20 from the design chat on claude
 - **Voice hand-over:** an `android-` voice page may now take voice over from the laptop's own listening (a web page still cannot): the laptop's loop is stopped and joined, the app's browser-voice loop starts awake, and when it ends (the app cancels after "go to sleep" or a quiet spell) the laptop listens for its name again and replies go back to the laptop speaker. Not while a plan waits. Taking over from the phone web page works as before (now also dropping the old page's half-heard audio).
 - **Why:** the app needs to sign in once and stay signed in, follow the changing ngrok address (D122), and get installed without a cable.
 - **Tested:** 24 unit tests (`tests/test_android_app.py`): device login, persistence, revoke through another store, wrong PIN and lockout, the token on the API and the socket, the notification button, the APK route, `send_app_link` with a fake sender, the hand-over and back. No real notification sent; not tried live.
+
+### D126. The skill forge: Jarvis teaches himself new skills (2026-12-04)
+- **Decision:** "Jarvis, learn how to X" starts the forge (`jarvis/tools/forge.py`, quick tool `learn_skill`) in the background. The model designs a skill (name, description, arguments, the web domains it needs, 2 to 4 tests that hold for any live data), writes one Python function `run(...)`, and the forge checks and tests it, feeds back what went wrong and lets the model fix it, for at most 4 attempts (`JARVIS_FORGE_ATTEMPTS`). Passing code is shown in the chat and offered on the approval card as `install_skill` (always asks, in `activity.NEVER_TRUSTED`, voice yes allowed). Once installed, it is a quick tool at once, with no restart, found by the usual meaning-based tool choice. Also: `learning_status`, `stop_learning`, `learned_skills`, `show_skill_code`, `forget_skill` (the owner's words must ask for it), and `learn_skill(improve=...)` to change a learned skill starting from its code.
+- **What a learned skill can do:** only look things up: GET requests to its declared domains (at most 3) through `jarvis_skill.fetch_json` / `fetch_text`, plus a short list of pure standard modules. No logins, keys, files, programs, or changing anything. Jobs that need those are declined at the design step ("that needs your bank login").
+- **Four walls** (each tested on its own, `tests/test_forge.py`):
+  1. `check_code` reads the syntax tree: allowed imports only; no name or attribute starting with `_`; no open, eval, exec, compile, getattr, setattr, globals, vars, input...; no module-walking attributes (`.sys`, `.os`, `.modules`, `.environ`, frame attributes...); no text containing `__` (format-string escapes); no code that runs on import; and `run()` must take exactly the spec's arguments, all with defaults.
+  2. `forge_sandbox.py` runs the code in its own `python -I` process with trimmed builtins and an import guard.
+  3. An audit hook (PEP 578), armed just before the skill's code runs, stops programs (subprocess, os.system...), writing, deleting or renaming files, reading any file outside Python's own library, listing folders, ctypes, the registry, and any DNS name or IP address that is not one of the declared domains. Checked live by escaping through `typing.sys.modules`: every route was stopped.
+  4. The parent passes no secrets (the environment is cut to what Windows needs to start Python), an empty temporary working folder, and a time limit (20 s): a runaway loop is killed.
+  Learned skills run in the sandbox for every use, not only in tests. The manifest in `~/.jarvis/learned/<name>.json` keeps the SHA-256 of the approved code: changed code is neither run nor loaded at start-up.
+- **Making it honest** (found in live runs, see T45):
+  - The sandbox writes down every fetch (address, status, time, bytes), refused ones included, even when the skill catches the error. The fix prompt shows it to the model as `network:` lines.
+  - If every failed test was turned away by the service (429, 408, 5xx, unreachable), the code is not blamed. The same code is tested once more after 30 s (`JARVIS_FORGE_SERVICE_WAIT`); if it is still blocked, Jarvis says so and stops, rather than rewriting working code.
+  - A second, independent model call (the judge, `_judge`) reads only the goal, the real answers and the network lines, and decides whether the skill really does the job. Its "no" goes back into the fix loop, and any test corrections are undone (the designer's tests apply again). Corrected tests must keep a check each.
+  - While fixing, the model may add a domain it turned out to need. The owner sees the final list on the approval card.
+- **The owner's place (same day):** the owner lives in India, so every forge model call (designer, coder, judge) is told: times in IST (`Asia/Kolkata`, `JARVIS_TIMEZONE` changes it) converted from whatever the source gives, even for places elsewhere, unless the owner asks for another place's local time; money in rupees; dates day first. The designer is also told to build only what was asked and to check odd inputs loosely, never against an exact sentence. Live: "sunrise and sunset for any city" learned on the third attempt: "Sunrise at 6:57 AM IST, Sunset at 5:59 PM IST" for Mumbai.
+- **Why:** to make Jarvis grow by itself instead of by hand-written tools (the owner asked for a wow factor and impressive code, and prefers models over hand-written rules), without giving model-written code any power beyond reading public information.
+- **Not done:** a console panel showing the forge live (stages, attempts, tests, network trace; `forge.snapshot()` is ready for it; needs an artifact preview first), skills that need a key or a login, and a memory limit for the sandbox process (only the time limit for now).
+- **Tested:** 20 unit tests with a fake model (the fix loop, giving up, declining, the judge catching bent tests, rate limits, renaming clashes with built-in tools, the hash check, loading, forgetting, the start guard) plus the escape attempts. Live, with the real models in a temporary `JARVIS_HOME`: the ISS location on the first attempt (14 s); sunrise and sunset for any city on the second attempt (10 s, the judge caught times left in UTC); crypto prices were blocked by CoinGecko's 429. 860 tests OK.
+
+### D127. Hand gestures, the runtime (Roadmap 3.15)
+- **Date:** 2026-12-04
+- **Asked:** Iron Man style hand gestures (contract and the owner's rules: `gestures.md`; the console panel preview was approved the same day). Numbered D127 because D126 went to the skill forge the same day.
+- **Camera:** `jarvis/vision/gestures.py` opens the camera only in gesture mode. It is picked by name through DirectShow (comtypes, `ICreateDevEnum`; the list order is OpenCV's `CAP_DSHOW` index order): the "HP True Vision FHD Camera", never the virtual "Sharing Camera"; `JARVIS_CAMERA` (an index or part of a name) overrides. 640x480 at 30 fps. The models download first (so the light is not on during a download), then the camera opens. A camera that will not open, or stops giving pictures for a second, ends gesture mode with the reason "camera busy" (or "no camera", "no model"); it never takes Jarvis down. Stopping joins the thread and releases the camera.
+- **MediaPipe 1.3.0 Tasks** (`mediapipe==1.3.0` in requirements; it brings `opencv-contrib-python` 5.1): `vision.GestureRecognizer` (2 hands, 21 points and a canned label each) and `vision.FaceDetector` (BlazeFace short range, every other frame; keypoint 3 is the mouth, the box width is `face_width`), both `RunningMode.LIVE_STREAM` with result callbacks. Models in `~/.jarvis/models/` from the official `storage.googleapis.com/mediapipe-models/.../float16/latest/` files. The frame is flipped before MediaPipe sees it, so the points are already in the owner's view and MediaPipe's handedness is the owner's own hand (it assumes a mirrored selfie image).
+- **HandFrame:** built in the gesture callback with the newest mouth (if under 0.3 s old) and `typing` from `GetLastInputInfo` (input in the last second), ignoring input up to 0.4 s after Jarvis's own key presses. Delay is measured from capture to the recogniser (smoothed); fps and delay on the console refresh once a second, progress in tenths, so the state push stays calm.
+- **Actions** (each in the activity log, source "gesture", names `gesture_*`; refused ones as "refused"): stop → `JarvisState.stop_talking()` (the speaker stops and the next answer is told it was cut off, as with a spoken stop); swipe → Ctrl+Tab / Ctrl+Shift+Tab when chrome, msedge, firefox, Code, explorer or WindowsTerminal is in front, else Alt+Tab / Alt+Shift+Tab; two-finger swipe → Alt+Tab / Alt+Shift+Tab (`SendInput`, Alt held 30 ms before Tab); thumbs up / down / count → `submit_message("yes" | "no" | "option N", speaker="You (gesture)")` only when a plan waits or Jarvis's last message is a question (a count only when it offered options: "1." lists, "option", "which one"), and nobody spoke since; a plan with a level-2 action, a typed confirmation or a screen-only action is never approved by gesture: Jarvis says "Say yes or click Approve for this one." (thumbs down may still cancel it); wave → `wake()` (or starts voice mode when it is off); finger on lips → `go_to_sleep()`.
+- **Gesture mode:** quick tools `gesture_mode(on)` (turning on needs the owner's words to mention gestures, hands or the camera, D118) and `gesture_mode_status`; `POST /api/gestures {"on": bool}` answers with the full state. Battery: unplugging (plugged at the last check, on battery now, checked every 5 s) turns it off with one spoken line; turning it on while on battery when asked is allowed. `state["gestures"]` = on, reason, fps, latency_ms, app, phase, gesture, progress, check, hand, sure (the driving hand's tracking score, 2 decimals, for the panel's "Sure" readout), log (last 8). Hand points go over the live socket as `{"type": "hand", "points", "raw"}` at most 15 a second per connection, only while on (one empty message after turning off).
+- **Recording:** `tools/record_gestures.py [names]` prints prompts and writes HandFrame JSON lines to `tests/data/gestures/<name>.jsonl` (no pictures).
+- **Tested:** 29 unit tests (`tests/test_gestures_runtime.py`) with a fake recogniser, camera, keys, window and battery: tabs vs windows, the log, stop, wake and sleep, answers only to an open question, never a level-2 approval, the battery rule, the state shape, the socket rate, camera errors, start/stop idempotent, own keys not counted as typing, the API. MediaPipe was started on blank images (models downloaded, callbacks give empty HandFrames). Not tried: the real camera, real key presses, the whole thing with the owner's hands.
+
+### D128. Short units are said in full (2026-12-08)
+- **Decision:** `speech.speakable` (every spoken line passes through it) now runs `spoken_units`: "32 h" -> "32 hours" ("1 h" -> "1 hour"; also hr and hrs), "15 min" -> "15 minutes", "2 km/h" -> "2 kilometres per hour". It only touches a number followed by the unit, so "8:00 pm", "H-bomb" and words like "him" or "mint" stay as they are. The screen keeps the short form.
+- **Why:** this morning's briefing ("You're 32 h behind on DSA, 15 h on RHYS build...") was read aloud as "32 H". One place fixes the roadmap lines, the battery ("2 h 15 min left"), gaps and anything a model writes the same way.
+- **Tested:** `tests/test_spoken_units.py` (the exact briefing line from the log, hours with minutes, words left alone).
+
+### D129. Only the owner's hand drives gestures (Roadmap 3.15, 2026-12-08)
+- **Asked:** gestures must act only on the owner's own hand (a guest waving at the laptop must not switch tabs). A face can be recognised, a hand cannot, so the owner is found by face, the owner's body by pose, and a hand is the owner's when its wrist is where the owner's body has a wrist. Contract: `gestures.md`, "Only the owner's hand".
+- **Face print** (`jarvis/vision/faceprint.py`, built like the voice print): OpenCV's own YuNet detector (`cv2.FaceDetectorYN`, five points per face) and SFace recogniser (`cv2.FaceRecognizerSF`, 128 numbers per aligned face), both in the installed `opencv-contrib-python` 5.1. Models from the OpenCV Zoo (Apache-2.0): `face_detection_yunet_2023mar.onnx` (0.2 MB) and `face_recognition_sface_2021dec.onnx` (37 MB), downloaded once to `~/.jarvis/models`. `score(e)` = max(cosine to the average view, mean of the two closest enrolled views). The bar starts at SFace's 0.363 and is calibrated like `build_trained_print`: each enrolled view is scored against the others; the bar sits 0.05 under the lowest, never above 0.363 and never below 0.33. `JARVIS_FACE_THRESHOLD` overrides (still not under 0.33).
+- **Privacy:** only the numbers are kept (`~/.jarvis/faceprint.json`: the average, the ~24 enrolled views, the pose of each, the bar), never a picture; nothing is sent anywhere; "forget my face" deletes the file.
+- **Enrolment by voice:** "learn my face" / "train my face" (quick tool `learn_my_face`; opening the camera needs the owner's own words to mention the face, as D118). Jarvis waits 2 s for its own reply, then speaks 8 prompts (straight, a little left, a little right, chin up, chin down, closer, farther, glasses on or off) and after each one (once it stops talking, plus 0.6 s) keeps 3 good frames 0.3 s apart: exactly one face (a second face with YuNet score 0.6 or more rejects the frame), YuNet score 0.8+, face at least 0.14 of the frame wide, sharp (Laplacian variance of the face at 112 px ≥ 35), and still the same person as the first views (cosine ≥ 0.2). A bad frame gets a spoken hint at most every 4 s ("Just you in the picture, please", "Come a little closer", "Hold still"); a step with no good frame in 12 s is skipped; fewer than 9 good views saves nothing. With gesture mode on it uses its frames (10 a second); with it off it opens the camera just for this and releases it after; turning gesture mode on meanwhile takes the camera over. "Forget my face" (`forget_my_face`) deletes the print. Progress: `state["gestures"]["face"] = {"enrolled", "training": {"step", "of", "prompt", "shots"} | None}`.
+- **Whose hand** (`jarvis/vision/owner.py`, pure): MediaPipe `PoseLandmarker` (pose_landmarker_lite, 3 poses, live stream) about 10 times a second; YuNet + SFace about 5 times a second on a worker thread (latest frame only, never holding up the camera loop). The owner's face = the face that matches the print; between checks it is followed by overlap (IoU ≥ 0.3) and re-checked every 0.4 s; a followed face scoring under 0.2 is someone else at once; unconfirmed for 1 s, the owner is dropped. The owner's pose = the pose with nose and eyes inside the owner's face box (padded 25%). Each pose result judges the hands of the same frame (by timestamp; a pose that arrives before its hands waits for them): a hand is the owner's when its wrist (hand point 0) is within 0.6 hand sizes of an owner pose wrist (15/16) and its handedness agrees (when MediaPipe is at least 0.6 sure). Hands are followed frame to frame by nearest wrist, so the judgement carries over to the 30 fps hand frames until the next pose (crossing hands are sorted out by the next pose); a judgement older than 1 s no longer counts. When one owner wrist is hidden, a hand far from the visible one is not judged (it may be the hidden one).
+- **Gate:** only owner hands reach the recogniser (so only they reach the console skeleton); the mouth for "finger on lips" is taken only from a face inside the owner's box. No confirmed owner: no gestures. No face print yet: every hand works as before and the panel says "Face not learned: say 'learn my face'"; `JARVIS_GESTURES_OWNER_ONLY=strict` blocks all gestures until the face is learned, `=off` turns the gate off. `state["gestures"]["owner"]` = "you" | "not you" (a hand in view was judged someone else's) | "no face" | "not learned" (None while off with a print, or with the gate off). Console: a chip in the Gestures header ("You ✓" green, "Not your hand" / "I don't see you" amber, "Face not learned" muted) and a line with the enrolment prompt and step.
+- **Mirroring:** frames are mirrored before MediaPipe (D127), so the pose model sees a mirror image and its "left wrist" (15) is the owner's right. Worked out from how the two models are trained, not yet seen on camera; `JARVIS_POSE_SIDES=plain` swaps it if the live test shows otherwise (symptom: "not you" on the owner's own hand when it is close to the body).
+- **Cost** (Ryzen 7 5825U, synthetic 640x480 frames, the whole engine at 30 fps): hands stay at 30 frames a second; the camera-loop submit 1.0 to 1.1 ms a frame; the gate 0.1 ms a frame; face look (YuNet at 320x240) about 5.5 ms, 5 a second, on its own thread; SFace about 10 ms per face checked (the owner about every 0.4 s; every face only while the owner is not found); pose lite about 14 ms, 10 a second, on MediaPipe's thread; the hand model alone about 13 ms. Gating adds about 2% of the CPU (16 threads) over gestures without it. Face, pose and face ID run only once a face print exists.
+- **Tested:** `tests/test_faceprint.py` (26: shot quality, calibration, score, save/load/forget, the enroller with a fake clock, ownership with an owner and a guest, crossing hands, the face lost and regained, handedness disagreement, a hidden wrist, following a face between checks, the mouth, the gate modes; one test runs the two real OpenCV models on a blank picture) and 9 more in `tests/test_gestures_runtime.py` (gate in the runtime, owner-only hand points, learning with and without gesture mode, the camera hand-over, a guest in the picture, forget and the quick tools, camera busy), plus the panel chip in `tests/test_gesture_panel.py`. 977 tests OK, 1 skipped. Not tried: the real camera, the owner's face, real poses.
+
+### D130. The face follows what is heard; finished tasks reach the planner (2026-12-08)
+- **Seen live (8 Dec morning):** while Jarvis was still reading the finished morning catch-up, the owner asked something else and the planner failed (Gemini proposed `open_app` without a name). The face went sad at once, over unrelated words; the apology was spoken later. When the catch-up ended, the sad look came back for about 2 s (face.js keeps a look through speech and lingers it at the end). Then "give me the morning catch-up", just after it finished, got "what do you want included?" instead of its results.
+- **Face:** each reply's look travels with its speech stream (`Speaker.say(text, face=)`, `SpeechStream.set_face`). The speaker calls `on_stream_start` as a reply's first audio goes out; the server then shows that reply's look. Anything spoken without a look (alerts, task updates, reminders) brings the face back to neutral, so an old look never sits on unrelated words. A streamed reply whose look arrives after it started shows it at once. Speakers without the hook (test fakes) keep the old timing. Lip sync stays as it is (the owner said not to change it now).
+- **Catch-up question:** tasks finished in the last 3 hours (`RECENT_RESULT_HOURS`) and their results are in the planner's background context even when no task is running, with the rule: asked for one, tell its result; don't ask what to include or start it again unless asked for a fresh run.
+- **Failed requests are kept:** a request the planner fails on is now saved in the history with the failure shown, so "try again" knows what to retry and the owner can see later what was asked (the 11:05 request that morning was lost this way).
+
+### D131. Workshop mode: the console reshapes while Jarvis learns a skill (2026-12-08)
+- **What:** while a forge job runs (D126), the console turns into a workshop by itself. The Skill forge panel [09] opens in the centre. The core shrinks to a card (face, state, conversation, voice and typing) at the top of the left column, with Protocols under it. Telemetry, deadlines and reminders step aside. The forge panel shows the stage rail (design, write, check, test, fix, judge, review, install), the code with new lines marked after a fix, the four sandbox walls (the audit hook turns red when a domain was refused), each test's real answer, every fetch, the judge's verdict and the job's story. About 2.6 s after the skill is installed, refused or fails, everything moves back. "CONSOLE ↩" leaves the workshop early. A page opened after a job had already ended doesn't reopen it.
+- **Learned skills** join the Protocols as P-05, P-06... ("Use my city sun times skill.").
+- **How:** the server state carries `forge: {job, skills}` (`forge.snapshot()` now includes the code, test answers, fetches, verdict, zone, `id` and `ended`; `forge.learned_list()`). The forge logs a "judge" stage. hud.js moves the two panels and toggles `.forge` on `.app`. The page re-reads the state through the existing change-only push, so nothing polls the forge.
+- **Also:** the console runs edge to edge (6 px side padding, no 1340 px cap), as in the approved preview. The faint dark box around the face is gone: the core panel is now solid and the scanline layer over the screened face is removed (T48).
+- **Approved:** as the "Jarvis Forge Flow" preview (artifact), with the owner's layout changes (core and protocols on the left, the forge in the middle, a taller code box). Checked headless with a faked forge run at 1366×768 and 390 px wide: no page errors, no sideways scroll.
+
+### D132. Gesture mode never runs on battery, and runs lighter (2026-12-08)
+- **Why:** on 2026-12-08 the laptop switched itself off four times while on battery at 30–55% charge. Windows logged Kernel-Power 41 with bugcheck 0 and no dump: a power cut, not a software crash. Twice it happened 30–84 s after gesture mode turned the camera on, and once during a full test run. Plugged in, the same loads ran fine. The battery or power supply can't keep up with sudden full-processor load.
+- **What:** "gesture mode on" and "learn my face" on battery are refused with "plug in first". The earlier override when asked (D127) is gone. Unplugging still turns gesture mode off. The camera runs at 15 fps (was 30): hands about 15 a second, faces about 7, pose about 5, face ID about 2.5. Recognition is time-based, so the gesture thresholds are unchanged.
+- **Also:** heavy work (tests, restarts, camera) is only started while on the charger.
+
+### D133. Planning mode: a live, spoken, interruptible plan before anything runs (2026-12-08) — built
+- **Status:** the owner approved the look in the "Jarvis Planning Mode" preview (the console zones out, blurs and drifts back; the plan overlays it; once the overlay is up the console fades away completely). Built the same evening; live on the next restart.
+- **Rules (the owner's words, short):**
+  - **Planning mode opens whenever we plan anything.** Jarvis decides when to switch screens.
+  - The plan **builds live as a journey map** (road with stops, phases as colour bands, a lock on steps that will ask first), one point at a time while he thinks. Not flash cards.
+  - **He thinks out loud:** the same sentence is spoken and shown as a caption. A point appears only after the sentence about it has been said.
+  - **The owner can interrupt at any moment** and change steps in real time, like planning with a person.
+  - **Only when the owner confirms** does the cards view (Task view, D115 progress) open and the steps run.
+- **What was built:**
+  - `jarvis/tools/planning.py`: the open plan (a `Draft`), the quick tool `plan_it` (a do-it tool, always on offer through a context hook, and named in the chat model's instructions), the revision loop, `snapshot()` for the console.
+  - The model writes **one JSON object per line** (goal, say, add, edit, insert, remove, reply, finish, confirm, cancel) through the new `Planner.ask_stream` (`complete_stream` on both providers; fails over only before the first word, like D49; `StopStreaming` cuts a writer off). `OpReader` copes with one-per-line, pretty-printed or fenced output. A second thread applies the ops one at a time and waits for each sentence to be spoken (`MIN_DWELL` 0.9 s, at most 12 s per sentence).
+  - **Interrupting:** while a plan is open, `JarvisState.submit_message` hands every message to `planning.talk` (the chat model is not asked). It stops the voice, bumps the writer's `epoch` so the old stream stops, and starts a new streamed answer that gets the numbered plan so far, the recent talk and the owner's words, and is told whether the plan was finished. Phone barge-in (D48) and the open-palm gesture (D127) call `planning.pause()`; the Talk over Jarvis button and Carry on use `/api/planning/pause|resume`. A plan cut in on is **kept** as a draft, unlike an approval plan (D48).
+  - **Confirming:** `/api/planning/confirm` or a spoken "confirm". The code, not the model, decides: only a finished plan, and a spoken confirm only when the owner's words sound like one (`CONFIRM_WORDS`). The plan becomes a task through `tasks.start_prepared` (no second planning call); every step still goes through the permission gate (D115): level 2 steps ask each time.
+  - State: `snapshot()` gains `planning` (goal, phases, points with stable ids, caption with a sequence number, status) and `tasks` (`tasks.snapshot()`: running and recently finished). Console: `static/planning.js` + `planning.css` + a `#planning` layer in index.html, driven by state diffs; classes `plan-out` / `plan-gone` on `.app` do the transition.
+- **Limits:**
+  - Barge-in by voice works on the phone only (D48). On the laptop the microphone is closed while Jarvis speaks, so interrupting there needs earbuds, a typed message or the button.
+  - Plans are written by the model; a fast model sometimes edits a step where the owner meant an insert. The owner can say it again.
+  - Steps run through the existing task runner, so a plan step the tools cannot do fails there, not at planning time.
+  - Verified: 31 new tests (`tests/test_planning.py`), the whole suite (1025), a live model writing and revising plans, and the real chat model opening a plan for three goals but not for "what's two plus two". Not verified: the animation and the voice in the real console in a browser.
+
+### D134. A swipe across the face keeps the owner (2026-12-08)
+- **Why:** swiping left or right moves the hand across the face. A face check that lands then scores the half-covered face very low against the face print, and anything under 0.2 counted as "someone else in the owner's place". The owner was dropped mid-swipe, the hand was filtered out, and the swipe broke.
+- **What:** when one of the owner's own hands (already judged by the pose wrists or face distance) covers at least 15% of the owner's face box, the face counts as "covered" for 0.6 s. A low score while covered keeps following the face, unconfirmed, and the owner stays seen for up to 2.5 s after the last confirmation. A low score with no owner hand in front still means someone else. A hand parked over the face loses the owner after 2.5 s.
+
+### D135. Face check only at the start; swipes may leave the frame; a bigger gesture area (2026-12-08)
+- **Why:** swipes still failed after D134. The owner asked that the face be recognised only when gesture mode starts, then only the hand followed, and pointed out that in a swipe the hand moves off camera.
+- **What:**
+  - **Face at the start only.** Gesture mode confirms the owner's face once. From then on, every hand is followed, and the face check and pose model stop, which also lightens the load. A new "gesture mode on" checks the face again. Hands are ignored until that first confirmation.
+  - **Off-frame swipes count.** A stroke whose hand vanishes near the edge it was heading for (within 0.15), or that loses tracking for 0.3 s, is judged at once by the usual distance, speed and straightness rules, and fires without the wave wait. A slow drift off the edge still does nothing.
+  - **Bigger gesture area.** The active area is 0.03–0.97 wide and 0.05–0.95 high (was 0.12–0.88 and 0.10–0.90).
+  - **Fast swipes at 15 fps.** Replaying 240 realistic swipes at the camera's real 15 fps found three more causes. Only 175 were recognised. The fixes:
+    - A hand may move up to 0.45 of the frame between two frames and still be the same hand (was 0.25). A fast swipe was being split into two hands.
+    - The hand's pose in the 0.3 s before a stroke counts toward "open hand", because fast motion blurs the fingers.
+    - A stroke cut short by the hand leaving needs 0.15 of the frame width (not 0.25).
+  - **Result:** 232 of 240 recognised. The misses are a 0.15 s swipe that vanishes mid-frame, and a slow, short drift. Holds, the wave, the two-finger swipe and the "nothing" cases (slow drift, fist swipe, a hand dropping out of view) all still behave at 15 fps. An end-to-end runtime test shows fast swipes across the face and off the frame pressing Ctrl+Tab and Ctrl+Shift+Tab in Chrome.
+
+### D136. "Switch on gesture mode" actually switches it on (2026-12-08)
+- **Why:** at 18:24 the owner said "Switch on gesture mode". The model called gesture_mode_status, got "off", and replied "Gesture mode is now on". The owner's follow-up, "No, it's not on, switch it on", reached gesture_mode, but the camera-consent check (D118) read only that last sentence. It had no "gesture", "hand" or "camera", so the check refused twice.
+- **What:** the consent check also reads the owner's previous message or two (`tools.recent_owner_messages`, set by the planner). The camera still opens only on the owner's own words. The tool descriptions now say gesture_mode is the one that switches, and gesture_mode_status only reports.
+
+### D137. A smaller prompt for the free model limits; the thinking face is used (2026-12-08)
+- **Why:** on 2026-12-08 Groq refused 58 requests for its per-minute token limit (7–21 on other days), and Gemini timed out 11 times. Replies took 20–40 s and fell through to the weakest backup model. That model got gesture mode wrong (D136). A request carried about 5,800 tokens, sent twice when a tool is used.
+- **What:**
+  - The core instruction was rewritten at half the length (11,800 to 6,100 characters), keeping every rule.
+  - The history sent is the last 6 turns, each at most 400 characters (was 10 and 500; the newest tool results still keep 1,500). `JARVIS_HISTORY_TURNS` still overrides.
+  - A request is now about a third smaller: the system message is about 3,100 tokens (was about 4,500), plus a shorter history.
+- **Face:** the owner chose to use the existing thinking portrait as it is. The face shows it while Jarvis is thinking (face.js), unless an answer's look is still being held.
+
+### D138. Swipes reach the window behind Jarvis's console (2026-12-08)
+- **Why:** swipes were recognised and logged as "Next tab · Chrome", but nothing changed. The owner watches Jarvis's console while gesturing, and the console is itself a one-tab Chrome window, so Ctrl+Tab went to the console. The window watcher also knew the console only by its old title ("JARVIS // Desktop Assistant"), so it counted the console as the owner's working window.
+- **What:**
+  - When the window in front is Jarvis's console, a swipe brings the next real window behind it to the front, then acts on it: Ctrl+Tab or Ctrl+Shift+Tab when it has tabs, else window switching.
+  - The "real window" is visible, not minimised, titled, not a tool or owned window, and not Jarvis.
+  - Windows allows the switch right after a key event, so an F24 press goes first. A lone Alt, the usual trick, was tried; an F24 press works and no app uses that key.
+  - There is a 0.35 s wait for the window to take focus.
+  - Both console titles are in `screen.JARVIS_TITLES`.
+- **Tested:** on the real desktop, with a throwaway Chrome window holding two blank tabs behind the console, swipe right, left and right switched its tabs each time. A Tk test window turned out to swallow plain Ctrl+Tab itself, so it can't be used as a recorder.
+
+### D139. The owner's gesture scheme: tabs, windows, desktops, show desktop (2026-12-08)
+- **Why:** the owner chose a clearer scheme. The open-hand swipe that switched tabs or windows by the app in front was confusing, and the open palm fired "stop" every time a hand was raised before a swipe (7 times in 20 s).
+- **What:**
+
+  | Gesture | Action | Keys |
+  |---|---|---|
+  | Open palm held 0.5 s | stops Jarvis mid-sentence, only while he is talking (`Recognizer.stop_armed`, set each frame from the speaker); otherwise nothing | — |
+  | Two-finger swipe left / right | previous / next tab, in the window behind the console when the console is in front (D138) | Ctrl+Shift+Tab / Ctrl+Tab |
+  | Pinch, then throw left / right | previous / next window | Alt+Shift+Tab / Alt+Tab |
+  | Four-finger swipe (four fingers out, thumb either way) | previous / next virtual desktop | Ctrl+Win+Left / Right |
+  | Open hand dropped fast | show the desktop; again brings everything back | Win+D |
+
+  - **Pinch:** the thumb tip within 0.35 hand sizes of the index tip (released at 0.5), with the index tip at least 1.1 hand sizes from the wrist. Without that, a fist's thumb resting on the curled index counted as a pinch.
+  - **Which sideways gesture:** the pose over the stroke and the 0.3 s before it decides. A pinch wins, then two fingers, then four.
+  - **Hand down:** a drop of at least 0.22 of the frame height within 0.6 s, averaging 0.9 frame heights a second or more. It must be mostly straight (sideways at most 0.6 of the drop), with four fingers out for at least 60% of the move. It starts from a hand tracked for 0.1 s, and it may leave the bottom of the frame.
+  - Thumbs, counts, wave and finger on lips are unchanged.
+- **Tested:**
+  - At 15 fps, 288 of 288 sideways strokes were recognised as the right kind (two-finger, pinch, four-finger; 4 paths, 3 speeds, 2 sizes, ending inside or off the frame), and 36 of 36 hand-down moves.
+  - These did nothing: a slow lowering, a relaxed hand or fist dropped, a diagonal move, a fist moved sideways, an open palm held while Jarvis is quiet.
+  - On the real desktop, Win+D twice showed the desktop and brought it back, and Alt+Tab switched windows. Ctrl+Win+arrows had nothing to do: the owner has one virtual desktop (Win+Ctrl+D makes another).
