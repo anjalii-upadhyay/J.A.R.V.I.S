@@ -1,9 +1,11 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L30-59 class ValidationTests
-# L62-95 class TrustTests
-# L98-135 class BridgeTests
-# L182-251 class ExtensionSendLogicTests
-# L254-258 class ExtensionWiringTests
+# L32-61 class ValidationTests
+# L64-97 class TrustTests
+# L100-137 class BridgeTests
+# L189-272 class ExtensionSendLogicTests
+# L275-279 class ExtensionWiringTests
+# L286-315 class OpenChatToolTests: D144: "open Om's chat" opens it (WhatsApp Web is opened and waited for…
+# L318-350 class ExtensionReloadTests: D151: Jarvis reloads its Chrome extension when the files on disk change…
 # ==== END FILE MAP ====
 """Roadmap 3.11 (D120): WhatsApp replies. Drafted by the model, approved by the owner every time, sent by the
 Jarvis extension in WhatsApp Web. Nothing here talks to a real WhatsApp: the Python side uses a fake bridge, and the
@@ -166,6 +168,11 @@ function fakeDom(o) {
     const result = await api.send(dom, s.chat, s.text);
     out[name] = { result, log };
   }
+  out.opens = {};
+  for (const [name, s] of Object.entries(JSON.parse(process.argv[3] || "{}"))) {
+    const { dom, log } = fakeDom(s.page);
+    out.opens[name] = { result: await api.open(dom, s.chat), log };
+  }
   out.pick = {
     exact: api.pickChat(["Mom", "Mom's office", "Mom"], "mom"),
     words: api.pickChat(["Rishi Upadhyay", "Rishikesh trip"], "Rishi"),
@@ -195,7 +202,12 @@ class ExtensionSendLogicTests(unittest.TestCase):
             "unconfirmed": {"chat": "Mom", "text": text, "page": {"open": "Mom", "neverAppears": True}},
             "signed_out": {"chat": "Mom", "text": text, "page": {"signedIn": False}},
         }
-        run = subprocess.run(["node", "-e", HARNESS, str(SEND_JS), json.dumps(scenarios)],
+        opens = {
+            "ok": {"chat": "Om", "page": {"results": ["Om Koltay", "Rishi"]}},
+            "ambiguous": {"chat": "Rishi", "page": {"results": ["Rishi Upadhyay", "Rishi Kumar"]}},
+            "signed_out": {"chat": "Om", "page": {"signedIn": False}},
+        }
+        run = subprocess.run(["node", "-e", HARNESS, str(SEND_JS), json.dumps(scenarios), json.dumps(opens)],
                              capture_output=True, text=True, encoding="utf-8", timeout=30)
         if run.returncode != 0:
             raise AssertionError(run.stderr)
@@ -242,6 +254,15 @@ class ExtensionSendLogicTests(unittest.TestCase):
         self.assertFalse(self.out["signed_out"]["result"]["sent"])
         self.assertIn("not signed in", self.out["signed_out"]["result"]["reason"])
 
+    def test_open_chat_opens_one_match_and_types_nothing(self):  # D144
+        ok = self.out["opens"]["ok"]
+        self.assertEqual(ok["result"], {"opened": True, "chat": "Om Koltay"})
+        self.assertIsNone(ok["log"]["typed"])
+        self.assertEqual(ok["log"]["sent"], 0)
+        self.assertFalse(self.out["opens"]["ambiguous"]["result"]["opened"])
+        self.assertIsNone(self.out["opens"]["ambiguous"]["log"]["opened"])
+        self.assertIn("not signed in", self.out["opens"]["signed_out"]["result"]["reason"])
+
     def test_name_matching(self):
         pick = self.out["pick"]
         self.assertEqual(pick["exact"], {"title": "Mom"})
@@ -260,3 +281,70 @@ class ExtensionWiringTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OpenChatToolTests(unittest.TestCase):
+    """D144: "open Om's chat" opens it (WhatsApp Web is opened and waited for by the extension)."""
+
+    def test_opens_and_reports_the_real_chat_name(self):
+        reply = {"ok": True, "result": {"opened": True, "chat": "Om Koltay"}}
+        with mock.patch.object(chrome_bridge.BRIDGE, "call", return_value=reply) as call:
+            self.assertEqual(chrome_bridge.whatsapp_open_chat("Om"), "Opened the WhatsApp chat with Om Koltay.")
+        call.assert_called_once_with("whatsapp_open", {"chat": "Om"}, timeout=chrome_bridge.WHATSAPP_TIMEOUT)
+
+    def test_waits_long_enough_for_whatsapp_to_load(self):
+        self.assertGreater(chrome_bridge.WHATSAPP_TIMEOUT, 45)
+        self.assertGreater(chrome_bridge.SEND_TIMEOUT, 45)
+
+    def test_refusals_and_an_old_extension_are_explained(self):
+        with mock.patch.object(chrome_bridge.BRIDGE, "call",
+                               return_value={"ok": True, "result": {"opened": False, "reason": "no chat named \"X\""}}):
+            self.assertIn("couldn't open", chrome_bridge.whatsapp_open_chat("X"))
+        with mock.patch.object(chrome_bridge.BRIDGE, "call", return_value={"ok": False, "error": "Unknown command: whatsapp_open"}):
+            self.assertIn("chrome://extensions", chrome_bridge.whatsapp_open_chat("X"))
+        with mock.patch.object(chrome_bridge.BRIDGE, "call", return_value={"ok": True, "result": {"opened": True, "chat": ""}}) as call:
+            self.assertEqual(chrome_bridge.whatsapp_open_chat(" "), "WhatsApp Web is open and in front.")  # "open WhatsApp"
+        call.assert_called_once_with("whatsapp_open", {"chat": ""}, timeout=chrome_bridge.WHATSAPP_TIMEOUT)
+        with mock.patch.object(chrome_bridge.BRIDGE, "call", return_value={"ok": True, "result": {"opened": True, "chat": ""}}) as call:
+            self.assertEqual(chrome_bridge.whatsapp_open_chat("WhatsApp"), "WhatsApp Web is open and in front.")
+        call.assert_called_once_with("whatsapp_open", {"chat": ""}, timeout=chrome_bridge.WHATSAPP_TIMEOUT)
+
+    def test_background_waits_for_whatsapp_and_has_the_open_command(self):
+        background = (ROOT / "extension" / "background.js").read_text(encoding="utf-8")
+        self.assertIn("async whatsapp_open(args)", background)
+        self.assertEqual(background.count("await whatsAppTab("), 3)  # read, send and open all wait for the page
+
+
+class ExtensionReloadTests(unittest.TestCase):
+    """D151: Jarvis reloads its Chrome extension when the files on disk changed since it last connected."""
+
+    def run_check(self, before):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as folder:
+            stamp = Path(folder) / "extension_fingerprint.txt"
+            if before is not None:
+                stamp.write_text(before, encoding="utf-8")
+            bridge = mock.Mock()
+            bridge.call.return_value = {"ok": True, "result": {"reloading": True}}
+            with mock.patch.object(chrome_bridge, "home", return_value=Path(folder)):
+                reloaded = chrome_bridge.reload_if_changed(bridge, delay=0)
+            return reloaded, bridge, stamp.read_text(encoding="utf-8")
+
+    def test_changed_files_reload_once(self):
+        reloaded, bridge, saved = self.run_check("old")
+        self.assertTrue(reloaded)
+        bridge.call.assert_called_once_with("reload_extension", {}, timeout=5)
+        self.assertEqual(saved, chrome_bridge.extension_fingerprint())
+
+    def test_unchanged_or_first_run_does_nothing(self):
+        for before in (chrome_bridge.extension_fingerprint(), None):
+            reloaded, bridge, _ = self.run_check(before)
+            self.assertFalse(reloaded)
+            bridge.call.assert_not_called()
+
+    def test_the_extension_can_reload_and_reuses_the_open_tab(self):
+        background = (chrome_bridge.EXTENSION_DIR / "background.js").read_text(encoding="utf-8")
+        self.assertIn("async reload_extension()", background)
+        self.assertIn("lastAccessed", background)  # several WhatsApp tabs: the one used last, never a new one

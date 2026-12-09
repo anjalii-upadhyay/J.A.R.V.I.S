@@ -45,6 +45,7 @@ class ListenService : Service() {
     private var thread: Thread? = null
     @Volatile private var running = false
     @Volatile private var session: VoiceSession? = null
+    @Volatile private var phoneLink: PhoneLink? = null
     @Volatile private var silenced = false
     @Volatile private var resetDetector = false
     @Volatile private var lastDetection = 0L
@@ -67,6 +68,7 @@ class ListenService : Service() {
             }
             ACTION_RELOAD -> {
                 session?.stop()
+                phoneLink?.reload() // the poll for phone commands must use the new address too
                 return START_STICKY
             }
         }
@@ -86,6 +88,8 @@ class ListenService : Service() {
             wakeLock = (getSystemService(Context.POWER_SERVICE) as PowerManager)
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Jarvis:listening").apply { acquire() }
             thread = Thread({ listen() }, "Jarvis microphone").apply { start() }
+            // Phone commands (torch, alarms, ...) arrive whenever the service runs, asleep or woken.
+            phoneLink = PhoneLink(this, prefs).also { it.start() }
         }
         return START_STICKY
     }
@@ -96,6 +100,8 @@ class ListenService : Service() {
         Live.status = "Not listening"
         Live.score = 0f
         session?.stop()
+        phoneLink?.stop()
+        phoneLink = null
         thread?.interrupt()
         recordingCallback?.let { (getSystemService(Context.AUDIO_SERVICE) as AudioManager).unregisterAudioRecordingCallback(it) }
         wakeLock?.let { if (it.isHeld) it.release() }

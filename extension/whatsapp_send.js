@@ -46,6 +46,35 @@
     return { error: `no chat named "${wanted}" was found in WhatsApp.` };
   }
 
+  // Open the chat named `chat` (search, one match, click, wait for its header). {title} or {error}. Shared by send and
+  // open (D144); the chat already open is used as it is.
+  async function openByName(dom, chat) {
+    let title = clean(dom.openTitle());
+    if (!(title && norm(title) === norm(chat))) {
+      const titles = await dom.search(chat);
+      const pick = pickChat(titles, chat);
+      if (pick.error) return { error: pick.error };
+      if (!dom.openChat(pick.title)) return { error: `could not open the chat "${pick.title}".` };
+      title = "";
+      for (let waited = 0; waited < 4000 && title !== pick.title; waited += 200) {
+        await dom.sleep(200);
+        title = clean(dom.openTitle());
+      }
+      if (title !== pick.title) return { error: `the chat that opened was "${title || "none"}", not "${pick.title}".` };
+    }
+    if (!titleMatches(title, chat)) return { error: `the open chat "${title}" does not match "${chat}".` };
+    return { title };
+  }
+
+  // The owner asked to open a chat (D144): open it and nothing else. Its messages show as read to the sender.
+  async function open(dom, chat) {
+    if (!clean(chat)) return { opened: false, reason: "no chat was named." };
+    if (!dom.signedIn()) return { opened: false, reason: "WhatsApp Web is not signed in yet, or is still loading." };
+    const found = await openByName(dom, chat);
+    if (found.error) return { opened: false, reason: found.error };
+    return { opened: true, chat: found.title };
+  }
+
   const refuse = (reason, extra) => Object.assign({ sent: false, reason }, extra || {});
 
   async function send(dom, chat, text) {
@@ -54,20 +83,9 @@
     if (!wanted) return refuse("the message is empty.");
     if (!dom.signedIn()) return refuse("WhatsApp Web is not signed in yet, or is still loading.");
 
-    let title = clean(dom.openTitle());
-    if (!(title && norm(title) === norm(chat))) {
-      const titles = await dom.search(chat);
-      const pick = pickChat(titles, chat);
-      if (pick.error) return refuse(pick.error);
-      if (!dom.openChat(pick.title)) return refuse(`could not open the chat "${pick.title}".`);
-      title = "";
-      for (let waited = 0; waited < 4000 && title !== pick.title; waited += 200) {
-        await dom.sleep(200);
-        title = clean(dom.openTitle());
-      }
-      if (title !== pick.title) return refuse(`the chat that opened was "${title || "none"}", not "${pick.title}".`);
-    }
-    if (!titleMatches(title, chat)) return refuse(`the open chat "${title}" does not match "${chat}".`);
+    const found = await openByName(dom, chat);
+    if (found.error) return refuse(found.error);
+    const title = found.title;
 
     if (clean(dom.boxText())) return refuse(`the message box in "${title}" already has a draft; I left it alone.`, { chat: title });
     if (!dom.typeText(wanted)) return refuse("could not find the message box.", { chat: title });
@@ -125,7 +143,15 @@
         )
       ).find((el) => visible(el) && !el.closest("#main"));
     const composeBox = () => doc.querySelector('#main footer [contenteditable="true"]');
-    const rows = () => Array.from(doc.querySelectorAll('#pane-side [role="listitem"], #pane-side [role="row"]'));
+    // Chat rows in the left column, the visible ones only (D151): while searching, WhatsApp shows the results over the
+    // normal list, and clicking the hidden copy of a chat underneath opened nothing.
+    const rows = () =>
+      Array.from(doc.querySelectorAll('#side [role="listitem"], #side [role="row"], #pane-side [role="listitem"], #pane-side [role="row"]'))
+        .filter((row, index, all) => all.indexOf(row) === index && !row.closest("#main"))
+        .filter((row) => {
+          const box = row.getBoundingClientRect();
+          return box.height > 0 && box.bottom > 0 && box.top < (window.innerHeight || 2000);
+        });
     const rowTitle = (row) => {
       const span = row.querySelector("span[title]");
       return span ? clean(span.getAttribute("title")) : "";
@@ -145,9 +171,21 @@
     }
 
     function click(el) {
-      for (const type of ["mousedown", "mouseup", "click"]) {
-        el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window }));
-      }
+      // Like a real mouse (D151): at the element's centre, on whatever is actually on top there, with pointer events
+      // first (WhatsApp's list reacts to pointer and mouse down, not only to "click").
+      const box = el.getBoundingClientRect();
+      const x = box.left + Math.min(box.width / 2, 120);
+      const y = box.top + box.height / 2;
+      const hit = (doc.elementFromPoint && doc.elementFromPoint(x, y)) || el;
+      const target = el.contains(hit) || hit.contains(el) ? hit : el;
+      const at = { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y, button: 0, buttons: 1 };
+      const Pointer = typeof PointerEvent === "function" ? PointerEvent : MouseEvent;
+      target.dispatchEvent(new Pointer("pointerover", at));
+      target.dispatchEvent(new Pointer("pointerdown", { ...at, pointerType: "mouse", isPrimary: true }));
+      target.dispatchEvent(new MouseEvent("mousedown", at));
+      target.dispatchEvent(new Pointer("pointerup", { ...at, buttons: 0, pointerType: "mouse", isPrimary: true }));
+      target.dispatchEvent(new MouseEvent("mouseup", { ...at, buttons: 0 }));
+      target.dispatchEvent(new MouseEvent("click", { ...at, buttons: 0 }));
     }
 
     return {
@@ -176,7 +214,7 @@
       openChat(title) {
         const row = rows().find((item) => rowTitle(item) === title);
         if (!row) return false;
-        click(row.querySelector('[role="gridcell"]') || row.querySelector("span[title]") || row);
+        click(row.querySelector('[role="gridcell"]') || row);
         return true;
       },
       boxText: () => textOf(composeBox()),
@@ -216,7 +254,7 @@
     };
   }
 
-  const api = { clean, norm, wordsMatch, titleMatches, pickChat, send, pageDom };
+  const api = { clean, norm, wordsMatch, titleMatches, pickChat, send, open, pageDom };
   root.jarvisWhatsApp = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : self);

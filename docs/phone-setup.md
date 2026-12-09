@@ -1,14 +1,18 @@
 <!-- FILE MAP (python tools/file_map.py refreshes it)
-L21 1. Install and allow
-L30 2. Make one macro called "Jarvis"
-  L34 Trigger
-  L38 Local variables
-  L45 Actions
-L72 3. Give Jarvis the link
-L83 4. Try it
-L89 If something does not work
+L25 1. Install and allow
+L34 2. Make one macro called "Jarvis"
+  L38 Trigger
+  L42 Local variables
+  L49 Actions
+L76 3. Give Jarvis the link
+L87 4. Try it
+L93 If something does not work
 END FILE MAP -->
 # Connecting your Android phone to Jarvis
+
+> **Update (D147): the Jarvis Android app now does all of this by itself.** Open the app and keep it listening: Jarvis
+> sends it the commands (torch, battery, location, sound modes, alarms, timers, volume, ring) and no MacroDroid is needed.
+> The MacroDroid setup below is optional now: Jarvis only uses it when the app is not connected.
 
 With this, Jarvis can find your phone (it rings at full volume even on silent and locked), set alarms and timers,
 switch silent, vibrate and Do Not Disturb, set the volume, turn the flashlight on or off, tell you the phone's battery

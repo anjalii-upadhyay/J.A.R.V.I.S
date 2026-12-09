@@ -8,6 +8,8 @@ object Live {
     @Volatile var peakScore = 0f // the best score in the last couple of seconds, so a short spike stays visible
     @Volatile var peakAt = 0L
 
+    @Volatile var phoneLink = "Phone link: off" // the long poll for phone commands (torch, alarms, ...)
+
     @Volatile var lastNotice = "" // the last problem (e.g. can't reach Jarvis), shown for a minute
     @Volatile var noticeAt = 0L
 

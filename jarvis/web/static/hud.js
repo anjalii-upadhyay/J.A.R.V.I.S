@@ -258,9 +258,9 @@
   const GESTURES = [
     { key: "stop", name: "Open palm", does: "Stops Jarvis mid-sentence", how: "hold", hint: "Hold still for half a second while he talks" },
     { key: "tab", name: "Two-finger swipe", does: "Previous / next tab", how: "swipe", hint: "Index and middle finger up, swipe sideways" },
-    { key: "throw", name: "Pinch and throw", does: "Previous / next window", how: "swipe", hint: "Pinch thumb and index, then throw sideways" },
-    { key: "desktop", name: "Four-finger swipe", does: "Previous / next desktop", how: "swipe", hint: "Four fingers out, swipe sideways" },
-    { key: "down", name: "Hand down", does: "Shows the desktop (again brings it all back)", how: "swipe", hint: "Open hand, drop it fast" },
+    { key: "window", name: "Four-finger swipe", does: "Previous / next window", how: "swipe", hint: "Four fingers out, swipe sideways" },
+    { key: "throw", name: "Pinch and throw", does: "Previous / next desktop", how: "swipe", hint: "Pinch thumb and index, then throw sideways" },
+    { key: "down", name: "Four-finger swipe down", does: "Shows the desktop (again brings it all back)", how: "swipe", hint: "Four fingers out, swipe down fast" },
     { key: "yes", name: "Thumbs up", does: "\"Yes\" to Jarvis's question", how: "hold", hint: "Only right after Jarvis asks; never approves a send, buy or delete" },
     { key: "no", name: "Thumbs down", does: "\"No\" to Jarvis's question", how: "hold", hint: "Only right after Jarvis asks" },
     { key: "count", name: "Fingers 1-5", does: "Picks option 1-5", how: "hold", hint: "Hold the count steady" },
@@ -274,8 +274,8 @@
     const key = n.includes("lips") || n.includes("sleep") ? "sleep"
       : n.includes("wave") || n.includes("wake") ? "wake"
       : n.includes("pinch") || n.includes("throw") ? "throw"
-      : n.includes("four-finger") || n.includes("desktop") ? "desktop"
-      : n.includes("hand down") ? "down"
+      : n.includes("down") ? "down"
+      : n.includes("four-finger") ? "window"
       : n.includes("swipe") ? "tab"
       : n.includes("palm") || n === "stop" ? "stop"
       : n.includes("thumb") && n.includes("down") ? "no"
@@ -286,8 +286,8 @@
   function actionFor(spec, name, app) {
     const n = String(name).toLowerCase(), dir = n.includes("left") ? "Previous" : n.includes("right") ? "Next" : "";
     if (spec.key === "tab" && dir) return `${dir} tab`;
-    if (spec.key === "throw" && dir) return `${dir} window`;
-    if (spec.key === "desktop" && dir) return `${dir} desktop`;
+    if (spec.key === "window" && dir) return `${dir} window`;
+    if (spec.key === "throw" && dir) return `${dir} desktop`;
     if (spec.key === "count") {
       const digit = n.match(/[1-5]/), word = Object.keys(NUMBER).find((w) => n.includes(w));
       const count = digit ? digit[0] : word ? NUMBER[word] : "";

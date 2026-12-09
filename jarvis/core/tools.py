@@ -4,7 +4,7 @@
 # L61-68 def quick_tool: Register a function as a quick tool. It is called with the arguments th…
 # L71-82 def describe_tools: The tool list as the language model sees it, kept short: it is sent wit…
 # L88-111 def select_tools: The tools whose meaning is closest to what the owner said (by embedding…
-# L114-128 def run_tool: Run one quick tool and return its result text (errors come back as text…
+# L114-130 def run_tool: Run one quick tool and return its result text (errors come back as text…
 # ==== END FILE MAP ====
 """Quick tools: things Jarvis can look up or do at once and then talk about (weather, battery, clipboard, ...).
 
@@ -118,6 +118,8 @@ def run_tool(name: str, arguments: dict[str, Any] | None) -> str:
         return f"{name}: no such tool."
     if not isinstance(arguments, dict):
         arguments = {}
+    if set(arguments) == {"value"} and len(tool.parameters) == 1:  # one unnamed argument fits the only one (D145)
+        arguments = {next(iter(tool.parameters)): arguments["value"]}
     known = {key: value for key, value in arguments.items() if key in tool.parameters}
     try:
         result = tool.run(**known)

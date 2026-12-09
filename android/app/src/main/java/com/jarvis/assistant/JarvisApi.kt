@@ -1,5 +1,6 @@
 package com.jarvis.assistant
 
+import okhttp3.Call
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -44,6 +45,24 @@ class JarvisApi(private val prefs: Prefs) {
                 throw JarvisRefused(response.code, json.optString("error", "HTTP ${response.code}"), json.optJSONObject("state"))
             }
             return json
+        }
+    }
+
+    /**
+     * GET an /api route and return the body text. [readTimeoutSeconds] is for long polls (the other calls keep the
+     * shared 15 s); [onCall] hands over the call so the caller can cancel it (e.g. the address changed).
+     */
+    fun get(route: String, readTimeoutSeconds: Long = 15, onCall: (Call) -> Unit = {}): String {
+        val request = headers(Request.Builder().url(prefs.server + route)).get().build()
+        val call = client.newBuilder().readTimeout(readTimeoutSeconds, TimeUnit.SECONDS).build().newCall(request)
+        onCall(call)
+        call.execute().use { response ->
+            val text = response.body?.string() ?: ""
+            if (!response.isSuccessful) {
+                val json = try { JSONObject(text) } catch (e: Exception) { JSONObject() }
+                throw JarvisRefused(response.code, json.optString("error", "HTTP ${response.code}"), null)
+            }
+            return text
         }
     }
 

@@ -1,67 +1,70 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L97 --- Thresholds (all distances in normalized frame units unless "hand sizes"; times in seconds) ---
-# L200 --- Data ---
-# L204-211 class Hand: One hand in one frame: 21 (x, y, z) points in the owner's (mirrored) vi…
-# L215-229 class HandFrame: Everything the recogniser needs from one camera frame.
-#   L225-226 from_json
-#   L228-229 to_json
-# L233-240 class GestureEvent: A finished gesture. kind: stop tab_swipe throw desktop_swipe show_deskt…
-# L243-248 def _num
-# L251-275 def to_json: A HandFrame as a plain dict (one line of a recorded trace).
-# L278-312 def from_json: A HandFrame from a dict made by to_json (tolerant: missing or odd field…
-# L315 --- Smoothing and geometry ---
-# L318-348 class OneEuroFilter: One Euro filter (Casiez et al. 2012) over a whole array at once: one in…
-#   L321-326 __init__
-#   L329-331 _alpha
-#   L333-334 reset
-#   L336-348 __call__
-# L351-352 def _unit
-# L355-356 def _ramp
-# L359-361 def hand_size: Wrist to middle-finger knuckle, in the image plane (frame units).
-# L364-365 def palm_center
-# L368-383 def extension_scores: Per finger (thumb..pinky) how extended it looks from joint geometry alo…
-# L386-411 def _sanitize: (21x3 float array, info) for a usable hand, or None (wrong shape, NaN,…
-# L414 --- Per-hand tracking ---
-# L417-495 class _Track: One hand followed over frames: its filter and the hysteresis states of…
-#   L420-435 __init__
-#   L437-484 update
-#   L487-488 open4
-#   L491-492 two
-#   L494-495 certainty
-# L499-502 class _Hold
-# L506-526 class _Stroke
-#   L512-526 summary
-# L529 --- The recogniser ---
-# L532-1008 class Recognizer: Turns a stream of HandFrames into deliberate GestureEvents.
-#   L539-544 __init__
-#   L548-561 reset: Forget everything (hands, holds, motions, cooldown).
-#   L563-569 feed: One camera frame in, the gestures it completed out. Never raises.
-#   L571-576 status: What the recogniser sees now, for the HUD (see docs/gestures.md).
-#   L580-587 _reset_motion
-#   L590-593 _blank_status
-#   L595-670 _feed
-#   L672-695 _update_tracks
-#   L697-715 _choose_primary: The hand that drives gestures: the larger and more central one, with so…
-#   L717-718 _primary_lost
-#   L720-731 _classify
-#   L733-742 _track_rearm
-#   L746-759 _emit
-#   L761-773 _speed_hand_sizes
-#   L775-779 _vx
-#   L781-803 _update_hold
-#   L805-833 _update_strokes
-#   L835-868 _end_stroke
-#   L870-885 _exit_stroke: The hand left the frame (or the zone) in the middle of a stroke: judge…
-#   L888-889 _stroke_hand
-#   L891-915 _check_down: "Hand down" (D139): an open hand dropping fast and mostly straight down…
-#   L917-927 _swipe_kind
-#   L929-934 _check_pending
-#   L936-942 _fire_swipe
-#   L944-967 _wave_chain: (swings in the current alternating chain, its open-hand share).
-#   L969-975 _check_wave
-#   L979-1008 _finish_status
-# L1015-1021 def _stroke_kind: Which sideways gesture a stroke is, by the hand's pose over it (D139):…
-# L1024-1028 def _hud_name
+# L101 --- Thresholds (all distances in normalized frame units unless "hand sizes"; times in seconds) ---
+# L211 --- Data ---
+# L215-222 class Hand: One hand in one frame: 21 (x, y, z) points in the owner's (mirrored) vi…
+# L226-240 class HandFrame: Everything the recogniser needs from one camera frame.
+#   L236-237 from_json
+#   L239-240 to_json
+# L244-251 class GestureEvent: A finished gesture. kind: stop tab_swipe throw desktop_swipe show_deskt…
+# L254-259 def _num
+# L262-286 def to_json: A HandFrame as a plain dict (one line of a recorded trace).
+# L289-323 def from_json: A HandFrame from a dict made by to_json (tolerant: missing or odd field…
+# L326 --- Smoothing and geometry ---
+# L329-359 class OneEuroFilter: One Euro filter (Casiez et al. 2012) over a whole array at once: one in…
+#   L332-337 __init__
+#   L340-342 _alpha
+#   L344-345 reset
+#   L347-359 __call__
+# L362-363 def _unit
+# L366-367 def _ramp
+# L370-372 def hand_size: Wrist to middle-finger knuckle, in the image plane (frame units).
+# L375-376 def palm_center
+# L379-394 def extension_scores: Per finger (thumb..pinky) how extended it looks from joint geometry alo…
+# L397-422 def _sanitize: (21x3 float array, info) for a usable hand, or None (wrong shape, NaN,…
+# L425 --- Per-hand tracking ---
+# L428-506 class _Track: One hand followed over frames: its filter and the hysteresis states of…
+#   L431-446 __init__
+#   L448-495 update
+#   L498-499 open4
+#   L502-503 two
+#   L505-506 certainty
+# L510-513 class _Hold
+# L517-537 class _Stroke
+#   L523-537 summary
+# L540 --- The recogniser ---
+# L543-1056 class Recognizer: Turns a stream of HandFrames into deliberate GestureEvents.
+#   L550-560 __init__
+#   L564-577 reset: Forget everything (hands, holds, motions, cooldown).
+#   L579-585 feed: One camera frame in, the gestures it completed out. Never raises.
+#   L587-592 status: What the recogniser sees now, for the HUD (see docs/gestures.md).
+#   L596-603 _reset_motion
+#   L606-609 _blank_status
+#   L611-686 _feed
+#   L688-711 _update_tracks
+#   L713-731 _choose_primary: The hand that drives gestures: the larger and more central one, with so…
+#   L733-734 _primary_lost
+#   L736-749 _classify
+#   L751-760 _track_rearm
+#   L764-777 _emit
+#   L779-791 _speed_hand_sizes
+#   L793-797 _vx
+#   L799-821 _update_hold
+#   L823-851 _update_strokes
+#   L853-889 _end_stroke
+#   L891-906 _exit_stroke: The hand left the frame (or the zone) in the middle of a stroke: judge…
+#   L909-910 _stroke_hand
+#   L912-936 _check_down: "Hand down" (D139): an open hand dropping fast and mostly straight down…
+#   L938-960 _near_miss: One log line for a sideways stroke that almost counted, with the reason…
+#   L962-975 _swipe_kind
+#   L977-982 _check_pending
+#   L984-990 _fire_swipe
+#   L992-1015 _wave_chain: (swings in the current alternating chain, its open-hand share).
+#   L1017-1023 _check_wave
+#   L1027-1056 _finish_status
+# L1063-1064 def t_since
+# L1067-1070 def _is_throw: A pinch stroke (D143): pinched for most of it, or pinched as it starts…
+# L1073-1079 def _stroke_kind: Which sideways gesture a stroke is, by the hand's pose over it (D139):…
+# L1082-1086 def _hud_name
 # ==== END FILE MAP ====
 """Hand-gesture recogniser (D127, docs/gestures.md part 1): hand points in, deliberate gesture events out.
 
@@ -86,6 +89,7 @@ from __future__ import annotations
 
 import logging
 import math
+import time
 from collections import deque
 from dataclasses import dataclass, field
 from typing import Any
@@ -139,10 +143,10 @@ STROKE_END_SPEED = 0.2  # a stroke ends when slower than this or reversing
 STROKE_BACKTRACK = 0.3  # a stroke's start is traced back at most this far to where the motion began
 STROKE_BACKTRACK_MIN_SPEED = 0.08  # ... through steps at least this fast
 # Swipes
-SWIPE_MIN_DISTANCE = 0.25  # horizontal travel, frame widths
+SWIPE_MIN_DISTANCE = 0.18  # horizontal travel, frame widths (D142: was 0.25; the laptop sits close, little room)
 SWIPE_MAX_DURATION = 0.7  # longer strokes are drifts, not swipes
-SWIPE_MIN_SPEED = 0.6  # mean speed over the stroke, frame widths/s
-SWIPE_MIN_PEAK_SPEED = 0.9  # peak speed, frame widths/s
+SWIPE_MIN_SPEED = 0.45  # mean speed over the stroke, frame widths/s (D142: was 0.6; the wider view slows the numbers)
+SWIPE_MIN_PEAK_SPEED = 0.7  # peak speed, frame widths/s (was 0.9)
 SWIPE_MAX_SLOPE = 0.5  # vertical travel may be at most this share of the horizontal travel
 SWIPE_MAX_WOBBLE = 0.6  # summed vertical path may be at most this share of the horizontal travel
 SWIPE_CLEAN_START = 0.1  # the hand must have been tracked and deliberate this long before the stroke began
@@ -153,12 +157,19 @@ PINCH_ON = 0.35  # thumb tip to index tip, in hand sizes, to start a pinch
 PINCH_OFF = 0.5  # ... and to end it
 PINCH_REACH = 1.1  # ... with the index tip at least this many hand sizes from the wrist (a fist's thumb rests on
 #   the curled index: 0.7; a pinch: about 1.3)
-DOWN_MIN_DISTANCE = 0.22  # "hand down": the palm drops at least this share of the frame height
+# D143: the owner's real throws took 0.7-1.0 s and the fingers opened on the way (the release), so a throw is judged
+# by the pinch held as it starts, and may be slower than a swipe
+THROW_MAX_DURATION = 1.1  # a pinch stroke may last this long
+THROW_MIN_SPEED = 0.3  # ... mean frame widths/s
+THROW_MIN_PEAK_SPEED = 0.55  # ... peak frame widths/s
+THROW_LEAD = 0.3  # the pinch is measured from this long before the stroke through its first half
+THROW_LEAD_FRACTION = 0.5  # ... and must show on at least this share of those frames
+DOWN_MIN_DISTANCE = 0.16  # (D142: was 0.22) "hand down": the palm drops at least this share of the frame height
 DOWN_MAX_DURATION = 0.6  # ... within this long
-DOWN_MIN_SPEED = 0.9  # ... at least this fast on average (frame heights/s; 0.6 let a slow lowering through)
+DOWN_MIN_SPEED = 0.75  # (D142: was 0.9) ... at least this fast on average (frame heights/s; 0.6 let a slow lowering through)
 DOWN_MAX_SLANT = 0.6  # ... and moves sideways at most this share of the drop
 DOWN_OPEN_FRACTION = 0.6  # ... with an open hand (four fingers out) for this share of the move
-EXIT_MIN_DISTANCE = 0.15  # a stroke cut short by the hand leaving needs only this much travel (it was going further)
+EXIT_MIN_DISTANCE = 0.12  # a stroke cut short by the hand leaving needs only this much travel (it was going further)
 POSE_BEFORE = 0.3  # the hand's pose this long before a stroke also counts for it (fast motion blurs the fingers)
 EXIT_EDGE = 0.15  # a stroke whose hand vanishes within this of the edge it was heading for has left the frame (D135)
 # Waves
@@ -540,6 +551,11 @@ class Recognizer:
                  d_cutoff: float = ONE_EURO_D_CUTOFF):
         self.counting = counting
         self.stop_armed = True  # the runtime sets this: an open palm is "stop" only while Jarvis is talking (D139)
+        # ... and this: thumbs and finger counts answer only an open question; otherwise they never fire, so a held
+        # pinch read as "2 fingers" cannot spend the cooldown just before its throw (D140)
+        self.answers_armed = True
+        self.log_misses = False  # the runtime turns this on: near misses go to Jarvis's log (D140)
+        self._last_miss_log = -math.inf
         self._filter_args = (min_cutoff, beta, d_cutoff)
         self.reset()
 
@@ -721,6 +737,8 @@ class Recognizer:
         th, ix, md, rg, pk = tr.ext
         if ix and not (md or rg or pk) and tr.near_mouth:
             return "sleep"
+        if tr.pinch:
+            return "pinch"  # D140: never a finger count (a held pinch was counted as 2 and blocked the throw)
         n = sum(tr.ext)
         if n == 5:
             return "count:5" if self.counting else ("stop" if self.stop_armed else "open")
@@ -780,7 +798,7 @@ class Recognizer:
 
     def _update_hold(self, t: float, tr: _Track, pose: str, events: list) -> None:
         kind = pose.split(":")[0]
-        holdable = kind in HOLD_TIMES
+        holdable = kind in HOLD_TIMES and (self.answers_armed or kind not in {"yes", "no", "count"})
         still = self._speed_hand_sizes(t, tr) <= HOLD_MAX_SPEED
         busy = (self._stroke is not None and not self._stroke.used) or self._pending is not None
         h = self._hold
@@ -846,6 +864,8 @@ class Recognizer:
             sw["open"] = max(sw["open"], float(np.mean([h[3] for h in before])))
             sw["two"] = max(sw["two"], float(np.mean([h[4] for h in before])))
             sw["pinch"] = max(sw["pinch"], float(np.mean([h[6] for h in before])))
+        lead = [h for h in self._hist if sw["t0"] - THROW_LEAD <= h[0] <= sw["t0"] + 0.5 * sw["duration"]]
+        sw["pinch_lead"] = float(np.mean([h[6] for h in lead])) if lead else 0.0  # D143: the pinch as the throw starts
         self._last_swing_end = sw["t1"]
         self._swings.append(sw)
         while self._swings and t - self._swings[0]["t1"] > WAVE_WINDOW + WAVE_MAX_GAP:
@@ -859,6 +879,7 @@ class Recognizer:
             return
         kind = self._swipe_kind(sw)
         if kind is None:
+            self._near_miss(sw)
             return
         prev = list(self._swings)[-2] if len(self._swings) >= 2 else None
         if (prev is not None and prev["dir"] != sw["dir"] and sw["t0"] - prev["t1"] <= WAVE_MAX_GAP
@@ -910,21 +931,48 @@ class Recognizer:
         if open_share < DOWN_OPEN_FRACTION:
             return
         conf = tr.info.get("score", 1.0) * open_share
-        if self._emit(events, "show_desktop", None, t, conf, "open", "Hand down", CHECK_SWIPE):
+        if self._emit(events, "show_desktop", None, t, conf, "open", "Four-finger swipe down", CHECK_SWIPE):
             self._stroke = None
             self._pending = None
 
+    def _near_miss(self, sw: dict) -> None:
+        """One log line for a sideways stroke that almost counted, with the reason (D140), so missed gestures can be
+        tuned from the owner's real moves. Numbers only; nothing about the picture."""
+        if not self.log_misses or abs(sw["dx"]) < 0.12 or t_since(self._last_miss_log) < 0.5:
+            return
+        self._last_miss_log = time.monotonic()
+        dx, dur = abs(sw["dx"]), sw["duration"]
+        need = EXIT_MIN_DISTANCE if sw.get("exit") else SWIPE_MIN_DISTANCE
+        if dx < need:
+            why = f"too short ({dx:.2f} < {need})"
+        elif dur > (THROW_MAX_DURATION if _is_throw(sw) else SWIPE_MAX_DURATION):
+            why = f"too slow overall ({dur:.2f} s)"
+        elif (dx / dur < (THROW_MIN_SPEED if _is_throw(sw) else SWIPE_MIN_SPEED)
+              or sw["peak"] < (THROW_MIN_PEAK_SPEED if _is_throw(sw) else SWIPE_MIN_PEAK_SPEED)):
+            why = f"too slow (mean {dx / dur:.2f}, peak {sw['peak']:.2f})"
+        elif abs(sw["dy"]) > SWIPE_MAX_SLOPE * dx or sw["path_y"] > SWIPE_MAX_WOBBLE * dx:
+            why = f"not level (dy {sw['dy']:.2f}, wobble {sw['path_y']:.2f})"
+        elif not sw["clean_end"] or self._valid_since is None or sw["t0"] - self._valid_since < SWIPE_CLEAN_START:
+            why = "hand not settled before the stroke"
+        else:
+            why = "pose unclear"
+        print(f"Jarvis gestures: near miss {'right' if sw['dir'] > 0 else 'left'}: {why}; pinch {sw.get('pinch', 0):.2f} "
+              f"(lead {sw.get('pinch_lead', 0):.2f}) two {sw['two']:.2f} open {sw['open']:.2f} (needs {SWIPE_POSE_FRACTION}), dx {dx:.2f}, {dur:.2f} s.")
+
     def _swipe_kind(self, sw: dict) -> str | None:
         dx = abs(sw["dx"])
-        if dx < (EXIT_MIN_DISTANCE if sw.get("exit") else SWIPE_MIN_DISTANCE) or sw["duration"] > SWIPE_MAX_DURATION:
+        throw = _is_throw(sw)
+        max_dur, min_speed, min_peak = ((THROW_MAX_DURATION, THROW_MIN_SPEED, THROW_MIN_PEAK_SPEED) if throw
+                                        else (SWIPE_MAX_DURATION, SWIPE_MIN_SPEED, SWIPE_MIN_PEAK_SPEED))
+        if dx < (EXIT_MIN_DISTANCE if sw.get("exit") else SWIPE_MIN_DISTANCE) or sw["duration"] > max_dur:
             return None
-        if dx / sw["duration"] < SWIPE_MIN_SPEED or sw["peak"] < SWIPE_MIN_PEAK_SPEED:
+        if dx / sw["duration"] < min_speed or sw["peak"] < min_peak:
             return None
         if abs(sw["dy"]) > SWIPE_MAX_SLOPE * dx or sw["path_y"] > SWIPE_MAX_WOBBLE * dx:
             return None
         if not sw["clean_end"] or self._valid_since is None or sw["t0"] - self._valid_since < SWIPE_CLEAN_START:
             return None
-        return _stroke_kind(sw)
+        return "throw" if throw else _stroke_kind(sw)
 
     def _check_pending(self, t: float, tr: _Track, pose: str, events: list) -> None:
         p = self._pending
@@ -1010,6 +1058,16 @@ class Recognizer:
 
 KIND_NAMES = {"tab_swipe": "Two-finger swipe", "throw": "Pinch and throw", "desktop_swipe": "Four-finger swipe"}
 KIND_POSE = {"tab_swipe": "two", "throw": "pinch", "desktop_swipe": "open"}
+
+
+def t_since(then: float) -> float:
+    return time.monotonic() - then
+
+
+def _is_throw(sw: dict) -> bool:
+    """A pinch stroke (D143): pinched for most of it, or pinched as it starts (the fingers open on the release)."""
+    return (sw.get("pinch", 0.0) >= SWIPE_POSE_FRACTION
+            or sw.get("pinch_lead", 0.0) >= THROW_LEAD_FRACTION)
 
 
 def _stroke_kind(sw: dict) -> str | None:

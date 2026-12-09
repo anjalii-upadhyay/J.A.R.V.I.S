@@ -5,16 +5,16 @@
 # L75-84 class FakeCamera
 # L87-96 class FakeEngine
 # L99-141 class GestureTestCase
-# L144-219 class ActionTests
-# L222-278 class AnswerTests
-# L281-413 class ModeTests
-# L419-430 class FakeFaceModels: YuNet + SFace stand-ins: the "picture" is a list of (box, who) pairs.
-# L433-448 class RecordingRecognizer: Keeps the frames it was fed; its points are those of the first hand in…
-# L451-612 class OwnerGateTests: Only the owner's hand (D129): the gate in the runtime, face learning, f…
-# L615-637 class FakeSocket: Collects what serve_websocket sends; the connection ends when `done` is…
-# L640-665 class SocketTests
-# L668-698 class ApiTests
-# L705-732 class ConsoleInFrontTests: D138: the owner watches Jarvis's console while swiping; the swipe must…
+# L144-220 class ActionTests
+# L223-279 class AnswerTests
+# L282-414 class ModeTests
+# L420-431 class FakeFaceModels: YuNet + SFace stand-ins: the "picture" is a list of (box, who) pairs.
+# L434-449 class RecordingRecognizer: Keeps the frames it was fed; its points are those of the first hand in…
+# L452-613 class OwnerGateTests: Only the owner's hand (D129): the gate in the runtime, face learning, f…
+# L616-638 class FakeSocket: Collects what serve_websocket sends; the connection ends when `done` is…
+# L641-666 class SocketTests
+# L669-699 class ApiTests
+# L706-733 class ConsoleInFrontTests: D138: the owner watches Jarvis's console while swiping; the swipe must…
 # ==== END FILE MAP ====
 """Hand gestures, the runtime and server wiring (D127, docs/gestures.md part 2).
 
@@ -152,18 +152,19 @@ class ActionTests(GestureTestCase):
         self.assertEqual(shown["log"][0]["text"], "Two-finger swipe right → Next tab · Chrome")
         self.assertRegex(shown["log"][0]["at"], r"^\d\d:\d\d:\d\d$")
 
-    def test_pinch_and_throw_switches_windows(self):
-        self.turn_on()
-        self.gesture("throw", "right")
-        self.gesture("throw", "left")
-        self.assertEqual(self.keys, [("alt", "tab"), ("alt", "shift", "tab")])
-        self.assertEqual(self.runtime.snapshot()["log"][0]["text"], "Pinch and throw right → Next window")
-
-    def test_four_finger_swipe_switches_desktops(self):
+    def test_four_finger_swipe_switches_windows(self):  # D141
         self.turn_on()
         self.gesture("desktop_swipe", "right")
         self.gesture("desktop_swipe", "left")
+        self.assertEqual(self.keys, [("alt", "tab"), ("alt", "shift", "tab")])
+        self.assertEqual(self.runtime.snapshot()["log"][0]["text"], "Four-finger swipe right → Next window")
+
+    def test_pinch_and_throw_switches_desktops(self):  # D141
+        self.turn_on()
+        self.gesture("throw", "right")
+        self.gesture("throw", "left")
         self.assertEqual(self.keys, [("ctrl", "win", "right"), ("ctrl", "win", "left")])
+        self.assertEqual(self.runtime.snapshot()["log"][0]["text"], "Pinch and throw right → Next desktop")
 
     def test_hand_down_shows_the_desktop(self):
         self.turn_on()

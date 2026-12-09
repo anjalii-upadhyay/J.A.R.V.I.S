@@ -1,30 +1,35 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L48-56 def _profile
-# L59-61 def webhook
-# L64-72 def reply_topic
-# L78-92 def send: Call the phone's webhook. Returns "" on success, or a speakable problem.
-# L95-111 def wait_for_reply: The phone's answer posted to the reply topic after `since`: "battery=62…
-# L115-116 def find_my_phone
-# L119-128 def _time
-# L132-138 def phone_alarm
-# L142-149 def phone_timer
-# L158-165 def phone_sound
-# L169-174 def phone_volume
-# L178-180 def phone_flashlight
-# L183-195 def _place: A rough place name for coordinates (OpenStreetMap), or "" when unknown.
-# L203-223 def phone_status
-# L233-252 def send_to_phone
+# L51-59 def _profile
+# L62-64 def webhook
+# L67-75 def reply_topic
+# L82-91 def _ask_app: Run a command in the Jarvis app. (result data, "") on success, or (None…
+# L94-111 def send: Do it in the Jarvis app when it is connected, else through the MacroDro…
+# L114-130 def wait_for_reply: The phone's answer posted to the reply topic after `since`: "battery=62…
+# L134-135 def find_my_phone
+# L138-147 def _time
+# L151-157 def phone_alarm
+# L161-168 def phone_timer
+# L177-184 def phone_sound
+# L188-193 def phone_volume
+# L197-199 def phone_flashlight
+# L202-214 def _place: A rough place name for coordinates (OpenStreetMap), or "" when unknown.
+# L222-249 def phone_status
+# L259-278 def send_to_phone
 # ==== END FILE MAP ====
-"""Doing things on the owner's Android phone (D111): find it, alarms and timers, sound modes, volume, flashlight,
+"""Doing things on the owner's Android phone (D111, D147): find it, alarms and timers, sound modes, volume, flashlight,
 its battery and location, and sending things to it.
 
-The phone runs MacroDroid with ONE macro (docs/phone-setup.md). Its trigger is a MacroDroid webhook: a private link
-https://trigger.macrodroid.com/<device id>/jarvis that Jarvis calls with ?cmd=...&... ; the macro branches on `cmd`.
-It works with the phone locked and on silent, as long as the phone is on and online. For battery and location the
-macro posts its answer to a private ntfy topic (`...-reply`), which Jarvis reads back. "Send this to my phone" needs
-no macro: it is an ntfy notification on the owner's alert topic, which opens the link when tapped.
+The primary route is the Jarvis Android app (D147): it long-polls the laptop (jarvis/tools/phone_link.py), does the
+action itself and answers with the result; battery and location come straight back in that answer. It works while
+the app is running and has polled in the last 45 seconds.
+The optional fallback, for when the app is not connected, is MacroDroid with ONE macro (docs/phone-setup.md). Its
+trigger is a MacroDroid webhook: a private link https://trigger.macrodroid.com/<device id>/jarvis that Jarvis calls
+with ?cmd=...&... ; the macro branches on `cmd`. For battery and location the macro posts its answer to a private ntfy
+topic (`...-reply`), which Jarvis reads back. With neither route Jarvis says the app isn't connected.
+"Send this to my phone" needs no macro or app: it is an ntfy notification on the owner's alert topic, which opens the
+link when tapped.
 The webhook link is a secret (anyone with it could ring the phone), so it lives in ~/.jarvis/profile.json, never in
-the project. Only the commands below exist; the macro ignores anything else.
+the project. Only the commands below exist; the app and the macro ignore anything else.
 """
 
 from __future__ import annotations
@@ -38,11 +43,9 @@ from urllib.parse import urlencode
 import httpx
 
 from jarvis.core.tools import quick_tool
+from jarvis.tools import phone_link
 
-COMMANDS = (
-    "ring", "alarm", "timer", "volume", "status", "torch_on", "torch_off",
-    "sound_silent", "sound_vibrate", "sound_normal", "sound_dnd_on", "sound_dnd_off",
-)
+COMMANDS = phone_link.COMMANDS
 
 
 def _profile() -> tuple[dict, object]:
@@ -72,16 +75,32 @@ def reply_topic() -> str:
     return topic
 
 
-NOT_SET_UP = "Your phone isn't connected to me yet: set up MacroDroid (docs/phone-setup.md), then run tools/setup_phone.py."
+APP_OFFLINE = "Your phone app isn't connected right now: open the Jarvis app on your phone and keep it listening."
+APP_SILENT = "Your phone app didn't answer in time; check that it is still running and online."
+
+
+def _ask_app(cmd: str, **params) -> tuple[dict | None, str]:
+    """Run a command in the Jarvis app. (result data, "") on success, or (None, a speakable problem)."""
+    if cmd == "ring":
+        params.setdefault("seconds", 20)
+    result = phone_link.request(cmd, params)
+    if result is None:
+        return None, APP_SILENT
+    if not result.get("ok"):
+        return None, str(result.get("error") or "Your phone app couldn't do that.")
+    return dict(result.get("data") or {}), ""
 
 
 def send(cmd: str, **params) -> str:
-    """Call the phone's webhook. Returns "" on success, or a speakable problem."""
+    """Do it in the Jarvis app when it is connected, else through the MacroDroid webhook (if set up).
+    Returns "" on success, or a speakable problem."""
     if cmd not in COMMANDS:
         return f"I can't do {cmd} on the phone."
+    if phone_link.app_online():
+        return _ask_app(cmd, **params)[1]
     url = webhook()
     if not url:
-        return NOT_SET_UP
+        return APP_OFFLINE
     query = {"cmd": cmd, **{key: str(value) for key, value in params.items()}}
     try:
         response = httpx.get(url + "?" + urlencode(query), timeout=15)
@@ -201,13 +220,20 @@ def _place(lat: str, lon: str) -> str:
     {"what": "battery, location, or both"},
 )
 def phone_status(what: str = "both") -> str:
-    started = time.time() - 2
-    problem = send("status")
-    if problem:
-        return problem
-    answer = wait_for_reply(started)
-    if answer is None:
-        return "Your phone didn't answer within 30 seconds; it may be off or offline."
+    if phone_link.app_online():
+        data, problem = _ask_app("status")
+        if data is None:
+            return problem
+        answer = {key: ("true" if value is True else "false" if value is False else str(value))
+                  for key, value in data.items() if value is not None}
+    else:
+        started = time.time() - 2
+        problem = send("status")
+        if problem:
+            return problem
+        answer = wait_for_reply(started)
+        if answer is None:
+            return "Your phone didn't answer within 30 seconds; it may be off or offline."
     sentences, link = [], ""
     if "battery" in answer:
         charging = answer.get("charging", "").lower() in {"1", "true", "yes", "on", "charging"}

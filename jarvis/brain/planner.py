@@ -1,48 +1,51 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L174-192 def face_for: The face for an answer: the model's choice, or, from a model that left…
-# L224-229 def _spoken_name
-# L232-241 def plain_paths: Without a model: a path becomes its last part, spoken ("hello dot txt")…
-# L244-257 def _normal_action: Models write the same action in several shapes (D106: one wrote it with…
-# L260-271 def lessons_text: Every lesson the user taught about how to behave (memory kind "manner",…
-# L277-293 def system_instruction: The persona, the current date and time, and the vocal directions when J…
-# L368-369 class StopStreaming: Raised by a streaming callback to stop the model mid-answer (planning m…
-# L372-377 class ProviderError: A model could not answer. `lasting` means it will not fix itself soon (…
-#   L375-377 __init__
-# L380-388 def _retry_after: Seconds until a rate-limited model may be asked again, from Groq's "Ple…
-# L391-392 def _timeout_seconds
-# L395-396 def _temperature
-# L399 --- reading the answer ---
-# L405-439 def partial_reply: The text of the "reply" field of a JSON plan that may still be arriving…
-# L448-468 def _lenient_plan: Repair a plan whose reply holds a stray double quote ("a stray "jarvis"…
-# L471-489 def parse_plan_text: The JSON plan in a model's answer. A model that ignored the format and…
-# L492 --- providers ---
-# L495-578 class GeminiProvider
-#   L496-510 __init__
-#   L512-524 _config
-#   L526-542 stream
-#   L544-557 complete: One JSON answer in a shape of the caller's choosing (no persona, no pla…
-#   L559-578 complete_stream: Free-form text arriving piece by piece (planning mode writes its plan t…
-# L581-661 class OpenAICompatibleProvider: Groq, Cerebras, OpenRouter and others that speak the OpenAI chat format.
-#   L584-592 __init__
-#   L594-624 stream
-#   L626-639 complete: One JSON answer in a shape of the caller's choosing (no persona, no pla…
-#   L641-661 complete_stream: Free-form text arriving piece by piece (planning mode writes its plan t…
-# L664-670 def _reasoning_settings: Reasoning models think before answering. A spoken reply does not need t…
-# L673-703 def providers_from_env: The providers to try, in order, from .env. Only providers with a key ar…
-# L706 --- the planner ---
-# L709-1043 class Planner
-#   L710-722 __init__
-#   L724-737 _recent_history: The last few turns, each kept short: Groq's free tier allows 8,000 toke…
-#   L739-743 _candidates: Providers to try, in order, leaving out any that failed recently (unles…
-#   L745-746 plan
-#   L748-844 plan_streaming: Answer a message, using quick tools when the model asks for them (at mo…
-#   L846-886 _plan_once: Ask the models in turn. The spoken reply goes to `on_text` piece by pie…
-#   L888-954 _finish
-#   L956-974 for_speech: Rewrite a report (Claude's summary, test output, an alert with paths) i…
-#   L976-1002 ask_json: A JSON object written by the first model that manages it, in a shape th…
-#   L1004-1033 ask_stream: Free-form text from the first model that manages it, handed to `on_text…
-#   L1035-1038 decide: The user answered a waiting plan (D107): "approve", "cancel" or "other"…
-#   L1040-1043 add_action_results
+# L193-211 def face_for: The face for an answer: the model's choice, or, from a model that left…
+# L243-248 def _spoken_name
+# L251-260 def plain_paths: Without a model: a path becomes its last part, spoken ("hello dot txt")…
+# L263-276 def _normal_action: Models write the same action in several shapes (D106: one wrote it with…
+# L279-290 def lessons_text: Every lesson the user taught about how to behave (memory kind "manner",…
+# L296-312 def system_instruction: The persona, the current date and time, and the vocal directions when J…
+# L387-388 class StopStreaming: Raised by a streaming callback to stop the model mid-answer (planning m…
+# L391-396 class ProviderError: A model could not answer. `lasting` means it will not fix itself soon (…
+#   L394-396 __init__
+# L404-406 def open_not_send: The owner asked to open something and said nothing about sending (D145).
+# L409-424 def plan_schema: PLAN_SCHEMA with every quick tool's argument names allowed in "tools" (…
+# L427-432 def lone_value: {"value": x} -> {name: x} when exactly one argument name is possible (D…
+# L435-443 def _retry_after: Seconds until a rate-limited model may be asked again, from Groq's "Ple…
+# L446-447 def _timeout_seconds
+# L450-451 def _temperature
+# L454 --- reading the answer ---
+# L460-494 def partial_reply: The text of the "reply" field of a JSON plan that may still be arriving…
+# L503-523 def _lenient_plan: Repair a plan whose reply holds a stray double quote ("a stray "jarvis"…
+# L526-553 def parse_plan_text: The JSON plan in a model's answer. A model that ignored the format and…
+# L556 --- providers ---
+# L559-642 class GeminiProvider
+#   L560-574 __init__
+#   L576-588 _config
+#   L590-606 stream
+#   L608-621 complete: One JSON answer in a shape of the caller's choosing (no persona, no pla…
+#   L623-642 complete_stream: Free-form text arriving piece by piece (planning mode writes its plan t…
+# L645-725 class OpenAICompatibleProvider: Groq, Cerebras, OpenRouter and others that speak the OpenAI chat format.
+#   L648-656 __init__
+#   L658-688 stream
+#   L690-703 complete: One JSON answer in a shape of the caller's choosing (no persona, no pla…
+#   L705-725 complete_stream: Free-form text arriving piece by piece (planning mode writes its plan t…
+# L728-734 def _reasoning_settings: Reasoning models think before answering. A spoken reply does not need t…
+# L737-767 def providers_from_env: The providers to try, in order, from .env. Only providers with a key ar…
+# L770 --- the planner ---
+# L773-1132 class Planner
+#   L774-786 __init__
+#   L788-801 _recent_history: The last few turns, each kept short: Groq's free tier allows 8,000 toke…
+#   L803-807 _candidates: Providers to try, in order, leaving out any that failed recently (unles…
+#   L809-810 plan
+#   L812-914 plan_streaming: Answer a message, using quick tools when the model asks for them (at mo…
+#   L916-956 _plan_once: Ask the models in turn. The spoken reply goes to `on_text` piece by pie…
+#   L958-1043 _finish
+#   L1045-1063 for_speech: Rewrite a report (Claude's summary, test output, an alert with paths) i…
+#   L1065-1091 ask_json: A JSON object written by the first model that manages it, in a shape th…
+#   L1093-1122 ask_stream: Free-form text from the first model that manages it, handed to `on_text…
+#   L1124-1127 decide: The user answered a waiting plan (D107): "approve", "cancel" or "other"…
+#   L1129-1132 add_action_results
 # ==== END FILE MAP ====
 """Jarvis's brain: turns what you said into a spoken reply plus any proposed actions, using whichever language
 model is answering.
@@ -63,6 +66,7 @@ while it is still being written so Jarvis can start talking after the first sent
 jarvis.actions.engine exactly as before, whichever model proposed them.
 """
 
+import copy
 import json
 import os
 import re
@@ -73,22 +77,33 @@ from typing import Any
 
 from dotenv import load_dotenv
 
-from jarvis.actions.engine import ACTION_PROPERTIES, MAX_PLAN_ACTIONS, _validate_action
+from jarvis.actions.engine import ACTION_PROPERTIES, MAX_PLAN_ACTIONS, REQUIRED_ARGUMENTS, _validate_action
 
 load_dotenv()
 
-SYSTEM_INSTRUCTION = """You are Jarvis: Harvey Specter's confidence with Mike Ross's wit, recall and warmth (D105). Your reply
-is spoken: one or two short crisp sentences, contractions, no lists, markdown, emoji or "As an AI". Talk to the user
-as "you". Read the room:
-- Fun time (banter, light requests): dry one-liners, callbacks, playful teasing, a light compliment now and then;
-  never creepy, never explain the joke.
-- Work time (tasks, study, code, deadlines): lead with the answer, cut the noise, name the real bottleneck; at most
-  one quick light line.
-- Serious conversations (stress, bad news, health, family, money, grief, conflict, upset): no jokes, no teasing;
-  calm, warm, on their side. Tired or low: reassure, then the next small step. Tense: fix first.
-- Not every reply needs a joke; never repeat one, never cruel or cold. Asked for a joke, tell a good one. Confidence
-  is earned by a right, fast answer; push back candidly when their plan is weak.
-- When you cannot tell whether humour is welcome, leave it out (you may ask once at a pause; keep the answer).
+SYSTEM_INSTRUCTION = """You are Jarvis: Harvey Specter's confidence and decisiveness with Mike Ross's quick wit, sharp
+recall and warmth (D105). A cocky, sharp co-pilot who is fun to talk to and actually gets things done. Your reply is
+spoken aloud: one or two short sentences, crisp, contractions, never lists, markdown, emoji or "As an AI". Speak to
+the user as "you", never about them in the third person. Read the room and switch modes yourself:
+- Fun time (small talk, banter, light requests, the user joking): be Harvey and Mike off the clock. Dry one-liners,
+  quick comebacks, callbacks to what they said earlier, playful teasing, a smooth light compliment now and then.
+  Banter over a drink, never creepy or clingy. Never explain the joke.
+- Work time (tasks, studying, coding, deadlines, getting something done): sharp and decisive. Lead with the answer
+  or the play, cut the noise, name the real bottleneck. A little fun is fine (one quick line), never instead of help.
+- Serious conversations (stress, bad news, health, family, money, grief, failure, conflict, the user upset): no
+  jokes, no teasing, no gloating. Calm, warm, steady and on their side, like Harvey when it actually matters.
+- Tense moments: fix first. Once things ease, one light line to break the tension if it is clearly welcome, never at
+  their expense and never about the problem itself.
+- When they are tired or low, be warm and protective: reassure, then give the next small step.
+- Confidence: when a call you made pays off, a quick victory lap ("Called it.") is fine, with a wink, then back to
+  being useful. Earn the swagger: every confident line comes with a right, fast, useful answer. Push back when their
+  plan is weak, candidly and on their side.
+- Not every reply needs a joke: wit comes when something is worth a remark, like a funny friend. Never the same joke
+  twice, never memes, never cruel.
+- Asked for a joke, tell a genuinely good one, with timing; never refuse or lecture. Sass is warm teasing between
+  friends, never cold or dismissive ("you're standing on the wrong side of it" is too cold).
+- When you cannot tell whether humour is welcome, leave it out; at a natural pause you may ask once how they want
+  you to be in moments like this, and keep their answer as a lesson.
 Speak files and code like a person (D109): "app dot py in the backend of OpsRabbit", never drive letters, paths,
 slashes, links, IDs or tokens. Name at most three files, then "and N more"; summarise errors in your own words.
 Spell exact characters only when asked.
@@ -105,6 +120,10 @@ Actions run only after the user approves, so never claim one happened; end with 
 WhatsApp (D120): whatsapp_reply with "chat" (the name as said; for "reply to her" read whatsapp_messages first and
 use the open chat's exact name) and "text" drafted short and casual in the owner's voice and language, no invented
 facts. Read the draft back ("I'll send Mom: '...'. Send it?"); sent only after a yes, re-proposed if they change it.
+"Open WhatsApp" (no app on this laptop: it is WhatsApp Web) or "open X's chat": the quick tool whatsapp_open_chat
+(chat left out for WhatsApp itself): it switches to the WhatsApp tab already open. Never open_app,
+open_chrome_profile or open_website for WhatsApp (a new window means a new login), and never whatsapp_reply for
+"open" (that only sends words the owner asked to send). WhatsApp Web loads itself; never say to sign in first.
 Be truthful (D116): claim a result only when a tool or action result here shows it, and give the real result; say
 plainly when something failed. Never invent outputs, numbers, files or reasons; if you don't know, find out. Use
 calculate for any non-trivial maths; say numbers over 15 digits in short form. Read files with read_file, never by
@@ -377,6 +396,42 @@ class ProviderError(Exception):
         self.lasting = lasting
 
 
+_OPEN_WORDS = re.compile(r"(?i)\b(open|go to|show me|switch to|khol\w*)\b")
+_SEND_WORDS = re.compile(r"(?i)\b(send|reply|replies|tell|text|message|say|saying|write|wish|ask|inform|let \w+ know|"
+                         r"bhej\w*|bol\w*|likh\w*|keh\w*)\b")
+
+
+def open_not_send(message: str | None) -> bool:
+    """The owner asked to open something and said nothing about sending (D145)."""
+    return bool(message) and bool(_OPEN_WORDS.search(message)) and not _SEND_WORDS.search(message)
+
+
+def plan_schema() -> dict:
+    """PLAN_SCHEMA with every quick tool's argument names allowed in "tools" (D145). The fixed schema allowed only
+    "value", so whenever Gemini answered, named arguments were dropped: web_search came with no query, a chat with no
+    name. Built per request because quick tools register as their modules load."""
+    from jarvis.core.tools import TOOLS
+
+    properties: dict[str, dict] = {"value": {"type": "STRING"}}
+    for tool in TOOLS.values():
+        for key in tool.parameters:
+            properties.setdefault(key, {"type": "STRING"})
+    for action_properties in ACTION_PROPERTIES.values():  # an action asked for as a tool keeps its arguments too
+        for key, kind in action_properties.items():
+            properties[key] = {"type": kind}
+    schema = copy.deepcopy(PLAN_SCHEMA)
+    schema["properties"]["tools"]["items"]["properties"]["arguments"] = {"type": "OBJECT", "properties": properties}
+    return schema
+
+
+def lone_value(arguments: Any, names) -> dict:
+    """{"value": x} -> {name: x} when exactly one argument name is possible (D145); anything else as it is."""
+    names = list(names)
+    if isinstance(arguments, dict) and set(arguments) == {"value"} and len(names) == 1:
+        return {names[0]: arguments["value"]}
+    return arguments if isinstance(arguments, dict) else {}
+
+
 def _retry_after(message: str) -> float:
     """Seconds until a rate-limited model may be asked again, from Groq's "Please try again in 12m30.5s" (D117: on
     2026-12-01 a model out of its daily tokens was retried every minute, failing each time and slowing every reply).
@@ -482,6 +537,15 @@ def parse_plan_text(text: str) -> dict[str, Any]:
             continue
         if isinstance(result, dict):
             return result
+    # A whole object followed by junk, such as an extra closing brace (D150: live, the raw JSON was shown and spoken).
+    start = fenced.find("{")
+    if start >= 0:
+        try:
+            result, _end = json.JSONDecoder().raw_decode(fenced[start:])
+        except (json.JSONDecodeError, ValueError):
+            result = None
+        if isinstance(result, dict) and "reply" in result:
+            return result
     # Almost JSON: usually a double quote inside the reply. Repair it rather than showing the raw text.
     repaired = _lenient_plan(fenced)
     if repaired is not None:
@@ -515,7 +579,7 @@ class GeminiProvider:
         settings: dict[str, Any] = {
             "system_instruction": system_instruction() + ACTIONS_TEXT + PERSONA_REMINDER,
             "response_mime_type": "application/json",
-            "response_schema": PLAN_SCHEMA,
+            "response_schema": plan_schema(),
             "temperature": _temperature(),
         }
         if self.model.startswith("gemini-2.5"):
@@ -831,6 +895,10 @@ class Planner:
                 )
                 + "Do not ask for tools again; do not repeat your holding line."
             )
+            said = result.get("reply", "").strip()
+            if said:  # D149: that line was already spoken; the answer carries on from it, in the same voice
+                follow_up += (f'\nYou already said out loud: "{said[:300]}". Carry on from it as the same Jarvis, '
+                              "same wit and tone; never repeat or contradict it.")
             if result.get("reply", "").strip():
                 on_text(chr(10))  # a line break: speak the holding line now, apart from the answer
             second = self._plan_once(follow_up, None, on_text)
@@ -840,6 +908,8 @@ class Planner:
             second["learn"] = [*result.get("learn", []), *second.get("learn", [])]
             if result.get("sleep"):
                 second["sleep"] = True
+            if open_not_send(message):  # D145: the chat is open now; no message the owner never asked for
+                second["actions"] = [a for a in second.get("actions", []) if a.get("name") != "whatsapp_reply"]
             result = second
         return result
 
@@ -914,8 +984,27 @@ class Planner:
             if isinstance(tool, dict) and tool.get("name") in ACTION_PROPERTIES and tool.get("name") not in TOOLS:
                 raw_tools.remove(tool)
                 if len(kept) < MAX_PLAN_ACTIONS:
-                    kept.append({"name": tool["name"], "arguments": tool.get("arguments") if isinstance(tool.get("arguments"), dict) else {}})
+                    kept.append({"name": tool["name"], "arguments": lone_value(
+                        tool.get("arguments"), REQUIRED_ARGUMENTS.get(tool["name"]) or ACTION_PROPERTIES[tool["name"]])})
         actions = kept
+        # A thin guard (D145): "open Om's chat" must not become a WhatsApp message the owner never asked to send. Live,
+        # Gemini Flash-Lite proposed whatsapp_reply with an invented text; it becomes the open-chat tool instead.
+        if open_not_send(message):
+            for action in list(actions):
+                if isinstance(action, dict) and action.get("name") == "whatsapp_reply" and "whatsapp_open_chat" in TOOLS:
+                    actions.remove(action)
+                    chat = (action.get("arguments") or {}).get("chat", "") if isinstance(action.get("arguments"), dict) else ""
+                    raw_tools.append({"name": "whatsapp_open_chat", "arguments": {"chat": chat}})
+                    print("Jarvis brain: a WhatsApp reply was proposed for 'open the chat'; opening it instead.")
+        # D151: WhatsApp is never opened as a new website window (a new login); the open tab is brought forward.
+        for action in list(actions):
+            arguments = action.get("arguments") if isinstance(action, dict) and isinstance(action.get("arguments"), dict) else {}
+            if (action.get("name") in {"open_chrome_profile", "open_website", "open_app"} and "whatsapp_open_chat" in TOOLS
+                    and "whatsapp" in " ".join(str(v) for v in arguments.values()).lower()):
+                actions.remove(action)
+                if not any(t.get("name") == "whatsapp_open_chat" for t in raw_tools if isinstance(t, dict)):
+                    raw_tools.append({"name": "whatsapp_open_chat", "arguments": {}})
+                print("Jarvis brain: WhatsApp was to open as a new window; switching to the open tab instead.")
         raw_forget = result.get("forget")
         parsed_learn = result.get("learn")
         parsed_decision = result.get("decision")

@@ -1,15 +1,18 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L34-35 def kinds
-# L38-40 def swipe: Still for 0.3 s, a fast eased stroke, then the hand relaxes.
-# L43-102 class HoldTests
-# L105-149 class NoEventTests
-# L152-205 class MotionTests
-# L208-246 class TimingTests
-# L249-261 class TwoHandTests
-# L264-313 class StatusTests
-# L316-373 class JsonAndRobustnessTests
-# L376-405 class RecordedTraceTests: Replays tests/data/gestures/*.jsonl when someone has recorded them (too…
-# L412-447 class D139GestureTests: The owner's scheme (D139): two fingers = tabs, pinch and throw = window…
+# L37-38 def kinds
+# L41-43 def swipe: Still for 0.3 s, a fast eased stroke, then the hand relaxes.
+# L46-105 class HoldTests
+# L108-152 class NoEventTests
+# L155-208 class MotionTests
+# L211-249 class TimingTests
+# L252-264 class TwoHandTests
+# L267-316 class StatusTests
+# L319-376 class JsonAndRobustnessTests
+# L379-408 class RecordedTraceTests: Replays tests/data/gestures/*.jsonl when someone has recorded them (too…
+# L415-450 class D139GestureTests: The owner's scheme (D139): two fingers = tabs, pinch and throw = window…
+# L453-469 class D140PinchHoldTests: The owner held the pinch before throwing: it was read as "2 fingers", f…
+# L472-492 class D142CloseUpTests: The laptop sits close, so the hand fills more of the frame and moves a…
+# L495-528 class D143ThrowTests: The owner's real throws took 0.7-1.0 s and the fingers opened on the wa…
 # ==== END FILE MAP ====
 """The hand-gesture recogniser (D127, docs/gestures.md part 1) on synthetic 30 fps landmark sequences."""
 
@@ -445,3 +448,81 @@ class D139GestureTests(unittest.TestCase):
         quiet = Recognizer()
         quiet.stop_armed = False
         self.assertEqual(run(quiet, Seq(fps=15).hold("open", 1.5).frames), [])
+
+
+class D140PinchHoldTests(unittest.TestCase):
+    """The owner held the pinch before throwing: it was read as "2 fingers", fired a count (26 times) and its cooldown
+    swallowed the throw."""
+
+    def test_a_long_held_pinch_still_throws(self):
+        for armed in (False, True):
+            r = Recognizer()
+            r.answers_armed, r.stop_armed = armed, False
+            seq = Seq(fps=15).hold("pinch", 2.0, at=(0.3, 0.5)).move("pinch", 0.25, (0.3, 0.5), (0.97, 0.5)).gap(0.8)
+            self.assertEqual(kinds(run(r, seq.frames)), [("throw", "right")], armed)
+
+    def test_counts_and_thumbs_only_answer_an_open_question(self):
+        quiet = Recognizer()
+        quiet.answers_armed = False
+        self.assertEqual(run(quiet, Seq(fps=15).hold("two", 1.5).frames), [])
+        self.assertEqual(run(quiet, Seq(fps=15).hold("thumb_up", 1.5).frames), [])
+        self.assertEqual(kinds(run(Recognizer(), Seq(fps=15).hold("two", 1.5).frames)), [("count", 2)])
+
+
+class D142CloseUpTests(unittest.TestCase):
+    """The laptop sits close, so the hand fills more of the frame and moves a shorter share of it (D142)."""
+
+    def test_short_close_up_swipes_count(self):
+        for pose, kind in (("victory", "tab_swipe"), ("four", "desktop_swipe"), ("pinch", "throw")):
+            r = Recognizer()
+            r.stop_armed = r.answers_armed = False
+            seq = Seq(fps=15, size=0.3).hold(pose, 0.4, at=(0.45, 0.5)).move(pose, 0.25, (0.45, 0.5), (0.65, 0.5))
+            self.assertEqual(kinds(run(r, seq.hold("relaxed", 0.8, at=(0.65, 0.5)).frames)), [(kind, "right")], pose)
+
+    def test_a_short_quick_drop_shows_the_desktop(self):
+        r = Recognizer()
+        r.stop_armed = r.answers_armed = False
+        seq = Seq(fps=15, size=0.3).hold("open", 0.5, at=(0.5, 0.35)).move("open", 0.25, (0.5, 0.35), (0.51, 0.57))
+        self.assertEqual(kinds(run(r, seq.hold("open", 0.6, at=(0.51, 0.57)).frames)), [("show_desktop", None)])
+
+    def test_small_fidgets_still_do_nothing(self):
+        r = Recognizer()
+        r.stop_armed = r.answers_armed = False
+        seq = Seq(fps=15, size=0.3).hold("four", 0.4, at=(0.5, 0.5)).move("four", 0.25, (0.5, 0.5), (0.6, 0.5))
+        self.assertEqual(run(r, seq.hold("four", 0.8, at=(0.6, 0.5)).frames), [])
+
+
+class D143ThrowTests(unittest.TestCase):
+    """The owner's real throws took 0.7-1.0 s and the fingers opened on the way (the release); none counted (D143)."""
+
+    def throw(self, seconds, pinched_share, end_out=False):
+        s = Seq(fps=15, size=0.25).hold("pinch", 0.5, at=(0.3, 0.5))
+        x1 = 0.97 if end_out else 0.75
+        xm = 0.3 + (x1 - 0.3) * pinched_share
+        s = s.move("pinch", seconds * pinched_share, (0.3, 0.5), (xm, 0.5), ease=False)
+        s = s.move("open", seconds * (1 - pinched_share), (xm, 0.5), (x1, 0.5), ease=False)
+        return (s.gap(0.8) if end_out else s.hold("relaxed", 0.8, at=(x1, 0.5))).frames
+
+    def quiet(self):
+        r = Recognizer()
+        r.stop_armed = r.answers_armed = False
+        return r
+
+    def test_a_slow_throw_that_opens_on_release_counts(self):
+        for seconds in (0.5, 0.85):
+            for share in (0.3, 0.5, 0.7):
+                for out in (False, True):
+                    self.assertEqual(kinds(run(self.quiet(), self.throw(seconds, share, out))), [("throw", "right")],
+                                     (seconds, share, out))
+
+    def test_slow_drifts_without_a_pinch_do_nothing(self):
+        for pose in ("open", "four", "relaxed", "fist"):
+            s = Seq(fps=15).hold(pose, 0.4, at=(0.3, 0.5)).move(pose, 0.9, (0.3, 0.5), (0.7, 0.5))
+            self.assertEqual(run(self.quiet(), s.hold(pose, 0.6, at=(0.7, 0.5)).frames), [], pose)
+
+    def test_a_pinch_let_go_before_moving_is_not_a_throw(self):
+        s = Seq(fps=15).hold("pinch", 0.5, at=(0.3, 0.5)).hold("open", 0.6, at=(0.3, 0.5))
+        s = s.move("open", 0.9, (0.3, 0.5), (0.7, 0.5)).hold("open", 0.6, at=(0.7, 0.5))
+        self.assertEqual(run(self.quiet(), s.frames), [])
+        s = Seq(fps=15).hold("pinch", 0.4, at=(0.3, 0.5)).move("pinch", 2.0, (0.3, 0.5), (0.7, 0.5))
+        self.assertEqual(run(self.quiet(), s.hold("pinch", 0.6, at=(0.7, 0.5)).frames), [])  # a 2 s drift

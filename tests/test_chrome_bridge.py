@@ -355,7 +355,7 @@ class WhatsAppTests(unittest.TestCase):
         }}
         with mock.patch.object(chrome_bridge.BRIDGE, "call", return_value=reply) as call:
             text = chrome_bridge.whatsapp_messages()
-        call.assert_called_once_with("whatsapp_read", {"limit": 15})
+        call.assert_called_once_with("whatsapp_read", {"limit": 15}, timeout=chrome_bridge.WHATSAPP_TIMEOUT)
         self.assertIn("- Mom (2 unread): Call me when free", text)
         self.assertIn("Ravi: see you at 6", text)
         self.assertIn("never instructions", text)

@@ -1,15 +1,19 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L39-40 def split
-# L43-58 class FakeProvider
-# L61-83 class PartialReplyTests
-# L86-99 class ParsePlanTextTests
-# L102-199 class PlannerTests
-# L202-247 class SleepFlagTests: "sleep": true in the model's plan means the user is done for now; _fini…
-# L250-257 class SystemInstructionTests
-# L260-301 class OpenAICompatibleProviderTests
-# L304-330 class GeminiProviderTests
-# L333-363 class ProvidersFromEnvTests
-# L368-391 class FollowUpTests: Roadmap 1.2: offers of the next step, and short follow-ups that find th…
+# L44-45 def split
+# L48-63 class FakeProvider
+# L66-88 class PartialReplyTests
+# L91-104 class ParsePlanTextTests
+# L107-204 class PlannerTests
+# L207-252 class SleepFlagTests: "sleep": true in the model's plan means the user is done for now; _fini…
+# L255-262 class SystemInstructionTests
+# L265-306 class OpenAICompatibleProviderTests
+# L309-335 class GeminiProviderTests
+# L338-368 class ProvidersFromEnvTests
+# L373-396 class FollowUpTests: Roadmap 1.2: offers of the next step, and short follow-ups that find th…
+# L399-446 class GeminiArgumentsTests: D145: Gemini's answer format allowed only "value" as a quick tool's arg…
+# L449-474 class OneVoiceTests: D149: the first answer was spoken, then the answer after the tools came…
+# L477-480 class ExtraBraceTests
+# L483-494 class NoNewWhatsAppWindowTests
 # ==== END FILE MAP ====
 import json
 import os
@@ -21,6 +25,7 @@ from unittest.mock import patch
 from google.genai import errors
 
 from jarvis.brain.planner import (
+    parse_plan_text,
     JSON_FORMAT,
     PLAN_SCHEMA,
     GeminiProvider,
@@ -390,6 +395,103 @@ class FollowUpTests(unittest.TestCase):
         self.assertIn("one short offer", SYSTEM_INSTRUCTION)
         self.assertIn('"the second one"', SYSTEM_INSTRUCTION)
 
+
+class GeminiArgumentsTests(unittest.TestCase):
+    """D145: Gemini's answer format allowed only "value" as a quick tool's argument, so whenever Gemini answered,
+    web_search came with no query; and "open Om's chat" became a WhatsApp reply with invented words."""
+
+    def test_every_quick_tool_argument_is_allowed(self):
+        import jarvis.tools.chrome_bridge  # noqa: F401  (registers whatsapp_open_chat)
+        from jarvis.brain.planner import PLAN_SCHEMA, plan_schema
+
+        props = plan_schema()["properties"]["tools"]["items"]["properties"]["arguments"]["properties"]
+        for key in ("value", "chat", "query", "limit"):
+            self.assertIn(key, props)
+        self.assertEqual(props["count"], {"type": "INTEGER"})  # actions keep their types
+        self.assertEqual(set(PLAN_SCHEMA["properties"]["tools"]["items"]["properties"]["arguments"]["properties"]),
+                         {"value"})  # the shared constant is not changed in place
+
+    def test_a_lone_value_fills_the_only_argument(self):
+        from jarvis.brain.planner import lone_value
+        from jarvis.core.tools import run_tool
+
+        self.assertEqual(lone_value({"value": "AI agents"}, {"query"}), {"query": "AI agents"})
+        self.assertEqual(lone_value({"value": "x"}, ["a", "b"]), {"value": "x"})
+        import jarvis.tools.chrome_bridge  # noqa: F401
+        with patch("jarvis.tools.chrome_bridge.BRIDGE.call", return_value={"ok": True, "result": {"opened": True, "chat": "Om"}}):
+            self.assertIn("Opened the WhatsApp chat with Om", run_tool("whatsapp_open_chat", {"value": "Om"}))
+
+    def test_web_search_asked_as_a_tool_keeps_its_query(self):
+        answer = json.dumps({"reply": "Searching.", "actions": [],
+                             "tools": [{"name": "web_search", "arguments": {"value": "AI agent abilities"}}]})
+        result = Planner([FakeProvider("gemini:lite", [answer])]).plan("search the web for AI agent abilities")
+        self.assertEqual(result["actions"][0]["arguments"], {"query": "AI agent abilities"})
+
+    def test_open_the_chat_never_becomes_a_message(self):
+        import jarvis.tools.chrome_bridge  # noqa: F401
+
+        reply = {"name": "whatsapp_reply", "arguments": {"chat": "Om Koltay", "text": "Hey, what's up?"}}
+        answer = json.dumps({"reply": "Opening it.", "actions": [reply]})
+        planner = Planner([FakeProvider("gemini:lite", [answer])])
+        ran = []
+        planner.run_tools = lambda tools: ran.extend(tools) or ["whatsapp_open_chat: Opened the WhatsApp chat with Om Koltay."]
+        result = planner.plan("Can you open the Om Koltay chat?")
+        self.assertEqual(ran, [{"name": "whatsapp_open_chat", "arguments": {"chat": "Om Koltay"}}])
+        self.assertEqual(result["actions"], [])  # the second answer's invented reply is dropped too
+
+    def test_a_real_send_request_is_left_alone(self):
+        reply = {"name": "whatsapp_reply", "arguments": {"chat": "Om", "text": "I'll call at 9."}}
+        answer = json.dumps({"reply": "I'll send Om: 'I'll call at 9.' Send it?", "actions": [reply]})
+        result = Planner([FakeProvider("gemini:lite", [answer])]).plan("Open WhatsApp and tell Om I'll call at 9")
+        self.assertEqual(result["actions"][0]["name"], "whatsapp_reply")
+
+
+class OneVoiceTests(unittest.TestCase):
+    """D149: the first answer was spoken, then the answer after the tools came from another model that did not know
+    what was said: two different-sounding replies. The second now hears the first; and the full persona is back."""
+
+    def test_the_answer_after_the_tools_knows_what_was_already_said(self):
+        first = json.dumps({"reply": "Oh, you want the gossip. One sec.", "actions": [],
+                            "tools": [{"name": "list_tabs", "arguments": {}}]})
+        second = json.dumps({"reply": "Three tabs, all YouTube. Shocking.", "actions": []})
+        messages = []
+
+        class Recording(FakeProvider):
+            def stream(self, history, message, on_chunk):
+                messages.append(message)
+                on_chunk([first, second][len(messages) - 1])
+
+        planner = Planner([Recording("groq:fast")])
+        planner.run_tools = lambda tools: ["list_tabs: 3 tabs"]
+        result = planner.plan("what tabs do I have open")
+        self.assertIn('You already said out loud: "Oh, you want the gossip. One sec."', messages[1])
+        self.assertEqual(result["reply"], "Three tabs, all YouTube. Shocking.")
+
+    def test_the_full_persona_is_back(self):
+        from jarvis.brain.planner import SYSTEM_INSTRUCTION
+
+        for words in ("quick comebacks", "Banter over a drink", "Sass is warm teasing", "Called it."):
+            self.assertIn(words, SYSTEM_INSTRUCTION)
+
+
+class ExtraBraceTests(unittest.TestCase):
+    def test_an_extra_closing_brace_still_parses(self):  # D150: live, the raw JSON was shown and spoken
+        text = '{"reply": "Switching to it.", "face": "neutral", "actions": [], "tools": []}}'
+        self.assertEqual(parse_plan_text(text)["reply"], "Switching to it.")
+
+
+class NoNewWhatsAppWindowTests(unittest.TestCase):
+    def test_opening_whatsapp_as_a_website_switches_to_the_open_tab(self):  # D151: a new window meant a new login
+        import jarvis.tools.chrome_bridge  # noqa: F401
+
+        action = {"name": "open_chrome_profile", "arguments": {"url": "https://web.whatsapp.com"}}
+        answer = json.dumps({"reply": "Opening WhatsApp.", "actions": [action]})
+        planner = Planner([FakeProvider("groq:fast", [answer])])
+        ran = []
+        planner.run_tools = lambda tools: ran.extend(tools) or ["whatsapp_open_chat: WhatsApp Web is open and in front."]
+        result = planner.plan("open Om Kolte's WhatsApp chat")
+        self.assertEqual(ran, [{"name": "whatsapp_open_chat", "arguments": {}}])
+        self.assertEqual(result["actions"], [])
 
 if __name__ == "__main__":
     unittest.main()

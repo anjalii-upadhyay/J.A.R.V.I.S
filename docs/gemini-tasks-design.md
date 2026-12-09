@@ -1,7 +1,7 @@
 <!-- FILE MAP (python tools/file_map.py refreshes it)
 L22 What Gemini Tasks does
 L41 Can Jarvis use Gemini Tasks itself? No
-L49 What we can use: the Gemini API computer-use tool
+L49 What I can use: the Gemini API computer-use tool
 L71 The design for Jarvis
   L75 1. Task mode
   L83 2. The permission rule (the most important part)
@@ -13,9 +13,9 @@ L115 Build order
 L132 Open questions
 L151 Sources
 END FILE MAP -->
-# Task mode for Jarvis: what we take from Gemini Tasks
+# Task mode for Jarvis: what I take from Gemini Tasks
 
-Written 2026-12-01. Gemini Tasks has no developer access that we could find, so we copy its design and build our own
+Written 2026-12-01. Gemini Tasks has no developer access that I could find, so I copy its design and build my own
 on Gemini's computer-use API. This note started as the design only; steps a, b, c and e were built on 2026-12-01 (D115) and d on 2026-12-02 (D121). It becomes roadmap item 3.10 in
 `journey.md`, and the choice is recorded as D82 in `decisions.md`.
 
@@ -40,32 +40,32 @@ not re-checked on 2026-12-01.
 
 ## Can Jarvis use Gemini Tasks itself? No
 
-- We found no API, SDK or MCP access for Tasks. That means we did not find one, not that none exists.
+- I found no API, SDK or MCP access for Tasks. That means I did not find one, not that none exists.
 - The Connected Apps Platform goes the other way: your service exposes tools to Gemini (cloud MCP server, OAuth 2.1,
-  preview, U.S. developers). It does not let our code drive Tasks.
+  preview, U.S. developers). It does not let my code drive Tasks.
 - Driving the Gemini app by controlling the laptop would be brittle, and Google's confirmation prompts need a human
   by design.
 
-## What we can use: the Gemini API computer-use tool
+## What I can use: the Gemini API computer-use tool
 
 Read on 2026-12-01 at `aistudio.google.com/docs/computer-use` (the old `ai.google.dev` address redirects there).
 Points marked (summary) came through a page summary, not the verbatim text.
 
-- **What it is.** The model looks at a screenshot and proposes the next UI action. Our code performs the action,
+- **What it is.** The model looks at a screenshot and proposes the next UI action. My code performs the action,
   takes a new screenshot and sends it back, and this repeats until the task is done. Environments: `browser`,
   `mobile`, `desktop`.
 - **Actions.** `click`, `double_click`, `triple_click`, `middle_click`, `right_click`, `move`, `long_press`, `type`
   (optional press-enter), `navigate`, `go_back`, `go_forward`, `wait`, `open_app`; also `drag_and_drop`, `scroll`,
-  `take_screenshot` (summary). Coordinates are whole numbers on a 0 to 1000 grid that we scale to the screen.
+  `take_screenshot` (summary). Coordinates are whole numbers on a 0 to 1000 grid that I scale to the screen.
 - **Safety built in.** A step can arrive with `safety_decision`: `require_confirmation` (ask the user, then send
-  `safety_acknowledgement`), or blocked (stop). Our code must handle these even if policies are relaxed (summary).
+  `safety_acknowledgement`), or blocked (stop). My code must handle these even if policies are relaxed (summary).
   Opt-in prompt-injection scanning of screenshots (`enable_prompt_injection_detection`, off by default; newer models
   only, summary). The page says to run the agent in a sandboxed VM, container or dedicated browser profile, and that
   computer use "may contain errors and security vulnerabilities".
 - **Not stated on the page.** Price, rate limits, free tier and regions. Check these before building (free quotas
-  already hurt us on Groq, T30).
+  already hurt me on Groq, T30).
 - **Model names.** The page's examples use `gemini-4-hydrogen`; a search result called Gemini 3.5 Flash the
-  recommended one; an older `gemini-2.5-computer-use-preview` also appears. Pick from the model-versions page when we
+  recommended one; an older `gemini-2.5-computer-use-preview` also appears. Pick from the model-versions page when I
   build.
 
 ## The design for Jarvis
@@ -77,7 +77,7 @@ Each idea from Gemini Tasks maps onto something Jarvis already has.
   background runner with a plan, a step list and live progress in the web console (over the existing WebSocket).
 - Jarvis keeps talking while the task runs, and says short updates. "Stop", "cancel" and "also check X" work at any
   time, because they arrive as ordinary speech and go to the running task.
-- Up to 3 tasks at once at first (Google allows 15; our free model quotas allow far fewer).
+- Up to 3 tasks at once at first (Google allows 15; my free model quotas allow far fewer).
 - The planner and the action engine stay the single way anything happens, so every step is logged in the activity log.
 
 ### 2. The permission rule (the most important part)
@@ -101,12 +101,12 @@ Each idea from Gemini Tasks maps onto something Jarvis already has.
 - Quiet hours apply, and a triggered task that needs approval waits on screen and on the phone instead of acting.
 
 ### 5. Hand-off ("take control")
-- At a sign-in, a CAPTCHA or any password, the task pauses and says "your turn". The owner types it in the same
-  window, then says "go on". Jarvis never reads or stores the password.
+- At a sign-in, a CAPTCHA or any password, the task pauses and says "your turn". I type it in the same
+  window, then say "go on". Jarvis never reads or stores the password.
 
 ### 6. Where it runs
-- Start with **Jarvis's own browser profile** (`~/.jarvis/browser-profile`), not the owner's signed-in Chrome. This is
-  the sandbox Google recommends. The owner's Chrome stays behind the extension (D80, which deliberately cannot click or
+- Start with **Jarvis's own browser profile** (`~/.jarvis/browser-profile`), not my signed-in Chrome. This is
+  the sandbox Google recommends. My Chrome stays behind the extension (D80, which deliberately cannot click or
   type).
 - The `desktop` environment (any app, roadmap 3.8) comes last, with the same rules plus a visible "Jarvis is
   controlling the screen" border and a one-key stop.
@@ -135,11 +135,11 @@ coding planner (3.5). Voice and interruptions do not depend on any of this.
   on the free tier and charged as normal tokens on paid. Models with it include gemini-3.5-flash-lite ($0.30 in /
   $2.50 out per 1M tokens), gemini-3.8-flash ($0.75 / $3.75) and gemini-4-hydrogen ($1.50 / $7.50). A 20-step
   browser task with screenshots is roughly 200k input tokens: about 6 to 10 US cents on Flash-Lite. Step d needs
-  billing on the Gemini key (the owner decides) or a free model driving a different browser tool.
+  billing on the Gemini key (I decide) or a free model driving a different browser tool.
 - **Live check 2026-12-02 (D121, T44).** The request format that works: `POST v1beta/interactions` (v1 refuses
   images), `tools: [{"type": "computer_use", "environment": "browser", "enable_prompt_injection_detection": true}]`,
   input text plus a PNG screenshot; function calls come back as `steps` of type `function_call` (`navigate`, `click`
-  with x/y on a 0-999 grid, `type`, `scroll`, ...). On the owner's key the first turn works, but every next turn with a
+  with x/y on a 0-999 grid, `type`, `scroll`, ...). On my key the first turn works, but every next turn with a
   `function_result` is refused: HTTP 400 "Request blocked due to safety violations (harmful content)". So step d is
   built and tested with fakes, and stays off (`JARVIS_BROWSE=on` enables it) until billing is on the key.
 - Whether to pick the model by speed or accuracy: a click loop makes many calls, so Groq's free limits would not

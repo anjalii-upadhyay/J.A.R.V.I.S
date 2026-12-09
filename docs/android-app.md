@@ -1,13 +1,14 @@
 <!-- FILE MAP (python tools/file_map.py refreshes it)
-L15 How it works
-L43 Signing in and the changing address
-L52 Getting the app onto the phone
-L60 Android rules that shape it
-L69 Limits
+L16 How it works
+L45 Signing in and the changing address
+L54 Getting the app onto the phone
+L62 Android rules that shape it
+L73 Phone controls (torch, battery, place, sound, alarms, find my phone)
+L102 Limits
 END FILE MAP -->
 # Jarvis Android app: hands-free on the phone (roadmap 3.14, D125)
 
-Written 2026-12-04. The owner wants to say "Hey Jarvis" with the phone in a pocket and talk to Jarvis, as on the
+Written 2026-12-04. I want to say "Hey Jarvis" with the phone in a pocket and talk to Jarvis, as on the
 laptop. A browser page cannot keep the microphone open in the background, so this is a small native Android app.
 Hosting Jarvis on Hugging Face (so it works with the laptop off) is the next step, after this app; the app only needs
 the server address, so moving the server later changes nothing here.
@@ -35,14 +36,15 @@ the server address, so moving the server later changes nothing here.
    (`{"type": "state", "state": {...}}`) say when a reply was cut off (`speech` no longer lists a clip: stop it).
    Audio plays through the current output (earbuds when connected), with audio focus "transient may duck".
 4. **Back to sleep.** The app returns to on-device listening (closes the socket, `POST /api/microphone/cancel`) when
-   the state shows `asleep: true` (the owner said "go to sleep"), `voice_mode: false`, `voice_page` is another page,
-   or after 20 s of `status: "listening"` with nothing heard since Jarvis last finished talking.
+   the state shows `asleep: true` (I said "go to sleep"), `voice_mode: false`, `voice_page` is another page,
+   or after 5 minutes of `status: "listening"` with nothing heard since Jarvis last finished talking (it was 20 s,
+   which made me say "Hey Jarvis" again between every answer, T51).
 5. **Requests** carry the headers the page sends: `X-Jarvis-Token`, `X-Jarvis-Voice: browser`, `X-Jarvis-Page`,
    `ngrok-skip-browser-warning: 1`.
 
 ## Signing in and the changing address
 
-- First run: the owner enters the Jarvis address and the PIN once; the app signs in with `POST /api/login` and keeps a
+- First run: I enter the Jarvis address and the PIN once; the app signs in with `POST /api/login` and keeps a
   long-lived **device token** (Jarvis side: a token for a named device that does not expire with the browser session,
   can be listed and revoked; stored in the app's private storage).
 - The ngrok address changes on restart (D122). The "Jarvis is ready" phone notification gets a second button
@@ -64,7 +66,38 @@ the server address, so moving the server later changes nothing here.
 - The app asks once to be left out of battery optimisation, so the service is not killed.
 - During a phone call, or while another app records, Android silences the microphone; the service waits and resumes.
 - Permissions: `RECORD_AUDIO`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE`, `POST_NOTIFICATIONS`,
-  `INTERNET`, `RECEIVE_BOOT_COMPLETED`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, `WAKE_LOCK`.
+  `INTERNET`, `RECEIVE_BOOT_COMPLETED`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, `WAKE_LOCK`, and for phone controls
+  `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `ACCESS_BACKGROUND_LOCATION`, `ACCESS_NOTIFICATION_POLICY`,
+  `MODIFY_AUDIO_SETTINGS`, `SET_ALARM`, `SYSTEM_ALERT_WINDOW`.
+
+## Phone controls (torch, battery, place, sound, alarms, find my phone)
+
+The MacroDroid trial ended, so phone actions run inside this app. Jarvis queues a command and the app picks it up over
+a long poll; the code is `PhoneLink.kt` (the loop), `PhoneCommands.kt` (the actions) and `PhoneProtocol.kt` (parsing,
+argument limits, retry delays; unit-tested in `PhoneProtocolTest`).
+
+- **Channel.** While the listening service runs (asleep or woken), one thread calls `GET /api/phone/poll?wait=25` with
+  the usual headers (read timeout 45 s). Jarvis answers at once when a command is queued, else after ~25 s with
+  `{"commands": []}`. Each command `{"id", "cmd", "args"}` runs one at a time and is answered with
+  `POST /api/phone/result {"id", "ok", "data", "error"}`; `error` is one short sentence Jarvis reads aloud. Network
+  errors retry after 2 s, doubling to 30 s. A changed address (the "Open in app" link or a new sign-in) cancels the
+  poll in flight and the next one uses the new address; signed out, the loop just waits.
+- **Commands.** `torch_on` / `torch_off` (optional `seconds` auto-off), `status` (`battery`, `charging`, and `lat`,
+  `lon`, `acc` only when a fix is available), `ring {seconds 5..60, default 20}` (ringer normal, Do Not Disturb off if
+  allowed, alarm/ring/media volume to maximum, the default alarm sound looped on the alarm stream, torch blinking, then
+  everything restored), `alarm {hour, minute, label}`, `timer {seconds 1..86400}`, `volume {level 0..100}` (media and
+  ring), `sound_silent`, `sound_vibrate`, `sound_normal`, `sound_dnd_on`, `sound_dnd_off`.
+- **Permissions I grant once** (the "Phone controls" section of the app shows each and opens the right
+  screen): *Do Not Disturb access* (silent mode, Do Not Disturb, ring overriding it), *Display over other apps*
+  (Android 10+ blocks a background service from opening the clock app unless this is on, so alarms and timers need it),
+  and *Location, Allow all the time* (fine location first, then the second step in the app's settings on Android 11+).
+  The torch, volume, vibrate/normal modes and battery need nothing. Without a permission the command answers with a
+  sentence saying which one is missing.
+- **Limits.** The app must be running: the foreground service is the only thing that keeps the poll alive, so a phone
+  where Android killed it, or where listening was stopped, ignores commands. The foreground service type stays
+  `microphone` only: adding `location` would make Android 14+ refuse to start the service until location is granted;
+  "Allow all the time" is what lets a background service read the place. This channel is text only (command names and
+  numbers); the wake-word audio never leaves the phone.
 
 ## Limits
 

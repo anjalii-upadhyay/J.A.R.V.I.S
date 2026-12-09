@@ -401,6 +401,53 @@ function pageWhatsApp(limit) {
   return { chats, open, messages };
 }
 
+// How far WhatsApp Web has got (D144): "ready" (the chat list is there), "qr" (signed out: the QR code to scan) or
+// "loading". Runs inside the page.
+function pageWhatsAppState() {
+  const said = (document.body && document.body.innerText) || "";
+  if (/open in another window|use here/i.test(said) && !document.querySelector("#pane-side")) return "elsewhere";
+  if (document.querySelector("#pane-side")) return "ready";
+  const qr = document.querySelector('canvas[aria-label*="QR" i], canvas[aria-label*="scan" i], [data-ref] canvas');
+  const text = (document.body && document.body.innerText) || "";
+  if (qr || /scan (the|this) qr code|log into whatsapp web|steps to log in/i.test(text)) return "qr";
+  return "loading";
+}
+
+const WHATSAPP_URL = "https://web.whatsapp.com/";
+const WHATSAPP_WAIT_MS = 45000; // a fresh WhatsApp Web often takes 20-60 s to sync (D144)
+
+// The WhatsApp Web tab, opened if there is none, once it has finished loading. Throws a plain reason otherwise.
+async function whatsAppTab(focus) {
+  const tabs = await chrome.tabs.query({ url: "https://web.whatsapp.com/*" });
+  // The tab already open is used (D151); with several, the one used last (WhatsApp keeps only one of them live).
+  tabs.sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0));
+  let tab = tabs[0];
+  if (!tab) tab = await chrome.tabs.create({ url: WHATSAPP_URL, active: !!focus });
+  if (focus) {
+    await chrome.windows.update(tab.windowId, { focused: true });
+    await chrome.tabs.update(tab.id, { active: true });
+  }
+  const started = Date.now();
+  let state = "loading";
+  while (Date.now() - started < WHATSAPP_WAIT_MS) {
+    try {
+      const results = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: pageWhatsAppState });
+      state = results && results[0] ? results[0].result : "loading";
+    } catch (error) {
+      state = "loading"; // the page is still being replaced; try again
+    }
+    if (state === "ready") return tab;
+    if (state === "elsewhere") {
+      throw new Error("WhatsApp Web is live in another window; click \"Use here\" in the WhatsApp tab, or close the extra one.");
+    }
+    if (state === "qr" && Date.now() - started > 5000) {
+      throw new Error("WhatsApp Web is signed out: scan the QR code on the screen with WhatsApp on your phone.");
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  throw new Error(`WhatsApp Web was still loading after ${WHATSAPP_WAIT_MS / 1000} seconds.`);
+}
+
 function number(value, fallback) {
   const parsed = typeof value === "string" ? parseFloat(value) : value;
   return Number.isFinite(parsed) ? parsed : fallback;
@@ -432,9 +479,8 @@ async function bestTab(query) {
 
 const COMMANDS = {
   async whatsapp_read(args) {
-    const tabs = await chrome.tabs.query({ url: "https://web.whatsapp.com/*" });
-    if (!tabs.length) throw new Error("WhatsApp Web is not open in Chrome. Open web.whatsapp.com and sign in once.");
-    return runInPage(tabs[0], pageWhatsApp, [Math.min(Math.max(Math.round(number(args.limit, 15)), 1), 40)]);
+    const tab = await whatsAppTab(false);
+    return runInPage(tab, pageWhatsApp, [Math.min(Math.max(Math.round(number(args.limit, 15)), 1), 40)]);
   },
 
   // Send one approved message (Roadmap 3.11, D120). Jarvis calls this only after the owner approved this chat and
@@ -443,13 +489,8 @@ const COMMANDS = {
     const chat = String(args.chat || "").trim().slice(0, 120);
     const text = String(args.text || "").slice(0, 2000);
     if (!chat || !text.trim()) throw new Error("A chat and a message are both needed.");
-    const tabs = await chrome.tabs.query({ url: "https://web.whatsapp.com/*" });
-    if (!tabs.length) throw new Error("WhatsApp Web is not open in Chrome.");
-    if (tabs.length > 1) throw new Error("WhatsApp Web is open in more than one tab; close the extra ones.");
-    const tab = tabs[0];
-    // Bring it to the front: typing needs a focused page, and the owner sees what happens.
-    await chrome.windows.update(tab.windowId, { focused: true });
-    await chrome.tabs.update(tab.id, { active: true });
+    // In front: typing needs a focused page, and the owner sees what happens. Opened and waited for if needed (D144).
+    const tab = await whatsAppTab(true);
     try {
       await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["whatsapp_send.js"] });
       const results = await chrome.scripting.executeScript({
@@ -458,6 +499,30 @@ const COMMANDS = {
         args: [chat, text],
       });
       return results && results[0] ? results[0].result : { sent: false, reason: "WhatsApp Web did not answer." };
+    } catch (error) {
+      throw new Error(`Could not work in WhatsApp Web: ${error.message || error}`);
+    }
+  },
+
+  // Restart the extension so edited files load (D144): only over Jarvis's own token-checked local connection.
+  async reload_extension() {
+    setTimeout(() => chrome.runtime.reload(), 300);
+    return { reloading: true };
+  },
+
+  // Open one chat the owner named (D144). Nothing is typed or sent; the chat's messages show as read to the sender.
+  async whatsapp_open(args) {
+    const chat = String(args.chat || "").trim().slice(0, 120);
+    const tab = await whatsAppTab(true);
+    if (!chat) return { opened: true, chat: "" }; // "open WhatsApp": the page itself, in front and loaded
+    try {
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["whatsapp_send.js"] });
+      const results = await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        func: (c) => self.jarvisWhatsApp.open(self.jarvisWhatsApp.pageDom(document), c),
+        args: [chat],
+      });
+      return results && results[0] ? results[0].result : { opened: false, reason: "WhatsApp Web did not answer." };
     } catch (error) {
       throw new Error(`Could not work in WhatsApp Web: ${error.message || error}`);
     }

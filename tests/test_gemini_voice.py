@@ -1,13 +1,14 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L27-36 def wav_reply
-# L39-44 class Response
-# L47-58 class FakePost: Answers per model, in order; records what was sent.
-# L61-70 class Laptop
-# L73-90 class GeminiTestCase
-# L93-112 class StyleTests
-# L115-175 class ChainTests
-# L178-195 class OrpheusChainTests
-# L198-224 class BuildVoiceTests
+# L28-37 def wav_reply
+# L40-45 class Response
+# L48-59 class FakePost: Answers per model, in order; records what was sent.
+# L62-71 class Laptop
+# L74-92 class GeminiTestCase
+# L95-114 class StyleTests
+# L117-177 class ChainTests
+# L180-197 class OrpheusChainTests
+# L200-229 class BuildVoiceTests
+# L232-293 class SoundTests: D146: the laptop voice plays recorded laughs and sighs; Gemini's few da…
 # ==== END FILE MAP ====
 """D119: Gemini's voice between Orpheus and the laptop voice, and Jarvis's [directions] as Gemini's style."""
 
@@ -74,7 +75,8 @@ class GeminiTestCase(unittest.TestCase):
     def setUp(self):
         self.home = tempfile.TemporaryDirectory()
         env = {"JARVIS_HOME": self.home.name, "GEMINI_API_KEY": "test-key", "JARVIS_SPEECH_RATE": "1.0",
-               "JARVIS_GEMINI_TTS_MODELS": "tts-a,tts-b"}
+               "JARVIS_GEMINI_TTS_MODELS": "tts-a,tts-b", "JARVIS_MAKE_SOUNDS": "0",
+               "JARVIS_SOUNDS_DIR": os.path.join(self.home.name, "sounds")}
         self.env = patch.dict(os.environ, env)
         self.env.start()
         speech.use_laptop_voice(0)
@@ -198,7 +200,7 @@ class OrpheusChainTests(GeminiTestCase):
 class BuildVoiceTests(unittest.TestCase):
     def build(self, **env):
         base = {"JARVIS_SPEAK": "1", "JARVIS_TTS": "auto", "GROQ_API_KEY": "", "GEMINI_API_KEY": "", "GOOGLE_API_KEY": "",
-                "JARVIS_GEMINI_TTS": "1"}
+                "JARVIS_GEMINI_TTS": "1", "JARVIS_MAKE_SOUNDS": "0", "JARVIS_GEMINI_EVERY_LINE": "0"}
         with patch.dict(os.environ, {**base, **env}):
             return speech.build_voice(), speech.expressive_voice_enabled()
 
@@ -208,6 +210,9 @@ class BuildVoiceTests(unittest.TestCase):
         self.assertIsInstance(voice.fallback, speech.GeminiVoice)
         self.assertIsInstance(voice.fallback.fallback, speech.KokoroVoice)
         self.assertTrue(expressive)
+        self.assertTrue(voice.fallback.expressive_only)  # behind Orpheus, Gemini keeps its lines for laughs (D146)
+        voice, _ = self.build(GROQ_API_KEY="g", GEMINI_API_KEY="k", JARVIS_GEMINI_EVERY_LINE="1")
+        self.assertFalse(voice.fallback.expressive_only)
 
     def test_gemini_switched_off(self):
         voice, _ = self.build(GROQ_API_KEY="g", GEMINI_API_KEY="k", JARVIS_GEMINI_TTS="0")
@@ -222,6 +227,70 @@ class BuildVoiceTests(unittest.TestCase):
         voice, expressive = self.build(GROQ_API_KEY="g", GEMINI_API_KEY="k", JARVIS_TTS="local")
         self.assertIsInstance(voice, speech.KokoroVoice)
         self.assertFalse(expressive)
+
+
+class SoundTests(GeminiTestCase):
+    """D146: the laptop voice plays recorded laughs and sighs; Gemini's few daily lines are kept for them."""
+
+    def clip(self, name="laugh-1", seconds=0.6, loud=8000):
+        folder = os.environ["JARVIS_SOUNDS_DIR"]
+        os.makedirs(folder, exist_ok=True)
+        pcm = (np.sin(np.arange(int(24000 * seconds)) / 7) * loud).astype(np.int16).tobytes()
+        with open(os.path.join(folder, f"{name}.pcm"), "wb") as file:
+            file.write(pcm)
+        return pcm
+
+    def test_directions_map_to_recorded_sounds(self):
+        self.assertEqual(speech.sound_of("[dark chuckle]"), "chuckle")
+        self.assertEqual(speech.sound_of("[laughs]"), "laugh")
+        self.assertEqual(speech.sound_of("[exasperated sigh]"), "sigh")
+        self.assertEqual(speech.sound_of("[giggling]"), "chuckle")
+        self.assertIsNone(speech.sound_of("[deadpan]"))
+        self.assertTrue(speech.has_sound("Oh [laughs] that's rich."))
+        self.assertFalse(speech.has_sound("[deadpan] Wonderful."))
+
+    def test_the_laptop_voice_laughs_where_the_reply_does(self):
+        clip = self.clip()
+        laptop = Laptop()
+        laptop.synthesize = lambda text: (laptop.said.append(text), np.full(4800, 3000, np.int16).tobytes())[1]
+        pcm = speech.laptop_acted(laptop, "Oh [laughs] that's rich. [deadpan] Truly.")
+        self.assertEqual(laptop.said, ["Oh", "that's rich.", "Truly."])
+        self.assertGreater(len(pcm), 3 * 9600 + len(clip) - 100)  # the words and the laugh in between
+        middle = np.frombuffer(pcm, dtype=np.int16)[4800 + 1680: 4800 + 1680 + 100]
+        self.assertTrue(np.any(middle != 3000))  # the clip, not words, follows the first word
+
+    def test_no_clip_yet_just_says_the_words(self):
+        laptop = Laptop()
+        self.assertEqual(speech.laptop_acted(laptop, "[laughs] Fine."), b"laptop")
+        self.assertEqual(laptop.said, ["Fine."])
+
+    def test_behind_orpheus_only_sound_lines_use_gemini(self):
+        voice, laptop, post = self.voice({"tts-a": Response(200, wav_reply())})
+        voice.expressive_only = True
+        self.assertEqual(voice.synthesize("[deadpan] A plain line, said plainly."), b"laptop")
+        self.assertEqual(post.calls, [])
+        voice.synthesize("[laughs] Now that one is worth a laugh.")
+        self.assertEqual(len(post.calls), 1)
+
+    def test_a_refused_model_is_set_aside_and_the_next_tried(self):
+        voice, laptop, post = self.voice({"tts-a": Response(400, text='{"error":{"message":"Speech metadata is not supported"}}'),
+                                          "tts-b": Response(200, wav_reply())})
+        pcm = voice.synthesize("Hello there, a sentence for the cloud.")
+        self.assertGreater(len(pcm), 1000)
+        self.assertEqual(laptop.said, [])
+        self.assertIn("tts-a", voice._resting)
+
+    def test_recording_keeps_only_clips_without_words(self):
+        voice, _, post = self.voice({"tts-a": Response(200, wav_reply(seconds=0.8))})
+        with patch.object(speech, "_no_words", return_value=True):
+            saved = speech.make_sounds(voice)
+        self.assertEqual(len(saved), len(speech.SOUND_CLIPS) * speech.SOUND_VARIANTS)
+        self.assertEqual(post.calls[0]["input"][0]["content"][0]["text"], "<laugh>")
+        self.assertIsNotNone(speech.sound_clip("laugh"))
+        for name in os.listdir(os.environ["JARVIS_SOUNDS_DIR"]):
+            os.remove(os.path.join(os.environ["JARVIS_SOUNDS_DIR"], name))
+        with patch.object(speech, "_no_words", return_value=False), patch("builtins.print"):
+            self.assertEqual(speech.make_sounds(voice), [])
 
 
 if __name__ == "__main__":

@@ -1,83 +1,83 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L153-154 def models_dir
-# L157-170 def ensure_models: The model files (MODEL_URLS, or `urls`), downloaded on first use (to a…
-# L173-176 def _download
-# L179 --- Windows helpers (replaced in tests) ---
-# L181-227 def list_cameras: DirectShow video devices in OpenCV's CAP_DSHOW index order (names only;…
-# L230-241 def pick_camera: The index of the laptop camera: JARVIS_CAMERA (an index or part of a na…
-# L244-249 class CameraError: `reason` is what the console shows: "no camera" or "camera busy".
-#   L247-249 __init__
-# L252-276 def open_camera: The laptop camera through DirectShow at 640x480, 30 fps. Raises CameraE…
-# L279-282 def _tick_ms
-# L285-299 def last_input_ms: GetLastInputInfo: the tick (ms) of the last keyboard or mouse input, or…
-# L305-339 def send_keys: Press a key combination with SendInput (modifiers down in order, the la…
-# L342-357 def gesture_target_app: The program a swipe acts on. Usually the window in front; but when that…
-# L360-391 def _window_behind: (handle, program) of the next real window under `handle` in z-order: vi…
-# L394-408 def _bring_forward: Put a window in front. Windows lets a background program do that right…
-# L411-419 def foreground_app: The program of the window in front, without ".exe" ("" when unknown).
-# L422-430 def on_battery: True on battery, False plugged in, None when there is no battery or it…
-# L433-439 def owner_mode: JARVIS_GESTURES_OWNER_ONLY: "on" (default: only the owner's hands once…
-# L442-446 def _true_side: The owner's real hand from MediaPipe's label on a mirrored frame (JARVI…
-# L449-452 def _mirror
-# L455-457 def app_label
-# L460 --- the runtime ---
-# L462-1060 class GestureRuntime: Gesture mode for one Jarvis: the camera thread, the recogniser, the act…
-#   L469-515 __init__
-# L517 --- on and off ---
-#   L519-558 start: Turn gesture mode on. Never on battery (D132: the load shut the laptop…
-#   L560-581 stop: Turn gesture mode off and release the camera. Idempotent; never waits o…
-#   L583-588 _new_recognizer
-#   L590-595 _fail
-#   L597-647 _run: The camera thread: models first (so the camera light is not on during a…
-# L649 --- the battery rule ---
-#   L651-663 check_battery: Unplugging turns gesture mode off with one spoken line (turning it on i…
-#   L665-671 _say
-# L673 --- frames ---
-#   L675-682 typing: Keyboard or mouse used in the last second, not counting Jarvis's own ke…
-#   L684-731 process: One HandFrame: feed the recogniser, keep its status and the hand points…
-#   L733-736 hand_message: (sequence number, the latest {"type": "hand", ...} message) — only whil…
-# L738 --- actions ---
-#   L740-744 handle
-#   L746-759 _act
-#   L761-799 act: Carry out one gesture. Returns (activity name, the gesture log line, th…
-#   L801-805 _press
-#   L807-820 _wake
-#   L822-833 open_question: (Jarvis's last turn asked something or a plan waits, it offered numbere…
-#   L835-851 _answer
-# L853 --- the console ---
-#   L855-881 snapshot: state["gestures"] exactly as docs/gestures.md says.
-#   L883-889 _idle_owner: The owner label before any frame: "not learned" without a face print, e…
-# L891 --- the owner's face (D129) ---
-#   L893-895 gating: Are hands being checked against the owner (a face print, and the gate n…
-#   L897-901 face_every: Look for faces every this many camera frames (0: not at all).
-#   L903-909 pick_mouth: (mouth, face width) for "finger on lips": the owner's face only while g…
-#   L911-915 _models
-#   L917-934 look: One mirrored camera frame for the face: feeds the enrolment, or finds t…
-#   L936-941 _speaking
-#   L943-968 learn_face: "Learn my face": prompts through a few poses and keeps a few good views…
-#   L970-1010 _enroll_run: The camera just for learning the face (gesture mode off). Hands the cam…
-#   L1012-1036 _end_enrollment: Save the new face print (or say why not). Runs once per enrolment.
-#   L1038-1045 cancel_face_learning
-#   L1047-1060 forget_face: "Forget my face": deletes the face print (only numbers were ever kept).
-# L1063-1066 def _ticks_between: later - earlier in GetTickCount milliseconds, across the 49-day wrap (n…
-# L1069-1076 def _hand_score: The tracking score of the hand the recogniser follows (the first hand w…
-# L1079-1085 def _needs_owner: A plan a gesture may never approve: any level-2 action (D66), a typed c…
-# L1088 --- MediaPipe ---
-# L1090-1232 class MediaPipeEngine: GestureRecognizer + FaceDetector (+ PoseLandmarker and face ID, D129) i…
-#   L1097-1130 __init__
-#   L1132-1157 submit
-#   L1159-1166 _look_loop
-#   L1168-1175 _on_pose
-#   L1177-1188 _on_face
-#   L1190-1222 _on_hands
-#   L1224-1232 close
-# L1235 --- quick tools ---
-# L1237-1245 def _asked_about_gestures
-# L1255-1263 def _gesture_mode
-# L1268-1276 def _gesture_mode_status
-# L1279-1283 def _asked_about_face
-# L1292-1297 def _learn_my_face
-# L1301-1306 def _forget_my_face
+# L155-156 def models_dir
+# L159-172 def ensure_models: The model files (MODEL_URLS, or `urls`), downloaded on first use (to a…
+# L175-178 def _download
+# L181 --- Windows helpers (replaced in tests) ---
+# L183-229 def list_cameras: DirectShow video devices in OpenCV's CAP_DSHOW index order (names only;…
+# L232-243 def pick_camera: The index of the laptop camera: JARVIS_CAMERA (an index or part of a na…
+# L246-251 class CameraError: `reason` is what the console shows: "no camera" or "camera busy".
+#   L249-251 __init__
+# L254-285 def open_camera: The laptop camera through DirectShow: widescreen 1280x720 when it has i…
+# L288-291 def _tick_ms
+# L294-308 def last_input_ms: GetLastInputInfo: the tick (ms) of the last keyboard or mouse input, or…
+# L314-348 def send_keys: Press a key combination with SendInput (modifiers down in order, the la…
+# L351-366 def gesture_target_app: The program a swipe acts on. Usually the window in front; but when that…
+# L369-400 def _window_behind: (handle, program) of the next real window under `handle` in z-order: vi…
+# L403-417 def _bring_forward: Put a window in front. Windows lets a background program do that right…
+# L420-428 def foreground_app: The program of the window in front, without ".exe" ("" when unknown).
+# L431-439 def on_battery: True on battery, False plugged in, None when there is no battery or it…
+# L442-448 def owner_mode: JARVIS_GESTURES_OWNER_ONLY: "on" (default: only the owner's hands once…
+# L451-455 def _true_side: The owner's real hand from MediaPipe's label on a mirrored frame (JARVI…
+# L458-461 def _mirror
+# L464-466 def app_label
+# L469 --- the runtime ---
+# L471-1078 class GestureRuntime: Gesture mode for one Jarvis: the camera thread, the recogniser, the act…
+#   L478-524 __init__
+# L526 --- on and off ---
+#   L528-567 start: Turn gesture mode on. Never on battery (D132: the load shut the laptop…
+#   L569-590 stop: Turn gesture mode off and release the camera. Idempotent; never waits o…
+#   L592-597 _new_recognizer
+#   L599-604 _fail
+#   L606-656 _run: The camera thread: models first (so the camera light is not on during a…
+# L658 --- the battery rule ---
+#   L660-672 check_battery: Unplugging turns gesture mode off with one spoken line (turning it on i…
+#   L674-680 _say
+# L682 --- frames ---
+#   L684-691 typing: Keyboard or mouse used in the last second, not counting Jarvis's own ke…
+#   L693-748 process: One HandFrame: feed the recogniser, keep its status and the hand points…
+#   L750-753 hand_message: (sequence number, the latest {"type": "hand", ...} message) — only whil…
+# L755 --- actions ---
+#   L757-761 handle
+#   L763-776 _act
+#   L778-817 act: Carry out one gesture. Returns (activity name, the gesture log line, th…
+#   L819-823 _press
+#   L825-838 _wake
+#   L840-851 open_question: (Jarvis's last turn asked something or a plan waits, it offered numbere…
+#   L853-869 _answer
+# L871 --- the console ---
+#   L873-899 snapshot: state["gestures"] exactly as docs/gestures.md says.
+#   L901-907 _idle_owner: The owner label before any frame: "not learned" without a face print, e…
+# L909 --- the owner's face (D129) ---
+#   L911-913 gating: Are hands being checked against the owner (a face print, and the gate n…
+#   L915-919 face_every: Look for faces every this many camera frames (0: not at all).
+#   L921-927 pick_mouth: (mouth, face width) for "finger on lips": the owner's face only while g…
+#   L929-933 _models
+#   L935-952 look: One mirrored camera frame for the face: feeds the enrolment, or finds t…
+#   L954-959 _speaking
+#   L961-986 learn_face: "Learn my face": prompts through a few poses and keeps a few good views…
+#   L988-1028 _enroll_run: The camera just for learning the face (gesture mode off). Hands the cam…
+#   L1030-1054 _end_enrollment: Save the new face print (or say why not). Runs once per enrolment.
+#   L1056-1063 cancel_face_learning
+#   L1065-1078 forget_face: "Forget my face": deletes the face print (only numbers were ever kept).
+# L1081-1084 def _ticks_between: later - earlier in GetTickCount milliseconds, across the 49-day wrap (n…
+# L1087-1094 def _hand_score: The tracking score of the hand the recogniser follows (the first hand w…
+# L1097-1103 def _needs_owner: A plan a gesture may never approve: any level-2 action (D66), a typed c…
+# L1106 --- MediaPipe ---
+# L1108-1253 class MediaPipeEngine: GestureRecognizer + FaceDetector (+ PoseLandmarker and face ID, D129) i…
+#   L1115-1148 __init__
+#   L1150-1178 submit
+#   L1180-1187 _look_loop
+#   L1189-1196 _on_pose
+#   L1198-1209 _on_face
+#   L1211-1243 _on_hands
+#   L1245-1253 close
+# L1256 --- quick tools ---
+# L1258-1266 def _asked_about_gestures
+# L1276-1284 def _gesture_mode
+# L1289-1297 def _gesture_mode_status
+# L1300-1304 def _asked_about_face
+# L1313-1318 def _learn_my_face
+# L1322-1327 def _forget_my_face
 # ==== END FILE MAP ====
 """Hand gestures, the runtime (roadmap 3.15, D127; contract in docs/gestures.md, part 2).
 
@@ -120,7 +120,9 @@ MODEL_URLS = {
     "pose_landmarker_lite/float16/latest/pose_landmarker_lite.task",
 }
 CAMERA_NAME = "HP True Vision"  # the laptop's own camera; "Sharing Camera" is a virtual one (JARVIS_CAMERA overrides)
-FRAME_SIZE = (640, 480)
+FRAME_SIZE = (640, 480)  # the fallback when the camera has no widescreen mode
+WIDE_SIZE = (1280, 720)  # D142: asked for first; 4:3 crops the sides of the sensor, where swipes need room
+PROCESS_WIDTH = 640  # frames are scaled down to this width before the models see them (same work as 640x480)
 FPS = 15  # 30 shut the laptop off on battery twice (D132); hands judge by time, not frame count
 HAND_RATE = 15  # hand-point socket messages per second, at most
 TABBED_APPS = {"chrome", "msedge", "firefox", "code", "explorer", "windowsterminal"}
@@ -250,7 +252,8 @@ class CameraError(Exception):
 
 
 def open_camera():
-    """The laptop camera through DirectShow at 640x480, 30 fps. Raises CameraError."""
+    """The laptop camera through DirectShow: widescreen 1280x720 when it has it (a wider view than 4:3, D142),
+    else 640x480; 15 fps. Raises CameraError."""
     import cv2
 
     try:
@@ -265,14 +268,20 @@ def open_camera():
     if not capture.isOpened():
         capture.release()
         raise CameraError("camera busy" if names else "no camera")
-    capture.set(cv2.CAP_PROP_FRAME_WIDTH, FRAME_SIZE[0])
-    capture.set(cv2.CAP_PROP_FRAME_HEIGHT, FRAME_SIZE[1])
+    capture.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))  # cheap to decode at 720p
+    capture.set(cv2.CAP_PROP_FRAME_WIDTH, WIDE_SIZE[0])
+    capture.set(cv2.CAP_PROP_FRAME_HEIGHT, WIDE_SIZE[1])
     capture.set(cv2.CAP_PROP_FPS, FPS)
-    ok, _ = capture.read()
+    ok, image = capture.read()
+    if ok and image is not None and image.shape[1] / max(image.shape[0], 1) < 1.5:
+        capture.set(cv2.CAP_PROP_FRAME_WIDTH, FRAME_SIZE[0])  # no widescreen mode: the old size
+        capture.set(cv2.CAP_PROP_FRAME_HEIGHT, FRAME_SIZE[1])
+        ok, image = capture.read()
     if not ok:
         capture.release()
         raise CameraError("camera busy")  # opened, but another app holds the picture
-    print(f"Jarvis gestures: camera {index} ({names[index] if index < len(names) else 'unnamed'}) is on.")
+    size = f"{image.shape[1]}x{image.shape[0]}" if image is not None else "?"
+    print(f"Jarvis gestures: camera {index} ({names[index] if index < len(names) else 'unnamed'}) is on ({size}).")
     return capture
 
 
@@ -711,6 +720,14 @@ class GestureRuntime:
         # every time a hand is raised).
         if hasattr(recognizer, "stop_armed"):
             recognizer.stop_armed = self._speaking()
+        if hasattr(recognizer, "log_misses"):
+            recognizer.log_misses = True  # near-miss strokes go to the log for tuning (D140)
+        # D140: thumbs and counts only when Jarvis asked something (a held pinch read as "2" blocked its throw).
+        if hasattr(recognizer, "answers_armed"):
+            try:
+                recognizer.answers_armed = self.open_question()[0]
+            except Exception:  # noqa: BLE001
+                recognizer.answers_armed = False
         events = recognizer.feed(frame)
         status = recognizer.status() or {}
         now = self._clock()
@@ -764,7 +781,8 @@ class GestureRuntime:
         if kind == "stop":
             self.state.stop_talking()
             return "gesture_stop", "Open palm → Stop", "stopped talking"
-        # D139: two fingers = tabs, pinch and throw = windows, four fingers = desktops, hand down = show desktop.
+        # D141 (the owner's revision of D139): two fingers = tabs, four fingers = windows, pinch and throw = desktops,
+        # four fingers down = show desktop.
         right = value == "right"
         if kind == "tab_swipe":
             program = self._foreground()  # the window behind Jarvis's console when the console is in front (D138)
@@ -775,17 +793,17 @@ class GestureRuntime:
             what = "Next tab" if right else "Previous tab"
             line = f"Two-finger swipe {value} → {what}" + (f" · {label}" if label else "")
             return f"gesture_{what.lower().replace(' ', '_')}", line, what.lower()
-        if kind == "throw":
+        if kind == "desktop_swipe":  # four fingers sideways: windows (D141)
             self._press(("alt", "tab") if right else ("alt", "shift", "tab"))
             what = "Next window" if right else "Previous window"
-            return f"gesture_{what.lower().replace(' ', '_')}", f"Pinch and throw {value} → {what}", what.lower()
-        if kind == "desktop_swipe":
+            return f"gesture_{what.lower().replace(' ', '_')}", f"Four-finger swipe {value} → {what}", what.lower()
+        if kind == "throw":  # pinch and throw: virtual desktops (D141)
             self._press(("ctrl", "win", "right") if right else ("ctrl", "win", "left"))
             what = "Next desktop" if right else "Previous desktop"
-            return f"gesture_{what.lower().replace(' ', '_')}", f"Four-finger swipe {value} → {what}", what.lower()
+            return f"gesture_{what.lower().replace(' ', '_')}", f"Pinch and throw {value} → {what}", what.lower()
         if kind == "show_desktop":
             self._press(("win", "d"))
-            return "gesture_show_desktop", "Hand down → Show desktop", "show desktop"
+            return "gesture_show_desktop", "Four-finger swipe down → Show desktop", "show desktop"
         if kind in {"yes", "no", "count"}:
             return self._answer(kind, value)
         if kind == "wake":
@@ -1132,6 +1150,9 @@ class MediaPipeEngine:
     def submit(self, image, captured: float) -> None:
         import cv2
 
+        if image.shape[1] > PROCESS_WIDTH:  # widescreen 720p: the models get 640 wide, like before (D142)
+            scale = PROCESS_WIDTH / image.shape[1]
+            image = cv2.resize(image, (PROCESS_WIDTH, round(image.shape[0] * scale)), interpolation=cv2.INTER_AREA)
         mirrored = cv2.flip(image, 1)
         rgb = cv2.cvtColor(mirrored, cv2.COLOR_BGR2RGB)
         frame = self.mp.Image(image_format=self.mp.ImageFormat.SRGB, data=rgb)

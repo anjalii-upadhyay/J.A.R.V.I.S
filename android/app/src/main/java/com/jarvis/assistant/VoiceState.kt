@@ -50,7 +50,7 @@ enum class SleepReason { ASLEEP, VOICE_OFF, OTHER_PAGE, IDLE }
  */
 class SessionRules(
     private val myPage: String,
-    private val idleMs: Long = 20_000,
+    private val idleMs: Long = 300_000, // 5 min: a conversation with pauses must not need "Hey Jarvis" again (T51)
     private val graceMs: Long = 2_500,
 ) {
     private var startedAt = 0L

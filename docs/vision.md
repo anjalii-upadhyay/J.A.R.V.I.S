@@ -10,8 +10,8 @@ knows your voice and answers only you. It sees what you are looking at and remem
 for you across your apps, browser, code and Google account, and it speaks up when something needs you. It does
 all this with a witty, warm personality, and it never does anything risky without asking.
 
-This file describes where we are going. `journey.md` breaks it into tasks and tracks progress, and `decisions.md`
-records why we chose what we chose.
+This file describes where I am going. `journey.md` breaks it into tasks and tracks progress, and `decisions.md`
+records why I chose what I chose.
 
 ## How it should feel
 

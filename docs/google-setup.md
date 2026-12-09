@@ -81,7 +81,7 @@ setup (project outreach-sales, in `~\.config\gws`) is not touched and no longer 
   college's IT admin blocks apps it has not approved. Ask IT to allow it: they can trust the app by its client ID
   (in the downloaded JSON, `client_id`) under Admin console → Security → API controls → App access control. Until
   then, you can share your college calendar with your personal account; Classroom due dates appear in it.
-- **The personal account stops working after you connect the college one**: run step 1 of Part 2 again and tell
-  Claude (see `troubleshooting.md`); both sign-ins are stored with the same Windows key and this has not been tried
+- **The personal account stops working after you connect the college one**: run step 1 of Part 2 again and log
+  it (see `troubleshooting.md`); both sign-ins are stored with the same Windows key and this has not been tried
   yet with two accounts.
 - **The sign-in expired after a week**: the app is in Testing; publish it (see above) and sign in again.

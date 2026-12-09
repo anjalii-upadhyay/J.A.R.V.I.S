@@ -1,37 +1,39 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L105-106 def _home
-# L109-112 def _send_keys
-# L115-118 def _top_windows
-# L121-128 def _app_name
-# L131-132 def _start
-# L135-141 def _when
-# L147-160 def build_search_sql: The Windows Search SQL for a file-name prefix search under the user's f…
-# L163-179 def _search_index
-# L182-185 def _walk_roots
-# L191-194 def _words_of
-# L197-207 def _name_matches: A file name said from memory (D116): "voiced first agri assistant probl…
-# L210-240 def _search_walk: Slow fallback: walk the usual folders (bounded depth and count) for nam…
-# L243-244 def _numbered
-# L253-274 def find_files
-# L277-281 def _resolve_shortcut
-# L284-285 def _recent_folder
-# L289-309 def recent_files
-# L312-320 def _known_folder
-# L330-363 def folder_contents
-# L366-377 def open_path
-# L383-401 def _window_rows: (window, app name, title) for visible top-level windows with a title.
-# L405-412 def list_windows
-# L415-427 def find_window: Best (window, app, title) for the words in `which`, or None. Title matc…
-# L430-442 def _with_window
-# L446-447 def focus_window
-# L451-452 def minimize_window
-# L456-457 def maximize_window
-# L467-478 def snap_window
-# L495-504 def media
-# L517-542 def volume
-# L553-572 def youtube_key
-# L576-583 def list_apps
-# L591-594 def now_playing
+# L110-111 def _home
+# L114-117 def _send_keys
+# L120-123 def _top_windows
+# L126-133 def _app_name
+# L136-137 def _start
+# L140-146 def _when
+# L152-165 def build_search_sql: The Windows Search SQL for a file-name prefix search under the user's f…
+# L168-184 def _search_index
+# L187-190 def _walk_roots
+# L196-199 def _words_of
+# L202-212 def _name_matches: A file name said from memory (D116): "voiced first agri assistant probl…
+# L215-245 def _search_walk: Slow fallback: walk the usual folders (bounded depth and count) for nam…
+# L248-249 def _numbered
+# L258-279 def find_files
+# L282-286 def _resolve_shortcut
+# L289-290 def _recent_folder
+# L294-314 def recent_files
+# L317-325 def _known_folder
+# L335-368 def folder_contents
+# L371-382 def open_path
+# L393-400 def _com_init
+# L403-418 def _on_com_thread: Run a window helper on one long-lived thread that set COM up once and n…
+# L421-439 def _window_rows: (window, app name, title) for visible top-level windows with a title.
+# L444-451 def list_windows
+# L455-467 def find_window: Best (window, app, title) for the words in `which`, or None. Title matc…
+# L471-483 def _with_window
+# L487-488 def focus_window
+# L492-493 def minimize_window
+# L497-498 def maximize_window
+# L508-519 def snap_window
+# L536-545 def media
+# L558-583 def volume
+# L595-614 def youtube_key
+# L618-625 def list_apps
+# L633-636 def now_playing
 # ==== END FILE MAP ====
 """Desktop quick tools: find and open files, list and arrange windows, media and volume keys, YouTube shortcuts.
 
@@ -42,7 +44,10 @@ it can lose unsaved work, so it always goes through an approved action instead.
 
 from __future__ import annotations
 
+import functools
 import os
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -380,6 +385,39 @@ def open_path(path: str = "") -> str:
 # ---------------------------------------------------------------- windows
 
 
+_com_local = threading.local()
+_com_pool = None
+_com_pool_lock = threading.Lock()
+
+
+def _com_init() -> None:
+    try:
+        import pythoncom
+
+        pythoncom.CoInitialize()
+    except Exception:
+        pass
+    _com_local.inside = True
+
+
+def _on_com_thread(function):
+    """Run a window helper on one long-lived thread that set COM up once and never ends (D150). Quick tools run on
+    pool threads that other code initialises and un-initialises COM on; live, focus_window then failed with
+    "CoInitialize has not been called" and the reply claimed the window came forward anyway."""
+
+    @functools.wraps(function)
+    def run(*args, **kwargs):
+        global _com_pool
+        if getattr(_com_local, "inside", False):
+            return function(*args, **kwargs)
+        with _com_pool_lock:
+            if _com_pool is None:
+                _com_pool = ThreadPoolExecutor(1, thread_name_prefix="Jarvis windows", initializer=_com_init)
+        return _com_pool.submit(function, *args, **kwargs).result(timeout=30)
+
+    return run
+
+
 def _window_rows() -> list[tuple[object, str, str]]:
     """(window, app name, title) for visible top-level windows with a title."""
     try:  # pywinauto needs COM on whichever thread runs the tool ("CoInitialize has not been called", D98)
@@ -402,6 +440,7 @@ def _window_rows() -> list[tuple[object, str, str]]:
 
 
 @quick_tool("list_windows", "List the open windows (app and title).", level=0)
+@_on_com_thread
 def list_windows() -> str:
     try:
         rows = _window_rows()
@@ -412,6 +451,7 @@ def list_windows() -> str:
     return "\n".join(f"{n}. {app} — {title}" for n, (_, app, title) in enumerate(rows, 1))
 
 
+@_on_com_thread
 def find_window(which: str, rows=None):
     """Best (window, app, title) for the words in `which`, or None. Title matches count a little more."""
     words = [word for word in str(which or "").lower().split() if word not in ("the", "window", "app")]
@@ -427,6 +467,7 @@ def find_window(which: str, rows=None):
     return best
 
 
+@_on_com_thread
 def _with_window(which: str, verb: str, done: str, act) -> str:
     try:
         row = find_window(which)
@@ -550,6 +591,7 @@ def volume(command: str = "up", steps="5") -> str:
     level=0,
     final=True,
 )
+@_on_com_thread
 def youtube_key(command: str = "pause") -> str:
     command = str(command or "").strip().lower()
     if command in {"rewind", "forward", "replay", "pause", "play", "resume"}:

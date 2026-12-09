@@ -11,7 +11,7 @@ Lets Jarvis (running on this PC at 127.0.0.1:8765) work in your own signed-in Ch
 
 ## After changes
 
-- Edited `background.js` or `manifest.json`: go to `chrome://extensions` and click the reload arrow on the Jarvis card.
+- Edited `background.js` or `manifest.json`: go to `chrome://extensions` and click the reload arrow on the Jarvis card. Since D144 a running extension can also be reloaded from Jarvis: `BRIDGE.call("reload_extension")` (or `.venv\Scripts\python.exe toolseload_extension.py`).
 - Re-ran `setup_extension.py` or deleted the token: reload the extension too (it reads `config.js` at start).
 - To check it is alive: on the Jarvis card click **service worker** to see its console; a failed connection just retries (1, 2, 5, then every 10 s).
 

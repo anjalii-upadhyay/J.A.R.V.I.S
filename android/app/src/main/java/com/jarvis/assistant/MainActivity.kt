@@ -3,6 +3,7 @@ package com.jarvis.assistant
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -24,6 +25,7 @@ class MainActivity : Activity() {
     companion object {
         const val EXTRA_START = "start"
         private const val PERMISSIONS_REQUEST = 1
+        private const val LOCATION_REQUEST = 2
     }
 
     private lateinit var prefs: Prefs
@@ -36,6 +38,11 @@ class MainActivity : Activity() {
     private lateinit var sensitivityLabel: TextView
     private lateinit var scoreBar: ProgressBar
     private lateinit var scoreText: TextView
+    private lateinit var phoneLink: TextView
+    private lateinit var permDnd: TextView
+    private lateinit var permOverlay: TextView
+    private lateinit var permLocation: TextView
+    private lateinit var btnLocation: Button
     private val handler = Handler(Looper.getMainLooper())
     private val refresh = object : Runnable {
         override fun run() {
@@ -57,6 +64,21 @@ class MainActivity : Activity() {
         sensitivityLabel = findViewById(R.id.sensitivity_label)
         scoreBar = findViewById(R.id.score_bar)
         scoreText = findViewById(R.id.score_text)
+        phoneLink = findViewById(R.id.phone_link)
+        permDnd = findViewById(R.id.perm_dnd)
+        permOverlay = findViewById(R.id.perm_overlay)
+        permLocation = findViewById(R.id.perm_location)
+        btnLocation = findViewById(R.id.btn_location)
+        findViewById<Button>(R.id.btn_dnd).setOnClickListener {
+            openSettings(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS), "Choose Jarvis in the Do Not Disturb access list.")
+        }
+        findViewById<Button>(R.id.btn_overlay).setOnClickListener {
+            openSettings(
+                Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")),
+                "Allow Display over other apps for Jarvis.",
+            )
+        }
+        btnLocation.setOnClickListener { askLocation() }
 
         server.setText(prefs.server)
         findViewById<Button>(R.id.sign_in).setOnClickListener { signIn() }
@@ -86,6 +108,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        drawPhone()
         handler.post(refresh)
     }
 
@@ -135,6 +158,8 @@ class MainActivity : Activity() {
                     pin.setText("")
                     server.setText(address)
                     toast("Signed in to Jarvis.")
+                    // The phone-command poll must switch to the new address/token.
+                    if (Live.running) startService(Intent(this, ListenService::class.java).setAction(ListenService.ACTION_RELOAD))
                 } else {
                     toast(error)
                 }
@@ -169,6 +194,10 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, results: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, results)
+        if (requestCode == LOCATION_REQUEST) {
+            drawPhone()
+            return
+        }
         if (requestCode != PERMISSIONS_REQUEST) return
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             startListening() // notifications are optional; the microphone is not
@@ -192,6 +221,52 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun openSettings(intent: Intent, hint: String) {
+        try {
+            startActivity(intent)
+            toast(hint)
+        } catch (e: Exception) {
+            toast("This phone has no such settings screen; look for it in the Jarvis app's settings.")
+        }
+    }
+
+    private fun hasPermission(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+
+    /** Location: fine location first, then "Allow all the time" (a second step, in the app's settings on Android 11+). */
+    private fun askLocation() {
+        val fine = hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+        when {
+            !fine -> requestPermissions(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+                LOCATION_REQUEST,
+            )
+            Build.VERSION.SDK_INT >= 30 && !hasPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) ->
+                openSettings(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")),
+                    "Open Permissions, then Location, then choose Allow all the time.",
+                )
+            Build.VERSION.SDK_INT == 29 && !hasPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) ->
+                requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), LOCATION_REQUEST)
+            else -> toast("Location is already allowed all the time.")
+        }
+    }
+
+    private fun drawPhone() {
+        phoneLink.text = Live.phoneLink
+        val dnd = getSystemService(NotificationManager::class.java)?.isNotificationPolicyAccessGranted == true
+        permDnd.text = if (dnd) "Do Not Disturb access: allowed" else "Do Not Disturb access: not allowed (needed for silent mode and Do Not Disturb)"
+        val overlay = Settings.canDrawOverlays(this)
+        permOverlay.text = if (overlay) "Display over other apps: allowed" else "Display over other apps: not allowed (needed for alarms and timers)"
+        val fine = hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+        val always = fine && (Build.VERSION.SDK_INT < 29 || hasPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION))
+        permLocation.text = when {
+            always -> "Location: allowed all the time"
+            fine -> "Location: only while the app is open (choose Allow all the time)"
+            else -> "Location: not allowed"
+        }
+        btnLocation.text = if (fine) "Allow location all the time" else "Allow location"
+    }
+
     private fun drawAccount(error: String? = null) {
         account.text = when {
             error != null -> error
@@ -208,6 +283,7 @@ class MainActivity : Activity() {
     private fun drawLive() {
         toggle.text = if (Live.running) "Stop listening" else "Start listening"
         status.text = if (Live.running) Live.status else "Not listening"
+        phoneLink.text = Live.phoneLink
         val fresh = System.currentTimeMillis() - Live.noticeAt < 60_000
         notice.text = if (fresh) Live.lastNotice else ""
         val peak = if (Live.running) Live.peakScore else 0f
