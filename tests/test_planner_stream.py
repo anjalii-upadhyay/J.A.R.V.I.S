@@ -1,19 +1,20 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L44-45 def split
-# L48-63 class FakeProvider
-# L66-88 class PartialReplyTests
-# L91-104 class ParsePlanTextTests
-# L107-204 class PlannerTests
-# L207-252 class SleepFlagTests: "sleep": true in the model's plan means the user is done for now; _fini…
-# L255-262 class SystemInstructionTests
-# L265-306 class OpenAICompatibleProviderTests
-# L309-335 class GeminiProviderTests
-# L338-368 class ProvidersFromEnvTests
-# L373-396 class FollowUpTests: Roadmap 1.2: offers of the next step, and short follow-ups that find th…
-# L399-446 class GeminiArgumentsTests: D145: Gemini's answer format allowed only "value" as a quick tool's arg…
-# L449-474 class OneVoiceTests: D149: the first answer was spoken, then the answer after the tools came…
-# L477-480 class ExtraBraceTests
-# L483-494 class NoNewWhatsAppWindowTests
+# L45-46 def split
+# L49-64 class FakeProvider
+# L67-89 class PartialReplyTests
+# L92-105 class ParsePlanTextTests
+# L108-205 class PlannerTests
+# L208-253 class SleepFlagTests: "sleep": true in the model's plan means the user is done for now; _fini…
+# L256-263 class SystemInstructionTests
+# L266-307 class OpenAICompatibleProviderTests
+# L310-336 class GeminiProviderTests
+# L339-369 class ProvidersFromEnvTests
+# L374-397 class FollowUpTests: Roadmap 1.2: offers of the next step, and short follow-ups that find th…
+# L400-447 class GeminiArgumentsTests: D145: Gemini's answer format allowed only "value" as a quick tool's arg…
+# L450-475 class OneVoiceTests: D149: the first answer was spoken, then the answer after the tools came…
+# L478-481 class ExtraBraceTests
+# L484-507 class NoNewWhatsAppWindowTests
+# L510-529 class ToolNameAsAppTests
 # ==== END FILE MAP ====
 import json
 import os
@@ -492,6 +493,41 @@ class NoNewWhatsAppWindowTests(unittest.TestCase):
         result = planner.plan("open Om Kolte's WhatsApp chat")
         self.assertEqual(ran, [{"name": "whatsapp_open_chat", "arguments": {}}])
         self.assertEqual(result["actions"], [])
+
+    def test_open_whatsapp_on_my_phone_opens_the_phones_not_the_laptops(self):  # D165
+        import jarvis.tools.phone_screen  # noqa: F401  (registers phone_whatsapp_open_chat)
+
+        action = {"name": "open_app", "arguments": {"name": "WhatsApp"}}
+        answer = json.dumps({"reply": "Opening WhatsApp on your phone.", "actions": [action]})
+        planner = Planner([FakeProvider("groq:fast", [answer])])
+        ran = []
+        planner.run_tools = lambda tools: ran.extend(tools) or ["phone_whatsapp_open_chat: WhatsApp is open on your phone."]
+        result = planner.plan("open WhatsApp on my phone")
+        self.assertEqual(ran, [{"name": "phone_whatsapp_open_chat", "arguments": {}}])
+        self.assertEqual(result["actions"], [])
+
+
+class ToolNameAsAppTests(unittest.TestCase):
+    def test_a_quick_tool_named_as_an_app_runs_as_the_tool(self):  # D163: live, "open_app: phone_status" asked for approval
+        import jarvis.tools.phone  # noqa: F401
+
+        action = {"name": "open_app", "arguments": {"name": "phone_status"}}
+        answer = json.dumps({"reply": "Let me check where your phone is.", "actions": [action]})
+        planner = Planner([FakeProvider("groq:fast", [answer])])
+        ran = []
+        planner.run_tools = lambda tools: ran.extend(tools) or ["phone_status: Your phone's battery is at 40 percent."]
+        result = planner.plan("check my phone")
+        self.assertEqual(ran, [{"name": "phone_status", "arguments": {}}])
+        self.assertEqual(result["actions"], [])
+
+    def test_a_real_app_is_still_opened(self):
+        action = {"name": "open_app", "arguments": {"name": "notepad"}}
+        answer = json.dumps({"reply": "Opening Notepad.", "actions": [action]})
+        planner = Planner([FakeProvider("groq:fast", [answer])])
+        planner.run_tools = lambda tools: self.fail("no tool should run for a real app")
+        result = planner.plan("open notepad")
+        self.assertEqual([a["name"] for a in result["actions"]], ["open_app"])
+
 
 if __name__ == "__main__":
     unittest.main()

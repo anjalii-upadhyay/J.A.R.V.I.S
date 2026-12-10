@@ -41,6 +41,7 @@ class MainActivity : Activity() {
     private lateinit var phoneLink: TextView
     private lateinit var permDnd: TextView
     private lateinit var permOverlay: TextView
+    private lateinit var permAccess: TextView
     private lateinit var permLocation: TextView
     private lateinit var btnLocation: Button
     private val handler = Handler(Looper.getMainLooper())
@@ -67,8 +68,15 @@ class MainActivity : Activity() {
         phoneLink = findViewById(R.id.phone_link)
         permDnd = findViewById(R.id.perm_dnd)
         permOverlay = findViewById(R.id.perm_overlay)
+        permAccess = findViewById(R.id.perm_access)
         permLocation = findViewById(R.id.perm_location)
         btnLocation = findViewById(R.id.btn_location)
+        findViewById<Button>(R.id.btn_access).setOnClickListener {
+            openSettings(
+                Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
+                "Choose Jarvis and switch it on. If it is greyed out: Jarvis app info, the three dots, Allow restricted settings.",
+            )
+        }
         findViewById<Button>(R.id.btn_dnd).setOnClickListener {
             openSettings(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS), "Choose Jarvis in the Do Not Disturb access list.")
         }
@@ -257,8 +265,13 @@ class MainActivity : Activity() {
         permDnd.text = if (dnd) "Do Not Disturb access: allowed" else "Do Not Disturb access: not allowed (needed for silent mode and Do Not Disturb)"
         val overlay = Settings.canDrawOverlays(this)
         permOverlay.text = if (overlay) "Display over other apps: allowed" else "Display over other apps: not allowed (needed for alarms and timers)"
+        permAccess.text = if (JarvisAccessibilityService.instance != null) {
+            "Screen control: on (Jarvis can read the screen, open apps, tap and type when you ask)"
+        } else {
+            "Screen control: off (needed to open apps, read WhatsApp and send replies)"
+        }
         val fine = hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)
-        val always = fine && (Build.VERSION.SDK_INT < 29 || hasPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION))
+        val always =fine && (Build.VERSION.SDK_INT < 29 || hasPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION))
         permLocation.text = when {
             always -> "Location: allowed all the time"
             fine -> "Location: only while the app is open (choose Allow all the time)"

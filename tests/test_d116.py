@@ -2,10 +2,10 @@
 # L22-32 class CalculatorTests
 # L35-43 class FileNameTests
 # L46-53 class CalculateToolTests
-# L56-72 class ReadFileTests
-# L75-84 class WordTests
-# L87-96 class StrayYesTests
-# L99-117 class SituationTests
+# L56-83 class ReadFileTests
+# L86-95 class WordTests
+# L98-107 class StrayYesTests
+# L110-128 class SituationTests
 # ==== END FILE MAP ====
 """D116: fixes from the 2026-12-01 evening session (cut-offs, made-up results, a stray voice yes, file names)."""
 
@@ -70,6 +70,17 @@ class ReadFileTests(unittest.TestCase):
                 archive.writestr("word/document.xml", "<w:document><w:p><w:t>Hindi and Marathi</w:t></w:p></w:document>")
             self.assertIn("Hindi and Marathi", read_file(str(word)))
             self.assertIn("Which file", read_file(""))
+
+    def test_words_open_lock_file_is_skipped(self):
+        """Live 2026-12-10: with the guide open in Word, "~$b_Security_Learning_Guide.docx" was read instead of it."""
+        from pathlib import Path
+        from unittest import mock
+
+        from jarvis.tools import desktop, files
+
+        found = [(r"C:\\Downloads\\~$b_Security_Guide.docx",), (r"C:\\Downloads\\Web_Security_Guide.docx",)]
+        with mock.patch.object(desktop, "_search_walk", return_value=found), mock.patch.object(Path, "is_file", return_value=True):
+            self.assertEqual(files._find("Web_Security_Guide.docx").name, "Web_Security_Guide.docx")
 
 
 class WordTests(unittest.TestCase):

@@ -45,6 +45,7 @@ class PhoneCommands(context: Context) {
     }
 
     private val app: Context = context.applicationContext
+    private val screen = ScreenCommands(app)
     private val audio: AudioManager? = app.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
     private val notifications: NotificationManager? = app.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
     private val cameras: CameraManager? = app.getSystemService(Context.CAMERA_SERVICE) as? CameraManager
@@ -80,7 +81,7 @@ class PhoneCommands(context: Context) {
             "sound_normal" -> soundNormal()
             "sound_dnd_on" -> setDnd(true)
             "sound_dnd_off" -> setDnd(false)
-            else -> PhoneResult.failure("I don't know that phone command.")
+            else -> if (ScreenCommands.handles(cmd)) screen.run(cmd, args) else PhoneResult.failure("I don't know that phone command.")
         }
     } catch (e: SecurityException) {
         Log.w(TAG, "phone command $cmd: not allowed", e)

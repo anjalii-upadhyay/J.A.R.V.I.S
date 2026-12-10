@@ -6,13 +6,13 @@
 // L191 function drawPipeline
 // L220 function drawVoicePrint: Setting up the voice print (the line to read) and how well the last voi…
 // L240 function drawState
-// L294 function request
-// L310 function post
-// L323 function showError
-// L353 function startVoice: itself when it opens; `quiet` then keeps a refusal off the screen). Ret…
-// L412 function reloadIfStale: and a reload fixes both. It is limited to once every 15 seconds so a re…
-// L421 function refresh
-// L434 function refreshLoop: fallback for when that connection is down, and it stops by itself as so…
+// L295 function request
+// L311 function post
+// L324 function showError
+// L354 function startVoice: itself when it opens; `quiet` then keeps a refusal off the screen). Ret…
+// L413 function reloadIfStale: and a reload fixes both. It is limited to once every 15 seconds so a re…
+// L422 function refresh
+// L435 function refreshLoop: fallback for when that connection is down, and it stops by itself as so…
 // ==== END FILE MAP ====
 "use strict";
 
@@ -288,6 +288,7 @@ function drawState(next) {
   if (window.jarvisFace) window.jarvisFace.update(next);
   if (window.jarvisHud) window.jarvisHud.update(next);
   window.jarvisPlanning && jarvisPlanning.update(next);
+  window.jarvisLearning && jarvisLearning.update(next);  // teaching mode (D160)
   driveBrowserVoice(next);
 }
 

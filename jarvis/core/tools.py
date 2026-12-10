@@ -4,7 +4,7 @@
 # L61-68 def quick_tool: Register a function as a quick tool. It is called with the arguments th…
 # L71-82 def describe_tools: The tool list as the language model sees it, kept short: it is sent wit…
 # L88-111 def select_tools: The tools whose meaning is closest to what the owner said (by embedding…
-# L114-130 def run_tool: Run one quick tool and return its result text (errors come back as text…
+# L114-133 def run_tool: Run one quick tool and return its result text (errors come back as text…
 # ==== END FILE MAP ====
 """Quick tools: things Jarvis can look up or do at once and then talk about (weather, battery, clipboard, ...).
 
@@ -124,7 +124,10 @@ def run_tool(name: str, arguments: dict[str, Any] | None) -> str:
     try:
         result = tool.run(**known)
     except Exception as error:  # a tool failing must not break the conversation
-        return f"{name} failed: {error}"
+        from jarvis.core import errors
+
+        entry = errors.record(f"tool {name}", error)  # where exactly, so a bug of mine can be named and fixed (D162)
+        return f"{name} failed: {error}" + errors.tool_note(entry)
     if not isinstance(result, str):
         result = json.dumps(result, ensure_ascii=False, default=str)
     return result[:2000]

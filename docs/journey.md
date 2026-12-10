@@ -7,10 +7,10 @@ L57 Roadmap (from 2026-11-26)
   L80 Wave 1: quick wins (high impact, low risk, small effort)
   L100 Wave 2: bigger wins (medium effort, high impact)
   L132 Wave 3: harder or riskier
-  L144 Later, maybe
-L149 Where I stand (2026-12-01)
-L203 Next up
-L215 Handy reference
+  L152 Later, maybe
+L157 Where I stand (2026-12-01)
+L220 Next up
+L235 Handy reference
 END FILE MAP -->
 # Jarvis journey
 
@@ -138,16 +138,33 @@ On 2026-12-01 I moved 3.4, 3.5, 3.6, 3.7, 3.10 and 3.11 into Wave 2. Build order
 | 3.3 | Drive and Docs changes | create docs and sheets; organise; sharing always asks | M | H | M | 2 days | To do |
 | 3.8 | Computer use | control any app by looking at the screen and clicking or typing | L | H | H | 1 to 2 weeks | To do |
 | 3.9 | Web tasks and forms | fill forms and bookings; submitting always asks; never pays on its own | L | H | M | 1 week | To do |
-| 3.12 | Jarvis improves itself through Claude Code | "change this feature", "change your voice": Jarvis writes the request as a prompt and opens Claude Code on its own project (D:\JARVIS) with it; I press Enter | M | M | H | 1 day | To do |
+| 3.12 | Jarvis improves itself through Claude Code | "change this feature", "change your voice": Jarvis writes the request as a prompt and opens Claude Code on its own project (D:\JARVIS) with it; I press Enter | M | M | H | 1 day | Built 2026-12-09 (D161); tests pass; live check pending |
+| 3.17 | Android control over ADB (added 2026-12-09) | Jarvis works my phone the way it works the laptop: tap, swipe, type, open apps, screenshots and screen mirroring over ADB ("open Instagram on my phone", "reply on my phone"). Goes beyond the Jarvis app's own actions (torch, alarms, find my phone). Needs developer mode and USB debugging on the phone, and a cable or same-Wi-Fi pairing; sending, buying and deleting on the phone always ask | L | H | M | 1 week | To do |
 | 3.13 | Jarvis edits its own code | later: direct access to its codebase to fix itself, with tests run and every change shown and approved first | L | H | H | 1 to 2 weeks | To do |
+| 3.18 | Telegram messages (moved from "Later", 2026-12-09) | read my unread Telegram messages and a named chat; draft a reply by voice, read it back and show it; send only after approval, every time; through Telegram Web in my own Chrome by the extension, the same way as WhatsApp (3.11), never an unofficial library. WhatsApp itself is already done (2.12, 3.11) | M | H | M | 1 to 2 days | Built 2026-12-09 (D154), tested with fakes; Telegram Web's selectors unchecked, live check by me pending |
+| 3.19 | Personal knowledge base (moved from "Later", 2026-12-09; built with EmbeddingGemma 2, D155) | "what did my notes say about X?" over the folders I choose and my PDFs: indexed on the laptop only, answers with the file and page it came from; re-indexes changed files; nothing leaves the laptop except the few passages sent to the model for the answer | L | M | H | 3 to 5 days | Built and tested 2026-12-10 (D155): tests pass and the real model (downloaded) answered five questions over text, Word and PDF files correctly; still to try through Jarvis on my real folders; no console screen yet |
+| 3.20 | Focus mode (moved from "Later", 2026-12-09) | "focus for 45 minutes": a timer, quiet hours for Jarvis (only urgent alerts), Do Not Disturb on the laptop and phone, and distracting sites blocked in my own Chrome by the extension; a short summary when it ends | M | M | M | 1 to 2 days | Built and tested 2026-12-10 (D156): 80 tests pass, but only against a stubbed Chrome; Chrome's redirect rules, the extension's reload with the new permission and the phone's Do Not Disturb are unchecked; no console screen |
+| 3.21 | Meeting notes (moved from "Later", 2026-12-09) | "take notes on this meeting": only after I say everyone knows, it listens, writes a summary, decisions and action items, and saves them to my notes and the phone; raw audio is deleted afterwards unless I say keep | L | H | M | 3 to 4 days | To do |
+| 3.22 | Teaching mode (added 2026-12-09, D160) | "teach me X": a course planned in planning mode, then lessons as 3D scenes the model writes for that topic, spoken by Jarvis at my level; pause, skip and ask questions by voice or keys at any moment; a quiz after each lesson | L | M | H | 1 week | Built 2026-12-09 (D160); tests pass; live check pending |
+| 3.23 | Command rights (added 2026-12-09, D164) | disk space, running programs and open ports at once; "restart yourself" (asks the first three times); run a command or a file only after I approve the exact command on screen; disk-wiping commands are never run | M | H | H | 1 day | Built 2026-12-09 (D164) |
+| 3.24 | The phone's screen (added 2026-12-10, D165) | open apps on my phone, read what is on its screen, take a screenshot of it, and read my WhatsApp messages there and send replies, through an Accessibility service in the Jarvis app; sending, tapping and typing ask me every time; money, password and settings apps are refused on the phone itself |
 
 ### Later, maybe
-Smart home; Spotify account control (playlists); WhatsApp or Telegram messages (sending always asks); a personal
-knowledge base over your files and PDFs; focus mode (timer, blocking distracting sites); meeting notes (with
-everyone's consent).
+Smart home; Spotify account control (playlists). WhatsApp or Telegram messages, the personal knowledge base, focus
+mode and meeting notes moved to Wave 3 as 3.18 to 3.21 on 2026-12-09, to be built one at a time in that order.
+Ideas I have collected but not decided on are in `ideas-from-videos.md`.
 
 ## Where I stand (2026-12-01)
 
+- 2026-12-10 (D167): learning mode now draws its own visual for every lesson of any course: animated storybook scenes for beginners, colourful moving diagrams for intermediate, plain technical diagrams for pro, flowcharts and text cards where those are enough. Lessons are written while I read the course outline and then ahead. Tested with a CNN lesson Jarvis wrote by itself.
+- 2026-12-10 (D168): lessons are now written only one ahead, to save model calls. Anything I found unclear in a lesson (questions, "not quite", quiz misses) is cleared up before the next one: inside it if it is written later, otherwise in a short spoken recap.
+- 2026-12-10 (D169): I checked whether lessons should teach differently per level. A test lesson with level-only steps came out the same at every level, so I kept one lesson with one quiz for all levels, and added one concrete scenario to every lesson instead.
+- 2026-12-10 (D166): I started studying web security in Jarvis. My guide's module 1 is a ready lesson (data centre, the server opened up, five things to break, a checkpoint quiz), and "let's start studying" makes Jarvis ask "Shall I switch to learning mode?" before the console steps back.
+- 2026-12-10 (D165): the phone's screen (3.24) is written: an Accessibility service in the Jarvis app (open an app, read the screen, tap, type, scroll, screenshot), and on the laptop "check my WhatsApp on my phone" and replies sent from the phone. Sending asks every time and says "sent" only when the message shows. Python tests with a scripted fake WhatsApp pass; the app is built, but nothing has run on the real phone yet.
+- 2026-12-09 (D154): Telegram messages (3.18). "Any Telegram messages?", "open Rishi's chat on Telegram" and replies by voice are built on Telegram Web in my own Chrome, with the same checks and the same always-ask rule as WhatsApp. Tested with fakes (the shared chat logic, the wiring and every outcome message); Telegram Web's own selectors have not run against my signed-in page. 3.19 (knowledge base) is next.
+- 2026-12-09 (D163): the phone app is installed and connected for the first time; battery, location, torch, Do Not Disturb and sound modes work from the laptop. Fixed: a timed torch, "where is my phone" never rings it, and a tool name proposed as an app opens as the tool. Next: phone screenshots and opening apps (Accessibility Service in the app).
+- 2026-12-09 (D156): focus mode (3.20) is written: "focus for 45 minutes" turns the laptop's banners and the phone's sound off, holds Jarvis's alerts except a meeting about to start or work overdue, and blocks distracting sites in my Chrome until it ends, then says what waited. YouTube is not blocked unless I ask. 80 tests pass (2026-12-10) against a stubbed Chrome. Next: try a 2-minute session with Reddit open.
+- 2026-12-09 (D155): the knowledge base (3.19) is written: add a folder, and "what did my notes say about X?" answers from my own files and PDFs, naming the file and page, with EmbeddingGemma 2 on the laptop. 62 tests pass and the model is downloaded (2026-12-10). On a small folder of text, Word and PDF files it answered five questions in my own words correctly and named the right page. The first real run found that the ONNX build wants empty image, video and audio inputs (T54); fixed. Still to try: adding one of my real folders by voice.
 - 2026-12-08 (D147, T51): MacroDroid's trial ended, so phone actions moved into the Jarvis Android app (torch, battery, location, sound modes, volume, alarms, timers, ring) over a long-poll channel; MacroDroid stays an optional fallback. The app now stays awake 5 minutes instead of 20 s, and the Gemini voice no longer drops to the laptop voice on a 400. Built and unit-tested; I still have to install it and grant the phone permissions, and real-phone behaviour is unverified.
 - 2026-12-08 (D130, D132-D139): a day of live testing. The face now changes with what is being spoken, not the background work, and failed requests are kept. The laptop switched itself off four times on battery under heavy load, so gesture mode now refuses to run on battery and the camera runs at 15 fps. Swipes were made to work for real: the face is checked once at the start, swipes may leave the frame, fast hands stay tracked, and a swipe reaches the window behind Jarvis's console. I then chose a new scheme: open palm stops Jarvis mid-sentence, two fingers switch tabs, pinch and throw switches windows, four fingers switch desktops, and a hand drop shows the desktop. "Switch on gesture mode" now really switches it on, the prompt is about a third smaller for Groq's free limits, and the thinking face is in use. 1,036 tests pass.
 - 2026-12-08 (D140-D143): pinch and throw now works every time (a held pinch was being read as "2 fingers"). The scheme was revised once more: four fingers switch windows, pinch and throw switches desktops, four fingers down shows the desktop. For a laptop that sits close, the camera now asks for a widescreen picture and shorter, smaller moves count. Pinch and throw is now judged by the pinch as the throw starts, since the fingers open on the release, and may take up to about a second.
@@ -203,6 +220,9 @@ everyone's consent).
 ## Next up
 
 From 2026-11-26, see the Roadmap (Wave 1 first). The list below is the older to-do list.
+
+**Tests run (2026-12-10, on AC).** The six new test files (teaching, screen marks/documents/clipboard, knowledge, improve, self-fix, command rights) all pass. The full suite: 1349 of 1350 pass. The one failure is the new "find my phone" test (`test_phone`, the other D163): it passes alone but not after other tests, because earlier tests leave `tools.current_message` set; its setUp should reset it.
+Still to check live: the teaching stage in the real console and one lesson; screen marks on my screen; one Drive upload after `setup_google.py personal`; one prompt into Claude Code's box; one bug announced and fixed; a real "restart yourself" and one approved command. Not committed yet.
 
 0. **Voice loop works end to end (2026-11-23).** In the second run Jarvis heard me (voice detection and Whisper), answered through Gemini 2.5 Flash within about a second, and spoke through Kokoro. Problems found on the way: the Gemini 503 (T8) and the voice-detection loudness gate (T7), both fixed. **Open: playback (T9).** Replies were choppy; 200 ms playback chunks fixed the middle and end, and a silence keep-alive (`audio_io.py`) is the attempt to fix the clipped start, awaiting my confirmation. Runtime logs are not saved to the project, so this cannot be confirmed from logs alone.
 1. Rotate the old Gemini and Vapi keys in the LHS repo (T5). Still open.

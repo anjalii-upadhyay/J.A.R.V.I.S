@@ -1,20 +1,20 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L99-111 class PendingPlan
-# L114-155 def _validate_action
-# L158-171 def _validate_whatsapp_reply: The chat must be a real name and the text one non-empty paragraph. The…
-# L174-184 def _resolve_file_target
-# L187-211 def _validate_explicit_file_deletion
-# L223-299 def _calculate
-# L302-326 def _move_to_recycle_bin
-# L329-375 def _sync_action
-# L378-423 class BrowserActionLoop
-#   L379-384 __init__
-#   L386-389 _run
-#   L391-410 run
-#   L412-423 close
-# L426-437 def execute_action
-# L440-444 def validate_confirmation
-# L447-454 def confirmation_for
+# L116-128 class PendingPlan
+# L131-207 def _validate_action
+# L210-224 def _validate_whatsapp_reply: The chat must be a real name and the text one non-empty paragraph. The…
+# L227-237 def _resolve_file_target
+# L240-264 def _validate_explicit_file_deletion
+# L276-352 def _calculate
+# L355-379 def _move_to_recycle_bin
+# L382-454 def _sync_action
+# L457-502 class BrowserActionLoop
+#   L458-463 __init__
+#   L465-468 _run
+#   L470-489 run
+#   L491-502 close
+# L505-516 def execute_action
+# L519-523 def validate_confirmation
+# L526-533 def confirmation_for
 # ==== END FILE MAP ====
 """The actions Jarvis can take: their definitions, the safety checks on a proposed plan, approval, and running them.
 
@@ -73,7 +73,16 @@ ACTION_PROPERTIES = {
     "run_agent_task": {"project": "STRING", "prompt": "STRING"},  # Claude Code edits a project; always asks (D107)  # runs code, so it always asks (D66, D106)  # always asks (D100): with Wi-Fi off Jarvis cannot hear "turn it back on"
     "run_coding_plan": {"plan_id": "STRING", "project": "STRING"},  # Claude Code runs a planned job step by step; always asks (D113)
     "whatsapp_reply": {"chat": "STRING", "text": "STRING"},  # sends a WhatsApp message for the owner; always asks (D120)
+    "telegram_reply": {"chat": "STRING", "text": "STRING"},  # sends a Telegram message for the owner; always asks (D154)
+    "phone_whatsapp_reply": {"chat": "STRING", "text": "STRING"},  # sends a WhatsApp message from the PHONE; always asks (D165)
+    "phone_tap": {"target": "STRING"},  # taps a label on the phone's screen; always asks (D165)
+    "phone_type": {"text": "STRING"},  # types into the phone's open text box; always asks (D165)
     "setup_roadmap_calendar": {},  # writes a few hundred events to Jarvis's own Roadmap calendar; always asks (D123)
+    "fix_jarvis_error": {"error_id": "STRING"},
+    "restart_jarvis": {},  # Jarvis restarts itself; asks the first three times (D164)
+    "run_command": {"command": "STRING", "folder": "STRING"},  # one PowerShell command; always asks, on screen only (D164)  # Claude Code fixes a bug Jarvis caught in itself; always asks (D162)
+    "create_document": {"kind": "STRING", "request": "STRING"},  # a new Google Doc/Sheet/Slides, .pptx or PDF (D158)
+    "knowledge_add_folder": {"path": "STRING"},  # adds a folder to the knowledge base and indexes it (D155)
 }
 REQUIRED_ARGUMENTS = {
     "open_app": {"name"},
@@ -88,11 +97,19 @@ REQUIRED_ARGUMENTS = {
     "set_browser": {"browser"},
     "open_path": {"path"},
     "whatsapp_reply": {"chat", "text"},
+    "telegram_reply": {"chat", "text"},
+    "phone_whatsapp_reply": {"chat", "text"},
+    "phone_tap": {"target"},
+    "phone_type": {"text"},
+    "create_document": {"kind", "request"},
+    "fix_jarvis_error": {"error_id"},
+    "run_command": {"command"},
+    "knowledge_add_folder": {"path"},
 }
 MAX_WHATSAPP_TEXT = 1000
 # Not a chat's name: "reply to her" must first read the open chat (whatsapp_messages) to learn who it is (D120).
 _UNNAMED_CHATS = {"her", "him", "them", "they", "she", "he", "it", "this", "that", "chat", "open chat", "the open chat",
-                  "this chat", "current chat", "the chat", "whatsapp", "same chat", "same person"}
+                  "this chat", "current chat", "the chat", "whatsapp", "telegram", "same chat", "same person"}
 DESTRUCTIVE_ACTIONS = {"delete_file"}
 
 @dataclass
@@ -141,6 +158,41 @@ def _validate_action(action: Any, user_request: str) -> dict[str, Any]:
     if name == "whatsapp_reply":
         arguments = _validate_whatsapp_reply(arguments)
         action = {**action, "arguments": arguments}
+    if name == "telegram_reply":
+        arguments = _validate_whatsapp_reply(arguments, app="Telegram", reader="telegram_messages")
+        action = {**action, "arguments": arguments}
+    if name == "phone_whatsapp_reply":
+        arguments = _validate_whatsapp_reply(arguments, app="WhatsApp on the phone", reader="phone_whatsapp_messages")
+        action = {**action, "arguments": arguments}
+    if name in {"phone_tap", "phone_type"}:
+        key = "target" if name == "phone_tap" else "text"
+        value = " ".join(arguments[key].split())
+        if not value:
+            raise RuntimeError(f"Say what to {'tap' if name == 'phone_tap' else 'type'} on the phone.")
+        if len(value) > (120 if name == "phone_tap" else MAX_WHATSAPP_TEXT):
+            raise RuntimeError(f"That is too long to {'tap' if name == 'phone_tap' else 'type'} on the phone.")
+        arguments = {key: value}
+        action = {**action, "arguments": arguments}
+    if name == "knowledge_add_folder":
+        from jarvis.tools.knowledge import validate_folder
+
+        arguments = {"path": validate_folder(arguments["path"])}
+        action = {**action, "arguments": arguments}
+    if name == "create_document":
+        from jarvis.tools.documents import validate
+
+        arguments = validate(arguments)
+        action = {**action, "arguments": arguments}
+    if name == "fix_jarvis_error":
+        from jarvis.tools import self_fix
+
+        arguments = self_fix.validate(arguments)
+        action = {**action, "arguments": arguments}
+    if name == "run_command":
+        from jarvis.tools import system_control
+
+        arguments = system_control.validate(arguments)
+        action = {**action, "arguments": arguments}
     if name == "prefill_claude_code":
         link = laptop_tools.CLAUDE_CODE_LINK + quote(arguments["prompt"], safe="")
         if len(link) > laptop_tools.MAX_LINK_LENGTH:
@@ -155,19 +207,20 @@ def _validate_action(action: Any, user_request: str) -> dict[str, Any]:
     }
 
 
-def _validate_whatsapp_reply(arguments: dict[str, Any]) -> dict[str, Any]:
+def _validate_whatsapp_reply(arguments: dict[str, Any], app: str = "WhatsApp", reader: str = "whatsapp_messages") -> dict[str, Any]:
     """The chat must be a real name and the text one non-empty paragraph. The cleaned text is what the owner sees
-    and approves, and exactly what is sent (WhatsApp sends on Enter, so a line break could not be typed safely)."""
+    and approves, and exactly what is sent (WhatsApp sends on Enter, so a line break could not be typed safely).
+    Telegram (D154) goes through the same check."""
     chat = " ".join(arguments["chat"].split())
     text = " ".join(arguments["text"].split())
     if not chat or chat.casefold().strip(".!?'\" ") in _UNNAMED_CHATS:
-        raise RuntimeError("Name the WhatsApp chat: read the open chat with whatsapp_messages first to learn its name.")
+        raise RuntimeError(f"Name the {app} chat: read the open chat with {reader} first to learn its name.")
     if len(chat) > 120:
-        raise RuntimeError("That WhatsApp chat name is too long.")
+        raise RuntimeError(f"That {app} chat name is too long.")
     if not text:
-        raise RuntimeError("The WhatsApp message is empty.")
+        raise RuntimeError(f"The {app} message is empty.")
     if len(text) > MAX_WHATSAPP_TEXT:
-        raise RuntimeError(f"That WhatsApp message is too long (at most {MAX_WHATSAPP_TEXT} characters).")
+        raise RuntimeError(f"That {app} message is too long (at most {MAX_WHATSAPP_TEXT} characters).")
     return {"chat": chat, "text": text}
 
 
@@ -360,10 +413,36 @@ def _sync_action(name: str, arguments: dict[str, Any]) -> str:
         from jarvis.tools.chrome_bridge import whatsapp_send
 
         return whatsapp_send(arguments.get("chat", ""), arguments.get("text", ""))
+    if name == "telegram_reply":
+        from jarvis.tools.chrome_bridge import telegram_send
+
+        return telegram_send(arguments.get("chat", ""), arguments.get("text", ""))
+    if name in {"phone_whatsapp_reply", "phone_tap", "phone_type"}:
+        from jarvis.tools import phone_screen
+
+        return phone_screen.run_action(name, arguments)
     if name == "setup_roadmap_calendar":
         from jarvis.tools.roadmap_calendar import start_setup
 
         return start_setup()
+    if name == "knowledge_add_folder":
+        from jarvis.tools.knowledge import add_folder
+
+        return add_folder(arguments.get("path", ""))
+    if name in {"restart_jarvis", "run_command"}:
+        from jarvis.tools import system_control
+
+        if name == "restart_jarvis":
+            return system_control.restart_jarvis()
+        return system_control.run_command(arguments.get("command", ""), arguments.get("folder", ""))
+    if name == "fix_jarvis_error":
+        from jarvis.tools.self_fix import fix_jarvis_error
+
+        return fix_jarvis_error(arguments.get("error_id", ""))
+    if name == "create_document":
+        from jarvis.tools.documents import create_document
+
+        return create_document(arguments.get("kind", ""), arguments.get("request", ""))
     if name == "run_tests":
         from jarvis.tools.coding import run_tests
 

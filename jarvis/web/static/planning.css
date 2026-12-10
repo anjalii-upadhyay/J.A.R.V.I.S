@@ -188,3 +188,6 @@ svg.pl-road { position: absolute; inset: 0; width: 100%; height: 100%; overflow:
   .pl-goal { font-size: 19px; } .pl-capt { font-size: 15px; }
   .pl-drow { grid-template-columns: 1fr; gap: 2px; } .pl-who { width: 54px; } .pl-btn { flex: 1 1 auto; } .pl-tx { font-size: 13.5px; }
 }
+
+/* a course (D160): lessons need no permission level */
+#planning.course .pl-lv { display: none; }

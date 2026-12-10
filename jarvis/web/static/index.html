@@ -8,11 +8,13 @@
   <title>J.A.R.V.I.S // Command Console</title>
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/planning.css">
+  <link rel="stylesheet" href="/learning.css">
   <script src="/voice-core.js" defer></script>
   <script src="/phone-voice.js" defer></script>
   <script src="/face.js" defer></script>
   <script src="/hud.js" defer></script>
   <script src="/planning.js" defer></script>
+  <script src="/learning.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -272,6 +274,55 @@
     <div class="pl-tsay" id="pl-tsay" aria-live="polite"></div>
     <div class="pl-tbar"><span class="pl-stats" id="pl-thint"></span><div class="pl-acts" id="pl-tacts"></div></div>
   </div>
+</section>
+
+<section id="learning" data-mode="full" aria-label="Lesson" aria-hidden="true" inert>
+  <header class="ln-top">
+    <div class="ln-orb" id="ln-orb" aria-hidden="true"><i></i><i></i><b></b></div>
+    <div class="ln-title"><span id="ln-eyebrow">LEARNING</span><b id="ln-name"></b></div>
+    <div class="ln-seg" role="radiogroup" aria-label="Level" id="ln-seg"><button type="button" role="radio" data-lv="b" aria-checked="true">Beginner</button><button type="button" role="radio" data-lv="i" aria-checked="false">Intermediate</button><button type="button" role="radio" data-lv="p" aria-checked="false">Pro</button></div>
+    <button class="ln-cb" type="button" id="ln-exit">Back to console</button>
+  </header>
+  <aside class="ln-side l">
+    <section class="ln-panel"><div class="in"><div class="ln-ph"><span class="id">[T]</span>Terms learned<span class="rule"></span><span class="hex" id="ln-terms-n">0 / 0</span></div><ul class="ln-gloss" id="ln-gloss"></ul></div></section>
+    <section class="ln-panel"><div class="in"><div class="ln-ph"><span class="id">[Q]</span>Parked questions<span class="rule"></span></div><ul class="ln-parked" id="ln-parked"></ul></div></section>
+  </aside>
+  <aside class="ln-side r">
+    <section class="ln-panel"><div class="in"><div class="ln-ph"><span class="id">[C]</span>Course<span class="rule"></span><span class="hex" id="ln-course-n"></span></div><div class="ln-prog"><i id="ln-prog"></i></div><ol class="ln-course" id="ln-course"></ol></div></section>
+  </aside>
+  <div class="ln-box">
+    <div class="ln-vid" id="ln-vid">
+      <iframe id="ln-frame" title="Lesson scene" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+      <div class="ln-wait" id="ln-wait"><div class="ring"></div><p id="ln-wait-text">Setting up the lesson</p>
+        <div id="ln-fail" hidden><button class="ln-cb pri" type="button" id="ln-retry">Try again</button> <button class="ln-cb" type="button" id="ln-skip">Skip this lesson</button></div></div>
+      <div class="ln-osd" id="ln-osd" aria-live="polite"></div>
+    </div>
+    <div class="ln-under">
+      <p class="ln-sub" id="ln-sub" aria-live="polite"></p>
+      <form class="ln-ask" id="ln-ask" autocomplete="off"><label class="sr-only" for="ln-ask-in">Ask Jarvis</label>
+        <input id="ln-ask-in" maxlength="400" placeholder="Ask anything, or say “go back 10 seconds”">
+        <button class="ln-cb pri" type="submit">Ask</button><button class="ln-cb" type="button" id="ln-carry">Carry on</button></form>
+      <div class="ln-tp hide" id="ln-tp">
+        <button class="ln-rnd" type="button" id="ln-play" aria-label="Play"></button>
+        <span class="ln-time" id="ln-time">0:00</span><div class="ln-bar"><i id="ln-bar"></i></div>
+        <div class="ln-steps" id="ln-steps"></div><span class="ln-keys">SPACE play/pause · ← → 10s</span>
+      </div>
+      <section class="ln-panel ln-check" id="ln-check"><div class="in">
+        <div class="ln-orb speaking"><i></i><i></i><b></b></div><p class="q">Did that make sense? Try breaking things on the bench, or let me quiz you.</p>
+        <div class="acts"><button class="ln-cb pri" type="button" id="ln-yes">Yes, quiz me</button><button class="ln-cb" type="button" id="ln-no">Not quite</button></div>
+      </div></section>
+      <section class="ln-panel ln-bench" id="ln-bench" hidden><div class="in">
+        <div class="ln-ph"><span class="id">[B]</span>Try it on the bench<span class="rule"></span></div>
+        <div class="row" id="ln-bench-row"></div><p class="ln-status" id="ln-status">Break something and watch what happens.</p>
+      </div></section>
+    </div>
+  </div>
+  <button class="ln-talk" type="button" id="ln-talk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12z"/></svg><span>Talk over Jarvis</span></button>
+  <div class="ln-quiz" id="ln-quiz" role="dialog" aria-label="Quick check"><div class="ln-panel"><div class="in">
+    <div class="v"><div class="ln-orb speaking"><i></i><i></i><b></b></div><p id="ln-q"></p></div>
+    <div class="ln-opts" id="ln-opts"></div><p class="ln-fb" id="ln-fb"></p>
+    <div class="ln-qact"><span class="ln-score" id="ln-score">0 / 0</span><button class="ln-cb pri" type="button" id="ln-next">Next</button></div>
+  </div></div></div>
 </section>
 </body>
 </html>

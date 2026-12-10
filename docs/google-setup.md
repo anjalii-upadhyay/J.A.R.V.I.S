@@ -1,9 +1,10 @@
 <!-- FILE MAP (python tools/file_map.py refreshes it)
-L16 Part 1: create the Jarvis project (once, in your personal account)
-  L40 About "Testing" and weekly sign-ins
-L48 Part 2: connect each account (on the laptop)
-L69 Trying it
-L76 If something goes wrong
+L17 Part 1: create the Jarvis project (once, in your personal account)
+  L41 About "Testing" and weekly sign-ins
+L49 Part 2: connect each account (on the laptop)
+  L70 Creating new Google files (D158)
+L78 Trying it
+L85 If something goes wrong
 END FILE MAP -->
 # Connecting your Google accounts to Jarvis
 
@@ -65,6 +66,14 @@ Open a terminal in `D:\JARVIS` and run:
 
 Each account is kept in its own folder: `~\.jarvis\google\personal` and `~\.jarvis\google\college`. Your old gws
 setup (project outreach-sales, in `~\.config\gws`) is not touched and no longer used by Jarvis.
+
+### Creating new Google files (D158)
+
+The personal account also asks for `drive.file`: Jarvis may create new Google Docs, Sheets and Slides in my Drive
+("make a Google Doc with my notes on X"), and it can only see and change the files it made itself, never my other
+files. If I connected the personal account before this, I run the personal command again once (add
+`--calendar-write` if I use the roadmap calendar, so that permission is kept). `--no-documents` leaves it out. The
+Drive API from Part 1 is all it needs; Docs, Sheets and Slides are converted by Drive on upload.
 
 ## Trying it
 

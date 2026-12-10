@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focus</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    background: radial-gradient(circle at 50% 35%, #0b2433 0%, #050a10 70%);
+    color: #cfe9f3; font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
+  }
+  main { max-width: 34rem; padding: 2rem; }
+  .tag { letter-spacing: .35em; text-transform: uppercase; font-size: .75rem; color: #4fd1ff; }
+  h1 { margin: .6rem 0 .2rem; font-size: 2rem; font-weight: 600; color: #fff; word-break: break-word; }
+  .left { margin: 1.2rem 0 .2rem; font-size: 3.2rem; font-variant-numeric: tabular-nums; color: #4fd1ff; }
+  .until, .hint { margin: .2rem 0; color: #8fb3c4; }
+  .hint { margin-top: 1.6rem; font-size: .9rem; }
+  a { color: #4fd1ff; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <div class="tag">Focus</div>
+  <h1 id="site">This site</h1>
+  <p id="why">is blocked while you focus.</p>
+  <div class="left" id="left"></div>
+  <p class="until" id="until"></p>
+  <p class="hint" id="hint">Need it anyway? Tell Jarvis "end focus".</p>
+  <p class="hint" id="done" hidden>Focus is over. <a id="back" href="#">Open the site</a></p>
+</main>
+<script src="blocked.js"></script>
+</body>
+</html>

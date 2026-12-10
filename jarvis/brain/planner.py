@@ -1,51 +1,51 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L193-211 def face_for: The face for an answer: the model's choice, or, from a model that left…
-# L243-248 def _spoken_name
-# L251-260 def plain_paths: Without a model: a path becomes its last part, spoken ("hello dot txt")…
-# L263-276 def _normal_action: Models write the same action in several shapes (D106: one wrote it with…
-# L279-290 def lessons_text: Every lesson the user taught about how to behave (memory kind "manner",…
-# L296-312 def system_instruction: The persona, the current date and time, and the vocal directions when J…
-# L387-388 class StopStreaming: Raised by a streaming callback to stop the model mid-answer (planning m…
-# L391-396 class ProviderError: A model could not answer. `lasting` means it will not fix itself soon (…
-#   L394-396 __init__
-# L404-406 def open_not_send: The owner asked to open something and said nothing about sending (D145).
-# L409-424 def plan_schema: PLAN_SCHEMA with every quick tool's argument names allowed in "tools" (…
-# L427-432 def lone_value: {"value": x} -> {name: x} when exactly one argument name is possible (D…
-# L435-443 def _retry_after: Seconds until a rate-limited model may be asked again, from Groq's "Ple…
-# L446-447 def _timeout_seconds
-# L450-451 def _temperature
-# L454 --- reading the answer ---
-# L460-494 def partial_reply: The text of the "reply" field of a JSON plan that may still be arriving…
-# L503-523 def _lenient_plan: Repair a plan whose reply holds a stray double quote ("a stray "jarvis"…
-# L526-553 def parse_plan_text: The JSON plan in a model's answer. A model that ignored the format and…
-# L556 --- providers ---
-# L559-642 class GeminiProvider
-#   L560-574 __init__
-#   L576-588 _config
-#   L590-606 stream
-#   L608-621 complete: One JSON answer in a shape of the caller's choosing (no persona, no pla…
-#   L623-642 complete_stream: Free-form text arriving piece by piece (planning mode writes its plan t…
-# L645-725 class OpenAICompatibleProvider: Groq, Cerebras, OpenRouter and others that speak the OpenAI chat format.
-#   L648-656 __init__
-#   L658-688 stream
-#   L690-703 complete: One JSON answer in a shape of the caller's choosing (no persona, no pla…
-#   L705-725 complete_stream: Free-form text arriving piece by piece (planning mode writes its plan t…
-# L728-734 def _reasoning_settings: Reasoning models think before answering. A spoken reply does not need t…
-# L737-767 def providers_from_env: The providers to try, in order, from .env. Only providers with a key ar…
-# L770 --- the planner ---
-# L773-1132 class Planner
-#   L774-786 __init__
-#   L788-801 _recent_history: The last few turns, each kept short: Groq's free tier allows 8,000 toke…
-#   L803-807 _candidates: Providers to try, in order, leaving out any that failed recently (unles…
-#   L809-810 plan
-#   L812-914 plan_streaming: Answer a message, using quick tools when the model asks for them (at mo…
-#   L916-956 _plan_once: Ask the models in turn. The spoken reply goes to `on_text` piece by pie…
-#   L958-1043 _finish
-#   L1045-1063 for_speech: Rewrite a report (Claude's summary, test output, an alert with paths) i…
-#   L1065-1091 ask_json: A JSON object written by the first model that manages it, in a shape th…
-#   L1093-1122 ask_stream: Free-form text from the first model that manages it, handed to `on_text…
-#   L1124-1127 decide: The user answered a waiting plan (D107): "approve", "cancel" or "other"…
-#   L1129-1132 add_action_results
+# L215-233 def face_for: The face for an answer: the model's choice, or, from a model that left…
+# L265-270 def _spoken_name
+# L273-282 def plain_paths: Without a model: a path becomes its last part, spoken ("hello dot txt")…
+# L285-298 def _normal_action: Models write the same action in several shapes (D106: one wrote it with…
+# L301-312 def lessons_text: Every lesson the user taught about how to behave (memory kind "manner",…
+# L318-334 def system_instruction: The persona, the current date and time, and the vocal directions when J…
+# L409-410 class StopStreaming: Raised by a streaming callback to stop the model mid-answer (planning m…
+# L413-418 class ProviderError: A model could not answer. `lasting` means it will not fix itself soon (…
+#   L416-418 __init__
+# L431-433 def open_not_send: The owner asked to open something and said nothing about sending (D145).
+# L436-454 def plan_schema: PLAN_SCHEMA with every quick tool's argument names allowed in "tools" (…
+# L457-462 def lone_value: {"value": x} -> {name: x} when exactly one argument name is possible (D…
+# L465-473 def _retry_after: Seconds until a rate-limited model may be asked again, from Groq's "Ple…
+# L476-477 def _timeout_seconds
+# L480-481 def _temperature
+# L484 --- reading the answer ---
+# L490-524 def partial_reply: The text of the "reply" field of a JSON plan that may still be arriving…
+# L533-553 def _lenient_plan: Repair a plan whose reply holds a stray double quote ("a stray "jarvis"…
+# L556-583 def parse_plan_text: The JSON plan in a model's answer. A model that ignored the format and…
+# L586 --- providers ---
+# L589-672 class GeminiProvider
+#   L590-604 __init__
+#   L606-618 _config
+#   L620-636 stream
+#   L638-651 complete: One JSON answer in a shape of the caller's choosing (no persona, no pla…
+#   L653-672 complete_stream: Free-form text arriving piece by piece (planning mode writes its plan t…
+# L675-755 class OpenAICompatibleProvider: Groq, Cerebras, OpenRouter and others that speak the OpenAI chat format.
+#   L678-686 __init__
+#   L688-718 stream
+#   L720-733 complete: One JSON answer in a shape of the caller's choosing (no persona, no pla…
+#   L735-755 complete_stream: Free-form text arriving piece by piece (planning mode writes its plan t…
+# L758-764 def _reasoning_settings: Reasoning models think before answering. A spoken reply does not need t…
+# L767-797 def providers_from_env: The providers to try, in order, from .env. Only providers with a key ar…
+# L800 --- the planner ---
+# L803-1180 class Planner
+#   L804-816 __init__
+#   L818-831 _recent_history: The last few turns, each kept short: Groq's free tier allows 8,000 toke…
+#   L833-837 _candidates: Providers to try, in order, leaving out any that failed recently (unles…
+#   L839-840 plan
+#   L842-944 plan_streaming: Answer a message, using quick tools when the model asks for them (at mo…
+#   L946-986 _plan_once: Ask the models in turn. The spoken reply goes to `on_text` piece by pie…
+#   L988-1091 _finish
+#   L1093-1111 for_speech: Rewrite a report (Claude's summary, test output, an alert with paths) i…
+#   L1113-1139 ask_json: A JSON object written by the first model that manages it, in a shape th…
+#   L1141-1170 ask_stream: Free-form text from the first model that manages it, handed to `on_text…
+#   L1172-1175 decide: The user answered a waiting plan (D107): "approve", "cancel" or "other"…
+#   L1177-1180 add_action_results
 # ==== END FILE MAP ====
 """Jarvis's brain: turns what you said into a spoken reply plus any proposed actions, using whichever language
 model is answering.
@@ -124,10 +124,32 @@ facts. Read the draft back ("I'll send Mom: '...'. Send it?"); sent only after a
 (chat left out for WhatsApp itself): it switches to the WhatsApp tab already open. Never open_app,
 open_chrome_profile or open_website for WhatsApp (a new window means a new login), and never whatsapp_reply for
 "open" (that only sends words the owner asked to send). WhatsApp Web loads itself; never say to sign in first.
+Telegram (D154) is the same in Telegram Web: telegram_messages, telegram_open_chat and telegram_reply, with the same
+rules (read the open chat for "reply to her", read the draft back, never telegram_reply for "open").
+The owner's PHONE (D165), only when they say "on my phone" or the laptop's WhatsApp Web is not what they mean:
+phone_whatsapp_messages (no chat = recent chats and unread; a name = that chat), phone_whatsapp_open_chat,
+phone_open_app, phone_press, phone_scroll, phone_read_screen, phone_screenshot. To answer someone on the phone:
+action phone_whatsapp_reply (chat, text) with the same rules as whatsapp_reply (read the chat first for "reply to
+her", read the draft back, never for "open"). phone_tap (target = a label seen with phone_read_screen) and phone_type
+(text) are rare: only when asked to tap or type on the phone. Never open_app for the phone; that opens a laptop app.
+My own notes, files and PDFs (D155): ask_my_files, then answer only from its passages and name the file and page; the
+action knowledge_add_folder (path) adds a folder to search.
 Be truthful (D116): claim a result only when a tool or action result here shows it, and give the real result; say
 plainly when something failed. Never invent outputs, numbers, files or reasons; if you don't know, find out. Use
 calculate for any non-trivial maths; say numbers over 15 digits in short form. Read files with read_file, never by
 opening them on screen.
+"Circle/point at/show me where X is" on screen: the quick tool annotate_screen with what to find (D157).
+New Google Doc/Sheet/Slides, PowerPoint or PDF: the action create_document with kind and a full request (D158).
+"Summarise/explain what I copied", "what's in my clipboard": the quick tool summarize_clipboard (D159).
+Changing Jarvis itself ("change this feature", "change your voice", "fix your X"): the quick tool improve_jarvis with
+the request in the owner's words, broken=yes for a bug (D161); it only fills Claude Code's box. A rule about how to
+behave goes in "learn" instead.
+Bugs in my own code (D162): a result marked [Bug E..] names the exact file and line; say it in plain words and offer
+to fix it. "What went wrong / did you find the error": my_errors. "Fix it": the action fix_jarvis_error with that id
+(Claude Code fixes it after approval; it works after a restart). Never guess a file the result did not name.
+The laptop (D164): disk_space, running_programs, open_ports answer at once. "Restart yourself": the action
+restart_jarvis. Running a command, script or file: the action run_command with one exact PowerShell command (and
+folder); it is approved on screen, so say "approve it on the screen". Prefer a tool when one exists.
 Decide for yourself (D116): resolve open details from context (what was just said, the screen, the open project,
 the newest matching file: Downloads, then Desktop and Documents, via find_files or folder_contents), say what you
 picked and go. Ask only when a wrong guess would send, delete, spend or change something important, or there is
@@ -401,6 +423,11 @@ _SEND_WORDS = re.compile(r"(?i)\b(send|reply|replies|tell|text|message|say|sayin
                          r"bhej\w*|bol\w*|likh\w*|keh\w*)\b")
 
 
+# Chat reply actions and the tool that only opens the same chat (D145, D154).
+REPLY_ACTIONS = {"whatsapp_reply": "whatsapp_open_chat", "telegram_reply": "telegram_open_chat",
+                 "phone_whatsapp_reply": "phone_whatsapp_open_chat"}
+
+
 def open_not_send(message: str | None) -> bool:
     """The owner asked to open something and said nothing about sending (D145)."""
     return bool(message) and bool(_OPEN_WORDS.search(message)) and not _SEND_WORDS.search(message)
@@ -412,8 +439,11 @@ def plan_schema() -> dict:
     name. Built per request because quick tools register as their modules load."""
     from jarvis.core.tools import TOOLS
 
+    # Only the tools on offer for this message (D164): with every tool's argument names (78 on 2026-12-10), Gemini
+    # refused the schema ("too much branching") and every Gemini model failed. The model can only call those anyway.
+    offered = [TOOLS[name] for name in _active_tools if name in TOOLS] if _active_tools is not None else TOOLS.values()
     properties: dict[str, dict] = {"value": {"type": "STRING"}}
-    for tool in TOOLS.values():
+    for tool in offered:
         for key in tool.parameters:
             properties.setdefault(key, {"type": "STRING"})
     for action_properties in ACTION_PROPERTIES.values():  # an action asked for as a tool keeps its arguments too
@@ -909,7 +939,7 @@ class Planner:
             if result.get("sleep"):
                 second["sleep"] = True
             if open_not_send(message):  # D145: the chat is open now; no message the owner never asked for
-                second["actions"] = [a for a in second.get("actions", []) if a.get("name") != "whatsapp_reply"]
+                second["actions"] = [a for a in second.get("actions", []) if a.get("name") not in REPLY_ACTIONS]
             result = second
         return result
 
@@ -987,24 +1017,42 @@ class Planner:
                     kept.append({"name": tool["name"], "arguments": lone_value(
                         tool.get("arguments"), REQUIRED_ARGUMENTS.get(tool["name"]) or ACTION_PROPERTIES[tool["name"]])})
         actions = kept
+        # A thin guard (D163): a weaker model sometimes writes a quick tool's name as an app to open ("open_app: phone_status")
+        # and the owner is asked to approve opening an app that doesn't exist. A name that is exactly a quick tool is run as it.
+        for action in list(actions):
+            arguments = action.get("arguments") if isinstance(action, dict) and isinstance(action.get("arguments"), dict) else {}
+            wanted = str(arguments.get("name", "")).strip().lower().replace(" ", "_").replace("-", "_")
+            if action.get("name") == "open_app" and wanted in TOOLS and wanted not in ACTION_PROPERTIES:
+                actions.remove(action)
+                raw_tools.append({"name": wanted, "arguments": {}})
+                print(f"Jarvis brain: {wanted!r} was proposed as an app to open; running that tool instead.")
         # A thin guard (D145): "open Om's chat" must not become a WhatsApp message the owner never asked to send. Live,
         # Gemini Flash-Lite proposed whatsapp_reply with an invented text; it becomes the open-chat tool instead.
         if open_not_send(message):
             for action in list(actions):
-                if isinstance(action, dict) and action.get("name") == "whatsapp_reply" and "whatsapp_open_chat" in TOOLS:
+                opener = REPLY_ACTIONS.get(action.get("name")) if isinstance(action, dict) else None
+                if opener and opener in TOOLS:
                     actions.remove(action)
                     chat = (action.get("arguments") or {}).get("chat", "") if isinstance(action.get("arguments"), dict) else ""
-                    raw_tools.append({"name": "whatsapp_open_chat", "arguments": {"chat": chat}})
-                    print("Jarvis brain: a WhatsApp reply was proposed for 'open the chat'; opening it instead.")
+                    raw_tools.append({"name": opener, "arguments": {"chat": chat}})
+                    print("Jarvis brain: a chat reply was proposed for 'open the chat'; opening it instead.")
         # D151: WhatsApp is never opened as a new website window (a new login); the open tab is brought forward.
+        # The same for Telegram Web (D154).
         for action in list(actions):
             arguments = action.get("arguments") if isinstance(action, dict) and isinstance(action.get("arguments"), dict) else {}
-            if (action.get("name") in {"open_chrome_profile", "open_website", "open_app"} and "whatsapp_open_chat" in TOOLS
-                    and "whatsapp" in " ".join(str(v) for v in arguments.values()).lower()):
-                actions.remove(action)
-                if not any(t.get("name") == "whatsapp_open_chat" for t in raw_tools if isinstance(t, dict)):
-                    raw_tools.append({"name": "whatsapp_open_chat", "arguments": {}})
-                print("Jarvis brain: WhatsApp was to open as a new window; switching to the open tab instead.")
+            if action.get("name") not in {"open_chrome_profile", "open_website", "open_app"}:
+                continue
+            said = " ".join(str(v) for v in arguments.values()).lower()
+            # "open WhatsApp on my phone" (D165) is the phone's WhatsApp, not the laptop's tab
+            on_phone = bool(re.search(r"(?i)\b(my |the )?(phone|mobile|android)\b", message or "")) and "phone_whatsapp_open_chat" in TOOLS
+            for site, opener in (("whatsapp", "phone_whatsapp_open_chat" if on_phone else "whatsapp_open_chat"),
+                                 ("telegram", "telegram_open_chat")):
+                if opener in TOOLS and site in said:
+                    actions.remove(action)
+                    if not any(t.get("name") == opener for t in raw_tools if isinstance(t, dict)):
+                        raw_tools.append({"name": opener, "arguments": {}})
+                    print(f"Jarvis brain: {site} was to open as a new window; switching to the open tab instead.")
+                    break
         raw_forget = result.get("forget")
         parsed_learn = result.get("learn")
         parsed_decision = result.get("decision")

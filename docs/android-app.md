@@ -1,10 +1,11 @@
 <!-- FILE MAP (python tools/file_map.py refreshes it)
-L16 How it works
-L45 Signing in and the changing address
-L54 Getting the app onto the phone
-L62 Android rules that shape it
-L73 Phone controls (torch, battery, place, sound, alarms, find my phone)
-L102 Limits
+L17 How it works
+L46 Signing in and the changing address
+L55 Getting the app onto the phone
+L63 Android rules that shape it
+L75 Phone controls (torch, battery, place, sound, alarms, find my phone)
+L104 Screen control (open apps, read the screen, tap, type, WhatsApp) (D165)
+L132 Limits
 END FILE MAP -->
 # Jarvis Android app: hands-free on the phone (roadmap 3.14, D125)
 
@@ -68,7 +69,8 @@ the server address, so moving the server later changes nothing here.
 - Permissions: `RECORD_AUDIO`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE`, `POST_NOTIFICATIONS`,
   `INTERNET`, `RECEIVE_BOOT_COMPLETED`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, `WAKE_LOCK`, and for phone controls
   `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `ACCESS_BACKGROUND_LOCATION`, `ACCESS_NOTIFICATION_POLICY`,
-  `MODIFY_AUDIO_SETTINGS`, `SET_ALARM`, `SYSTEM_ALERT_WINDOW`.
+  `MODIFY_AUDIO_SETTINGS`, `SET_ALARM`, `SYSTEM_ALERT_WINDOW`. The Accessibility service is not a permission
+  in this list: Android asks for it separately (see Screen control).
 
 ## Phone controls (torch, battery, place, sound, alarms, find my phone)
 
@@ -98,6 +100,34 @@ argument limits, retry delays; unit-tested in `PhoneProtocolTest`).
   `microphone` only: adding `location` would make Android 14+ refuse to start the service until location is granted;
   "Allow all the time" is what lets a background service read the place. This channel is text only (command names and
   numbers); the wake-word audio never leaves the phone.
+
+## Screen control (open apps, read the screen, tap, type, WhatsApp) (D165)
+
+An Android **Accessibility service** (`JarvisAccessibilityService.kt`) gives the same command loop hands and eyes. I
+switch it on once: the app's "Screen control (Accessibility)" button opens Android's Accessibility settings; choose
+Jarvis and switch it on. On Android 13+ a sideloaded app is blocked until I open Jarvis's app info, tap the three dots
+and choose **Allow restricted settings**. Funtouch OS may also stop the service in the background; the battery
+setting for Jarvis should be "no restrictions".
+
+- **Commands** (`ScreenCommands.kt`, one step each, answered like the others): `screen` (package, size and a JSON list
+  of the visible nodes: `t` text, `d` description, `i` view id, `c` clickable, `e` editable, `f` focused, `h` empty box
+  showing its hint, `b` bounds), `screenshot` (base64 JPEG, long edge at most 1600 px, Android 11+, one every few
+  seconds), `open_app {name}` (the installed app that fits the spoken name best), `back`, `home`, `recents`,
+  `tap {text | id | x,y, index}` (a click on the nearest clickable parent, else a finger tap at the centre),
+  `type {text}` (replaces what is in the box with the cursor, else the first box; refuses a password box),
+  `scroll {direction}` ("down" shows what is lower).
+- **What it refuses, on the phone, whatever Jarvis asks** (`ScreenRules.isSensitive`): `screen`, `screenshot`, `tap`,
+  `type` and `scroll` in banking, UPI, wallet, password-manager or authenticator apps, the system settings and the
+  package installer (decided by package name); everything while the phone is locked. `open_app` and the buttons still
+  work, so I can ask Jarvis to open one, but it will not look at it or touch it.
+- **Android's own limits.** A screenshot of an app that marks itself secure (banking, some video apps) comes back
+  empty or refused; Android allows one screenshot every few seconds; the command that opens an app needs either the
+  service to be on or "Display over other apps".
+- **The laptop side** is `jarvis/tools/phone_screen.py`: it reads and sends WhatsApp by driving these steps, so a
+  wrong label there needs a restart of Jarvis and no new APK. `phone_read_screen` shows what the phone really
+  displays. Sending asks me every time (D165) and never becomes automatic.
+- **Not checked on a real phone yet.** The WhatsApp ids and labels used (`conversation_contact_name`,
+  `message_text`, `entry`, `send`, the "Search" button) are the usual ones from memory.
 
 ## Limits
 

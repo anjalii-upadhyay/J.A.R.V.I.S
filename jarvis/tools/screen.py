@@ -1,13 +1,16 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L33-40 def _screenshot_jpeg
-# L43-86 def _window_jpeg: A picture of one window, even when another window (such as Jarvis's own…
-# L89-95 def _active_window_title
-# L98 --- the window the owner is working in (Roadmap 2.2, D88) ---
-# L107-119 def _foreground: The title, program and handle of the window in front ("", "", 0 when it…
-# L122-126 def note_foreground: Remember the window in front, unless it is Jarvis itself, the taskbar o…
-# L129-141 def start_watching: Check the window in front once a second, in the background. Only its ti…
-# L144-148 def working_window: One line for the language model: the owner's window in front (seen in t…
-# L161-220 def look_at_screen
+# L36-43 def _screenshot_jpeg
+# L46-89 def _window_jpeg: A picture of one window, even when another window (such as Jarvis's own…
+# L92-98 def _active_window_title
+# L101 --- the window the owner is working in (Roadmap 2.2, D88) ---
+# L110-122 def _foreground: The title, program and handle of the window in front ("", "", 0 when it…
+# L125-129 def note_foreground: Remember the window in front, unless it is Jarvis itself, the taskbar o…
+# L132-144 def start_watching: Check the window in front once a second, in the background. Only its ti…
+# L147-151 def working_window: One line for the language model: the owner's window in front (seen in t…
+# L164-195 def look_at_screen
+# L198-199 class VisionError: A Gemini vision model could not answer; the text is short and speakable.
+# L202-209 def _vision_models
+# L212-242 def ask_vision: One picture and a prompt to the first Gemini vision model that answers…
 # ==== END FILE MAP ====
 """Seeing the screen, only when asked (Roadmap 2.1, D76).
 
@@ -159,16 +162,8 @@ _resting: dict[str, float] = {}  # vision model -> when it may be tried again
     {"question": "what the owner wants to know about the screen"},
 )
 def look_at_screen(question: str = "") -> str:
-    key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
-    if not key:
+    if not (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")):
         return "I can't look at the screen: no Gemini key is set."
-    # Newest first, then older ones: one overloaded model (503) or an exhausted quota (429) must not leave Jarvis
-    # blind (D97). JARVIS_VISION_MODEL (one) or JARVIS_VISION_MODELS (a list) change it.
-    models = [m.strip() for m in (os.getenv("JARVIS_VISION_MODELS") or os.getenv("JARVIS_VISION_MODEL")
-              or "gemini-3.5-flash-lite,gemini-flash-latest,gemini-3.8-flash,gemini-2.5-flash").split(",") if m.strip()]
-    # The lite model first: reading text and describing a screen is easy, and on 2026-12-01 it answered in 3 s while
-    # the others were overloaded (503) or hung. A model that just failed rests for two minutes.
-    models = [m for m in models if _resting.get(m, 0) <= time.monotonic()] or models
     question = str(question or "").strip() or "Describe what is on the screen."
     try:
         title = _active_window_title()
@@ -186,22 +181,50 @@ def look_at_screen(question: str = "") -> str:
             picture = _screenshot_jpeg()
             what = f"This is a screenshot of the user's screen (active window title: {title or 'unknown'})."
             hint = f" The user was last working in \"{working}\"; when they say 'this' or 'here' they mean that window." if working and working != title else ""
-        image = base64.b64encode(picture).decode("ascii")
         prompt = (
             f"{what}{hint} "
             "If the user wants text read out, copy the visible text word for word, in reading order, from the window "
             "they mean (skip menus, toolbars and ads); otherwise answer briefly and concretely, in plain words, for "
             f"someone who will hear it spoken. Question: {question}"
         )
-        body = {"contents": [{"parts": [{"text": prompt}, {"inline_data": {"mime_type": "image/jpeg", "data": image}}]}]}
     except Exception as error:
         return f"I couldn't look at the screen: {error}"
+    try:
+        return ask_vision(prompt, picture)[:2500] or "I couldn't make anything out."
+    except VisionError as error:
+        return f"I couldn't look at the screen: {error}"
+
+
+class VisionError(Exception):
+    """A Gemini vision model could not answer; the text is short and speakable."""
+
+
+def _vision_models() -> list[str]:
+    # Newest first, then older ones: one overloaded model (503) or an exhausted quota (429) must not leave Jarvis
+    # blind (D97). JARVIS_VISION_MODEL (one) or JARVIS_VISION_MODELS (a list) change it.
+    models = [m.strip() for m in (os.getenv("JARVIS_VISION_MODELS") or os.getenv("JARVIS_VISION_MODEL")
+              or "gemini-3.5-flash-lite,gemini-flash-latest,gemini-3.8-flash,gemini-2.5-flash").split(",") if m.strip()]
+    # The lite model first: reading text and describing a screen is easy, and on 2026-12-01 it answered in 3 s while
+    # the others were overloaded (503) or hung. A model that just failed rests for two minutes.
+    return [m for m in models if _resting.get(m, 0) <= time.monotonic()] or models
+
+
+def ask_vision(prompt: str, picture: bytes, mime: str = "image/jpeg", json_answer: bool = False, timeout: float = 12) -> str:
+    """One picture and a prompt to the first Gemini vision model that answers (shared by look_at_screen,
+    annotate_screen and summarize_clipboard). `json_answer` asks for JSON only. Raises VisionError."""
+    key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+    if not key:
+        raise VisionError("no Gemini key is set")
+    image = base64.b64encode(picture).decode("ascii")
+    body: dict = {"contents": [{"parts": [{"text": prompt}, {"inline_data": {"mime_type": mime, "data": image}}]}]}
+    if json_answer:
+        body["generationConfig"] = {"responseMimeType": "application/json"}
     problems = []
-    for model in models:
+    for model in _vision_models():
         try:
             response = httpx.post(
                 f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                params={"key": key}, json=body, timeout=12,
+                params={"key": key}, json=body, timeout=timeout,
             )
             if response.status_code in (404, 429) or response.status_code >= 500:
                 problems.append(f"{model} {response.status_code}")
@@ -209,12 +232,11 @@ def look_at_screen(question: str = "") -> str:
                 continue  # busy, out of quota or gone: the next model
             response.raise_for_status()
             parts = response.json()["candidates"][0]["content"]["parts"]
-            text = " ".join(part.get("text", "") for part in parts if not part.get("thought")).strip()
-            return text[:2500] or "I couldn't make anything out."
+            return " ".join(part.get("text", "") for part in parts if not part.get("thought")).strip()
         except (httpx.TimeoutException, httpx.TransportError) as error:
             problems.append(f"{model} {type(error).__name__}")
             _resting[model] = time.monotonic() + 120
         except Exception as error:
-            return f"I couldn't look at the screen: {error}"
+            raise VisionError(str(error)) from error
     print(f"Jarvis: every vision model failed ({', '.join(problems)}).")
-    return "I couldn't look at the screen: Google's vision models are all busy right now. Try again in a minute."
+    raise VisionError("Google's vision models are all busy right now. Try again in a minute")

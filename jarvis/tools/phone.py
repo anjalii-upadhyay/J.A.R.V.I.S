@@ -1,20 +1,22 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L51-59 def _profile
-# L62-64 def webhook
-# L67-75 def reply_topic
-# L82-91 def _ask_app: Run a command in the Jarvis app. (result data, "") on success, or (None…
-# L94-111 def send: Do it in the Jarvis app when it is connected, else through the MacroDro…
-# L114-130 def wait_for_reply: The phone's answer posted to the reply topic after `since`: "battery=62…
-# L134-135 def find_my_phone
-# L138-147 def _time
-# L151-157 def phone_alarm
-# L161-168 def phone_timer
-# L177-184 def phone_sound
-# L188-193 def phone_volume
-# L197-199 def phone_flashlight
-# L202-214 def _place: A rough place name for coordinates (OpenStreetMap), or "" when unknown.
-# L222-249 def phone_status
-# L259-278 def send_to_phone
+# L53-61 def _profile
+# L64-66 def webhook
+# L69-77 def reply_topic
+# L84-93 def _ask_app: Run a command in the Jarvis app. (result data, "") on success, or (None…
+# L96-113 def send: Do it in the Jarvis app when it is connected, else through the MacroDro…
+# L116-132 def wait_for_reply: The phone's answer posted to the reply topic after `since`: "battery=62…
+# L135-139 def _said: What the owner just said (lower case); a function so tests can pin it,…
+# L152-156 def find_my_phone
+# L159-168 def _time
+# L172-178 def phone_alarm
+# L182-189 def phone_timer
+# L198-205 def phone_sound
+# L209-214 def phone_volume
+# L217-224 def _seconds: '5', '5 seconds', '2 minutes', '1 min' -> seconds (1 to 3600); None whe…
+# L233-241 def phone_flashlight
+# L244-256 def _place: A rough place name for coordinates (OpenStreetMap), or "" when unknown.
+# L264-291 def phone_status
+# L301-320 def send_to_phone
 # ==== END FILE MAP ====
 """Doing things on the owner's Android phone (D111, D147): find it, alarms and timers, sound modes, volume, flashlight,
 its battery and location, and sending things to it.
@@ -130,8 +132,27 @@ def wait_for_reply(since: float, timeout: float = 30) -> dict | None:
     return None
 
 
-@quick_tool("find_my_phone", "Make the owner's phone ring loudly and flash, even on silent and locked, to find it.", final=True)
+def _said() -> str:
+    """What the owner just said (lower case); a function so tests can pin it, since a planner thread may rewrite it."""
+    from jarvis.core import tools as tool_registry
+
+    return str(tool_registry.current_message or "").lower()
+
+
+RING_WORDS = r"\b(ring|rings|ringing|find|lost|misplaced|missing|can'?t (?:find|see)|call|buzz|beep|loud|flash|make (?:it )?noise)\b"
+
+
+@quick_tool(
+    "find_my_phone",
+    "Make the owner's phone ring loudly and flash, even on silent and locked. ONLY when the owner asks to ring it or "
+    "to find it by sound ('ring my phone', 'find my phone', 'I lost my phone'). 'Where is my phone' or 'where's my "
+    "phone' wants the location: use phone_status.",
+    final=True,
+)
 def find_my_phone() -> str:
+    said = _said()
+    if said and not re.search(RING_WORDS, said):  # D163: ringing is loud and can't be taken back; a place name can
+        return phone_status("location") + " Say 'ring my phone' if you want it to ring."
     return send("ring") or "Your phone is ringing now, at full volume."
 
 
@@ -193,10 +214,31 @@ def phone_volume(level: str | int) -> str:
     return send("volume", level=value) or f"Phone volume set to {value} percent."
 
 
-@quick_tool("phone_flashlight", "Turn the owner's phone flashlight on or off.", {"state": "on or off"}, final=True)
-def phone_flashlight(state: str = "on") -> str:
+def _seconds(text) -> int | None:
+    """'5', '5 seconds', '2 minutes', '1 min' -> seconds (1 to 3600); None when there is no time in it."""
+    found = re.search(r"(\d+(?:\.\d+)?)\s*(h|hr|hour|hours|m|min|mins|minute|minutes|s|sec|secs|second|seconds)?\b", str(text or "").lower())
+    if not found:
+        return None
+    unit = (found.group(2) or "s")[0]
+    seconds = float(found.group(1)) * (3600 if unit == "h" else 60 if unit == "m" else 1)
+    return max(1, min(3600, int(round(seconds)))) if seconds > 0 else None
+
+
+@quick_tool(
+    "phone_flashlight",
+    "Turn the owner's phone flashlight on or off, optionally off again by itself after some seconds.",
+    {"state": "on or off", "seconds": "optional: how long it stays on before turning itself off ('5', '2 minutes')"},
+    final=True,
+)
+def phone_flashlight(state: str = "on", seconds: str | int = "") -> str:
     on = str(state or "on").strip().lower() not in {"off", "false", "0", "no"}
-    return send("torch_on" if on else "torch_off") or f"Flashlight {'on' if on else 'off'}."
+    length = _seconds(seconds) if on else None
+    problem = send("torch_on", seconds=length) if on and length else send("torch_on" if on else "torch_off")
+    if problem:
+        return problem
+    if not on:
+        return "Flashlight off."
+    return f"Flashlight on for {length} seconds." if length else "Flashlight on."
 
 
 def _place(lat: str, lon: str) -> str:

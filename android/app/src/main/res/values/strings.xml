@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Jarvis</string>
+    <string name="accessibility_description">Lets Jarvis read the screen, open apps, tap, type and take screenshots when you ask it to, so it can read your WhatsApp messages and send replies you approve. It does nothing on its own, and it never touches banking, payment, password or settings apps.</string>
 </resources>

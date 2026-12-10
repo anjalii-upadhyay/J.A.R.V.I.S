@@ -24,11 +24,23 @@ data class Fix(val lat: Double, val lon: Double, val accuracy: Float, val timeMs
 /** The sentences Jarvis reads aloud when a phone command cannot be done. */
 object PhoneText {
     const val NEED_DND = "Do Not Disturb access isn't allowed for the Jarvis app yet."
-    const val NEED_OVERLAY = "Allow Display over other apps for the Jarvis app so I can set alarms and timers."
+    const val NEED_OVERLAY = "Allow Display over other apps for the Jarvis app so I can set alarms and timers and open apps."
     const val NO_TORCH = "This phone has no torch I can use."
     const val TORCH_BUSY = "The torch is busy, probably because another app is using the camera."
     const val NO_BATTERY = "I couldn't read the battery level."
     const val FAILED = "That phone command didn't work."
+    const val NEED_ACCESSIBILITY = "Turn on Jarvis under Accessibility in the phone's settings so I can see and touch the screen."
+    const val LOCKED = "The phone is locked. Unlock it and ask again."
+    const val SENSITIVE = "That app handles money, passwords or settings, so I keep my hands off it."
+    const val NO_TARGET = "I couldn't find that on the phone's screen."
+    const val NO_SCREEN = "The phone's screen can't be read at this moment."
+    const val NO_FIELD = "There is no text box on the phone's screen to type in."
+    const val PASSWORD_FIELD = "That is a password box, so I won't type in it."
+    const val TYPE_REFUSED = "The phone wouldn't take the text."
+    const val NO_SHOT = "The phone wouldn't give me a screenshot; this app may block them."
+    const val SHOT_TOO_SOON = "The phone allows a screenshot only every few seconds; try again in a moment."
+    const val TOO_OLD_FOR_SHOT = "Screenshots need Android 11 or newer."
+    const val GESTURE_FAILED = "The phone didn't take that touch."
 }
 
 /** The pure parts of the phone link: reading the poll answer, checking command arguments, and the retry delays. */
@@ -77,6 +89,15 @@ object PhoneProtocol {
 
     /** The alarm/timer label: text only, trimmed, at most 60 characters ("" when none). */
     fun label(args: JSONObject): String = (args.opt("label") as? String)?.trim()?.take(60) ?: ""
+
+    /** A text argument, trimmed, at most [max] characters ("" when missing or not text). */
+    fun text(args: JSONObject, key: String, max: Int): String = (args.opt(key) as? String)?.trim()?.take(max) ?: ""
+
+    /** Text to type: exactly as given (not trimmed), at most [max] characters. */
+    fun typed(args: JSONObject, key: String, max: Int): String = (args.opt(key) as? String)?.take(max) ?: ""
+
+    /** Which of several matches a tap means: 0 (the first) when not given, never negative. */
+    fun index(args: JSONObject): Int = (intArg(args, "index") ?: 0).coerceIn(0, 50)
 
     /** A 0..100 level as a stream volume index 0..max; any level above 0 gives at least 1 so it is never muted. */
     fun volumeIndex(level: Int, max: Int): Int {

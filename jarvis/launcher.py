@@ -2,22 +2,22 @@
 # L53-56 def jarvis_home
 # L59-65 def log_file
 # L68-74 def chrome_path
-# L77-204 class Launcher
+# L77-205 class Launcher
 #   L78-81 __init__
 # L83 --- the console process ---
-#   L85-97 _start_child
-#   L99-109 supervise: Keep the console running; restart it after a crash (10 s, growing to 2…
-#   L111-113 restart
-# L115 --- the console window ---
-#   L117-125 wait_until_ready
-#   L127-147 open_window: The console in its own small Chrome window. Its Jarvis-only profile all…
-# L149 --- the tray icon ---
-#   L151-164 _post: Call the console the way the page does (with its session token).
-#   L166-181 tray
-#   L183-188 quit
-#   L190-196 run
-#   L199-204 _already_running
-# L207-213 def main
+#   L85-98 _start_child
+#   L100-110 supervise: Keep the console running; restart it after a crash (10 s, growing to 2…
+#   L112-114 restart
+# L116 --- the console window ---
+#   L118-126 wait_until_ready
+#   L128-148 open_window: The console in its own small Chrome window. Its Jarvis-only profile all…
+# L150 --- the tray icon ---
+#   L152-165 _post: Call the console the way the page does (with its session token).
+#   L167-182 tray
+#   L184-189 quit
+#   L191-197 run
+#   L200-205 _already_running
+# L208-214 def main
 # ==== END FILE MAP ====
 """Start Jarvis the hands-free way: at Windows logon, with no terminal (Roadmap 1.10, D71).
 
@@ -84,7 +84,8 @@ class Launcher:
 
     def _start_child(self) -> None:
         python = ROOT / ".venv" / "Scripts" / "python.exe"
-        env = {**os.environ, "JARVIS_NO_BROWSER": "1", "PYTHONUNBUFFERED": "1", "PYTHONIOENCODING": "utf-8"}
+        env = {**os.environ, "JARVIS_NO_BROWSER": "1", "JARVIS_SUPERVISED": "1", "PYTHONUNBUFFERED": "1",
+               "PYTHONIOENCODING": "utf-8"}  # supervised: "restart yourself" only has to exit (D164)
         log = open(log_file(), "a", encoding="utf-8", buffering=1)
         log.write(f"\n==== Jarvis started by the launcher at {datetime.now():%H:%M:%S} ====\n")
         self.child = subprocess.Popen(

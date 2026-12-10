@@ -1,0 +1,20 @@
+/* The lesson stage (D160): a sandboxed page that only draws the 3D scene and its labels. Everything else (subtitles,
+   controls, panels) belongs to the console around it. */
+@font-face { font-family: "Chakra Petch"; font-weight: 600; src: url("/fonts/chakra-600.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 500; src: url("/fonts/jbmono-500.woff2") format("woff2"); }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #02060b; }
+#vid { position: fixed; inset: 0; }
+#vid canvas { display: block; width: 100%; height: 100%; }
+#labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.lab { position: absolute; left: 0; top: 0; white-space: nowrap; font: 600 13px "Chakra Petch", system-ui, sans-serif; letter-spacing: .06em;
+  color: #cde8f4; padding: 4px 10px; background: rgba(2, 10, 17, .75); border: 1px solid #1b5878; border-left: 3px solid #45e0ff; animation: pop .5s; }
+.lab b { display: block; font: 500 10px "JetBrains Mono", monospace; letter-spacing: .14em; color: #45e0ff; }
+.lab.amber { border-left-color: #ffb547; } .lab.amber b { color: #ffb547; }
+.lab.red { border-left-color: #ff4d5e; } .lab.red b { color: #ff4d5e; }
+.lab.green { border-left-color: #3dffa8; } .lab.green b { color: #3dffa8; }
+@keyframes pop { from { opacity: 0; filter: blur(4px); } }
+.vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0, 0, 0, .65)); }
+body.settled .vig { display: none; }
+body.sketch .vig { display: none; }
+body.sketch #vid { background: #000; }
+@media (prefers-reduced-motion: reduce) { .lab { animation: none; } }

@@ -1,8 +1,8 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L35-48 def _find
-# L51-55 def _docx_text
-# L58-91 def _pdf_with_gemini
-# L100-120 def read_file
+# L35-49 def _find
+# L52-56 def _docx_text
+# L59-92 def _pdf_with_gemini
+# L101-121 def read_file
 # ==== END FILE MAP ====
 """Reading a file on the laptop by name (D116): "what does the agri problem statement I downloaded ask for?".
 
@@ -44,7 +44,8 @@ def _find(name: str) -> Path | None:
             found = desktop._search_index(name, "")
         except Exception:
             found = []
-    files = [Path(item[0]) for item in found if Path(item[0]).is_file()]
+    # Word's "~$name.docx" lock file (only there while the file is open) was picked over the real one, live 2026-12-10
+    files = [Path(item[0]) for item in found if Path(item[0]).is_file() and not Path(item[0]).name.startswith("~$")]
     return files[0] if files else None
 
 

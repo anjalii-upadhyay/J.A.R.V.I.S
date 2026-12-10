@@ -2,11 +2,32 @@
   "manifest_version": 3,
   "name": "Jarvis",
   "version": "1.0.0",
-  "description": "Lets the Jarvis voice assistant on this computer skip YouTube ads, scroll, read the page and switch tabs.",
+  "description": "Lets the Jarvis voice assistant on this computer skip YouTube ads, scroll, read the page, switch tabs and block distracting sites while Focus mode is on.",
   "minimum_chrome_version": "116",
-  "permissions": ["tabs", "activeTab", "scripting", "alarms", "storage"],
-  "host_permissions": ["<all_urls>", "ws://127.0.0.1:8765/*"],
+  "permissions": [
+    "tabs",
+    "activeTab",
+    "scripting",
+    "alarms",
+    "storage",
+    "declarativeNetRequestWithHostAccess"
+  ],
+  "host_permissions": [
+    "<all_urls>",
+    "ws://127.0.0.1:8765/*"
+  ],
   "background": {
     "service_worker": "background.js"
-  }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "blocked.html",
+        "blocked.js"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ]
 }

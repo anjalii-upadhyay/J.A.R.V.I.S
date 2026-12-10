@@ -1,7 +1,7 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
 # L18-22 def reset
 # L25-112 class BrokerTests
-# L115-169 class RouteTests
+# L115-187 class RouteTests
 # ==== END FILE MAP ====
 """D147: the broker between Jarvis and its own Android app, and the two routes the app calls. All offline."""
 
@@ -155,6 +155,24 @@ class RouteTests(WebTestCase):
         self.assertLess(time.monotonic() - started, 1.5)
         phone_link.request("status", timeout=0.1)  # wakes the poll, so it does not outlive the test and take a later command
         poll.join(3)
+
+    def test_a_screenshot_sized_answer_gets_through_but_other_posts_stay_small(self):  # D165
+        box = {}
+        thread = threading.Thread(target=lambda: box.update(result=phone_link.request("screenshot", timeout=5)), daemon=True)
+        thread.start()
+        time.sleep(0.1)
+        commands = json.loads(self.call("GET", "/api/phone/poll?wait=2", host=PHONE_HOST, headers=self.auth)[2])["commands"]
+        image = "A" * 900_000  # about 650 KB of picture as base64: far over the 16 KB limit of other posts
+        status, _, data = self.call("POST", "/api/phone/result", host=PHONE_HOST, headers=self.auth,
+                                    json_body={"id": commands[0]["id"], "ok": True, "data": {"w": 720, "h": 1600, "image": image}, "error": ""})
+        self.assertEqual((status, json.loads(data)), (200, {"ok": True}))
+        thread.join(3)
+        self.assertEqual(len(box["result"]["data"]["image"]), 900_000)
+        too_big = self.call("POST", "/api/phone/result", host=PHONE_HOST, headers=self.auth,
+                            json_body={"id": "x", "ok": True, "data": {"image": "A" * (3 * 1024 * 1024 + 10)}})
+        self.assertEqual(too_big[0], 413)
+        self.assertEqual(self.call("POST", "/api/chat", host=PHONE_HOST, headers=self.auth,
+                                   json_body={"message": "x" * 20_000})[0], 413)  # everything else keeps the 16 KB limit
 
     def test_an_unknown_result_id_is_not_ok(self):
         status, _, data = self.call("POST", "/api/phone/result", host=PHONE_HOST, headers=self.auth,

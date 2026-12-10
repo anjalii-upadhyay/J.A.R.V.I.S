@@ -104,9 +104,9 @@ QUIET_GAP_SECONDS = 20  # step progress is spoken at most this often (always sho
 
 # Quick tools a task may use at once: they only read.
 READ_TOOLS = frozenset({
-    "home_location", "weather", "news", "currency", "system_status", "find_files", "recent_files", "folder_contents",
+    "home_location", "weather", "news", "currency", "system_status", "disk_space", "running_programs", "open_ports", "find_files", "recent_files", "folder_contents",
     "list_windows", "list_apps", "now_playing", "list_tabs", "read_current_page", "youtube_state", "find_youtube",
-    "whatsapp_messages", "check_email", "read_email", "agenda", "free_time", "assignments", "search_drive",
+    "whatsapp_messages", "telegram_messages", "ask_my_files", "knowledge_status", "focus_status", "check_email", "read_email", "agenda", "free_time", "assignments", "search_drive",
     "read_drive_file", "morning_briefing", "list_todos", "read_notes", "git_status", "test_results", "agent_report",
     "coding_plan_status", "list_reminders", "recall_facts", "what_i_did", "phone_status",
 })

@@ -3,6 +3,9 @@
 // Nothing here evaluates text from the server: each command maps to a function written below.
 // No arbitrary clicking, no typing into fields, no form submit. The one exception is whatsapp_send (D120): it types
 // one message the owner approved in Jarvis into the matching WhatsApp Web chat; its checks are in whatsapp_send.js.
+// Telegram Web (D154) works the same way, reusing those checks with its own page adapter in telegram_send.js.
+// Focus mode (D156) adds one more kind of command: it blocks a list of site names with declarativeNetRequest
+// redirects to blocked.html until a time Jarvis names; the extension ends the blocking itself at that time.
 
 try {
   importScripts("config.js"); // defines self.JARVIS_TOKEN and optionally self.JARVIS_PORT
@@ -80,6 +83,7 @@ function connect() {
 }
 
 function keepAlive() {
+  focusSweep(); // a Focus session whose time is up ends here even if Jarvis is not running
   if (socket && socket.readyState === WebSocket.OPEN) {
     sendJson({ type: "ping" });
   } else if (socket && socket.readyState === WebSocket.CONNECTING) {
@@ -95,6 +99,7 @@ function keepAlive() {
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === ALARM) keepAlive();
+  else if (alarm.name === FOCUS_ALARM) focusSweep();
 });
 chrome.alarms.get(ALARM, (existing) => {
   // 20 s; Chrome rounds up to its minimum (30 s) where it enforces one.
@@ -448,6 +453,91 @@ async function whatsAppTab(focus) {
   throw new Error(`WhatsApp Web was still loading after ${WHATSAPP_WAIT_MS / 1000} seconds.`);
 }
 
+// Telegram Web, read only (Roadmap 3.18, D154): the chats with unread messages, read from the chat list without
+// opening them, and the last messages of the chat that is already open. Nothing is clicked. Written for Telegram Web K
+// with Web A as a fallback; not yet checked against my own signed-in page (the selectors are the place to look).
+function pageTelegram(limit) {
+  const clean = (text) => String(text || "").replace(/\s+/g, " ").trim();
+  const list = document.querySelector("#column-left .chatlist-container, #column-left .chatlist, #LeftColumn .chat-list");
+  if (!list) return { error: "Telegram Web is not signed in yet, or is still loading." };
+  const chats = [];
+  const rows = document.querySelectorAll("#column-left .chatlist-chat, #LeftColumn .ListItem.chat-item-clickable");
+  for (const row of rows) {
+    const badge = row.querySelector(".dialog-subtitle-badge, .badge-unread, .ChatBadge.unread, .Badge.unread");
+    const unread = badge ? clean(badge.textContent) : "";
+    if (!badge || !/^\d+\+?$/.test(unread) || badge.classList.contains("is-muted")) continue;
+    const title = row.querySelector(".peer-title, .fullName, h3");
+    const last = row.querySelector(".row-subtitle, .last-message, .subtitle");
+    chats.push({ name: clean(title && title.textContent).slice(0, 80), unread, last: clean(last && last.textContent).slice(0, 200) });
+    if (chats.length >= 15) break;
+  }
+  const header = document.querySelector("#column-center .chat-info .peer-title, .chat-info .peer-title, .MiddleHeader .fullName");
+  const open = header ? clean(header.textContent).slice(0, 80) : "";
+  const messages = Array.from(document.querySelectorAll(".bubbles .bubble .message, #MiddleColumn .Message .text-content"))
+    .slice(-limit)
+    .map((node) => {
+      const copy = node.cloneNode(true);
+      copy.querySelectorAll(".time, .reactions, .inner, .MessageMeta").forEach((el) => el.remove());
+      const mine = !!node.closest(".is-out, .own");
+      return ((mine ? "me: " : "") + clean(copy.textContent)).slice(0, 400);
+    });
+  return { chats, open, messages };
+}
+
+// How far Telegram Web has got: "ready" (the chat list is there), "qr" (signed out) or "loading". Runs in the page.
+function pageTelegramState() {
+  if (document.querySelector("#column-left .chatlist-container, #column-left .chatlist, #LeftColumn .chat-list")) return "ready";
+  const said = (document.body && document.body.innerText) || "";
+  if (document.querySelector("#auth-pages, .auth-form, #auth-qr-form") || /log in to telegram|sign in to telegram|scan from mobile/i.test(said)) return "qr";
+  return "loading";
+}
+
+const TELEGRAM_URL = "https://web.telegram.org/k/";
+const TELEGRAM_WAIT_MS = 30000;
+
+// The Telegram Web tab, opened if there is none, once it has finished loading. Throws a plain reason otherwise.
+async function telegramTab(focus) {
+  const tabs = await chrome.tabs.query({ url: "https://web.telegram.org/*" });
+  tabs.sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0));
+  let tab = tabs[0];
+  if (!tab) tab = await chrome.tabs.create({ url: TELEGRAM_URL, active: !!focus });
+  if (focus) {
+    await chrome.windows.update(tab.windowId, { focused: true });
+    await chrome.tabs.update(tab.id, { active: true });
+  }
+  const started = Date.now();
+  while (Date.now() - started < TELEGRAM_WAIT_MS) {
+    let state = "loading";
+    try {
+      const results = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: pageTelegramState });
+      state = results && results[0] ? results[0].result : "loading";
+    } catch (error) {
+      state = "loading"; // the page is still being replaced; try again
+    }
+    if (state === "ready") return tab;
+    if (state === "qr" && Date.now() - started > 5000) {
+      throw new Error("Telegram Web is signed out: sign in on the screen (scan the QR code with Telegram on your phone).");
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  throw new Error(`Telegram Web was still loading after ${TELEGRAM_WAIT_MS / 1000} seconds.`);
+}
+
+// Run the shared chat logic from whatsapp_send.js with Telegram's page adapter (telegram_send.js).
+async function telegramChatLogic(tab, method, args, silent) {
+  try {
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["whatsapp_send.js", "telegram_send.js"] });
+    const results = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: (m, a) => self.jarvisWhatsApp[m](self.jarvisTelegram.pageDom(document), ...a),
+      args: [method, args],
+    });
+    return results && results[0] ? results[0].result : silent;
+  } catch (error) {
+    throw new Error(`Could not work in Telegram Web: ${error.message || error}`);
+  }
+}
+
 function number(value, fallback) {
   const parsed = typeof value === "string" ? parseFloat(value) : value;
   return Number.isFinite(parsed) ? parsed : fallback;
@@ -477,6 +567,90 @@ async function bestTab(query) {
   return best;
 }
 
+// ---- Focus mode (Roadmap 3.20, D156) --------------------------------------------------------
+// Jarvis names the sites and the end time; the redirect rules below send those sites' pages to blocked.html.
+// The state lives in chrome.storage.local (the service worker sleeps), the rules in Chrome's dynamic rules, which
+// survive a restart. Blocking stops at `until` on its own: focusSweep runs from an alarm, from every keep-alive
+// tick and each time this worker starts.
+
+const FOCUS_KEY = "jarvisFocus"; // {active, until, sites, hits}
+const FOCUS_ALARM = "jarvis-focus-end";
+const FOCUS_RULE_BASE = 9000; // rule ids 9001 to 9040
+const FOCUS_MAX_SITES = 40;
+const FOCUS_MAX_MS = 8 * 3600 * 1000;
+const SITE_NAME = /^(?=.{4,100}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/;
+const ONLY_DIGITS = /^[0-9.]+$/;
+let focusQueue = Promise.resolve();
+
+async function focusGet() {
+  const stored = await chrome.storage.local.get(FOCUS_KEY);
+  return stored[FOCUS_KEY] || null;
+}
+
+function focusSet(state) {
+  return state ? chrome.storage.local.set({ [FOCUS_KEY]: state }) : chrome.storage.local.remove(FOCUS_KEY);
+}
+
+// Only plain site names ever become rules: no addresses, no localhost, nothing with a path or a wildcard.
+function focusSites(list) {
+  const out = [];
+  for (const raw of Array.isArray(list) ? list.slice(0, FOCUS_MAX_SITES) : []) {
+    const site = String(raw || "").trim().toLowerCase();
+    if (SITE_NAME.test(site) && !ONLY_DIGITS.test(site) && !out.includes(site)) out.push(site);
+  }
+  return out;
+}
+
+function focusPage(site, until, moved) {
+  return `/blocked.html?site=${encodeURIComponent(site)}&until=${until}${moved ? "&moved=1" : ""}`;
+}
+
+async function focusRemoveRules() {
+  const old = await chrome.declarativeNetRequest.getDynamicRules();
+  const ids = old.filter((rule) => rule.id > FOCUS_RULE_BASE && rule.id <= FOCUS_RULE_BASE + FOCUS_MAX_SITES).map((rule) => rule.id);
+  if (ids.length) await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: ids });
+}
+
+function hostMatches(url, site) {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return host === site || host.endsWith("." + site);
+  } catch (error) {
+    return false;
+  }
+}
+
+// Time is up: stop blocking, but keep the counted visits until Jarvis has collected them (focus_unblock).
+async function focusSweep() {
+  try {
+    const state = await focusGet();
+    if (!state || !state.active || Date.now() < state.until) return;
+    await focusRemoveRules();
+    await focusSet({ ...state, active: false });
+    chrome.alarms.clear(FOCUS_ALARM);
+  } catch (error) {
+    console.warn("Jarvis: focus sweep failed", error);
+  }
+}
+
+chrome.runtime.onMessage.addListener((message, sender) => {
+  // Only our own blocked.html counts a stopped visit.
+  if (sender.id !== chrome.runtime.id || !message || message.type !== "focus_hit") return;
+  focusQueue = focusQueue.then(async () => {
+    const state = await focusGet();
+    const site = String(message.site || "");
+    if (!state || !state.active || !state.sites.includes(site)) return;
+    const hits = { ...(state.hits || {}) };
+    hits[site] = (hits[site] || 0) + 1;
+    await focusSet({ ...state, hits });
+  }).catch(() => {});
+});
+
+focusSweep();
+focusGet().then((state) => {
+  if (state && state.active) chrome.alarms.create(FOCUS_ALARM, { when: state.until });
+}).catch(() => {});
+
 const COMMANDS = {
   async whatsapp_read(args) {
     const tab = await whatsAppTab(false);
@@ -502,6 +676,76 @@ const COMMANDS = {
     } catch (error) {
       throw new Error(`Could not work in WhatsApp Web: ${error.message || error}`);
     }
+  },
+
+  async telegram_read(args) {
+    const tab = await telegramTab(false);
+    return runInPage(tab, pageTelegram, [Math.min(Math.max(Math.round(number(args.limit, 15)), 1), 40)]);
+  },
+
+  // Send one approved Telegram message (Roadmap 3.18, D154): the same checks as whatsapp_send, Telegram's page.
+  async telegram_send(args) {
+    const chat = String(args.chat || "").trim().slice(0, 120);
+    const text = String(args.text || "").slice(0, 2000);
+    if (!chat || !text.trim()) throw new Error("A chat and a message are both needed.");
+    const tab = await telegramTab(true);
+    return telegramChatLogic(tab, "send", [chat, text], { sent: false, reason: "Telegram Web did not answer." });
+  },
+
+  // Open one chat the owner named. Nothing is typed or sent; the chat's messages show as read to the sender.
+  async telegram_open(args) {
+    const chat = String(args.chat || "").trim().slice(0, 120);
+    const tab = await telegramTab(true);
+    if (!chat) return { opened: true, chat: "" };
+    return telegramChatLogic(tab, "open", [chat], { opened: false, reason: "Telegram Web did not answer." });
+  },
+
+  // Focus mode (D156): block these site names until `until` (epoch ms). A running session is extended, not reset.
+  async focus_block(args) {
+    const sites = focusSites(args.sites);
+    const until = Number(args.until);
+    const now = Date.now();
+    if (!sites.length) throw new Error("No site names to block.");
+    if (!(until > now) || until > now + FOCUS_MAX_MS) throw new Error("The end time must be within the next 8 hours.");
+    const before = await focusGet();
+    const hits = before && before.active ? before.hits || {} : {};
+    const rules = sites.map((site, index) => ({
+      id: FOCUS_RULE_BASE + index + 1,
+      priority: 1,
+      action: { type: "redirect", redirect: { extensionPath: focusPage(site, until, false) } },
+      condition: { requestDomains: [site], resourceTypes: ["main_frame"] },
+    }));
+    const old = await chrome.declarativeNetRequest.getDynamicRules();
+    const removeRuleIds = old.filter((rule) => rule.id > FOCUS_RULE_BASE && rule.id <= FOCUS_RULE_BASE + FOCUS_MAX_SITES).map((rule) => rule.id);
+    await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules: rules });
+    await focusSet({ active: true, until, sites, hits });
+    chrome.alarms.create(FOCUS_ALARM, { when: until });
+    // Pages already open on those sites do not reload by themselves: switch them to the Focus page.
+    let tabs = 0;
+    for (const tab of await chrome.tabs.query({})) {
+      const site = /^https?:/i.test(tab.url || "") ? sites.find((name) => hostMatches(tab.url, name)) : null;
+      if (!site) continue;
+      try {
+        await chrome.tabs.update(tab.id, { url: chrome.runtime.getURL(focusPage(site, until, true)) });
+        tabs += 1;
+      } catch (error) {}
+    }
+    return { blocked: sites.length, tabs, until };
+  },
+
+  // Stop blocking now and hand over the visits it stopped ({site: count}); the session's record is then cleared.
+  async focus_unblock() {
+    const state = await focusGet();
+    await focusRemoveRules();
+    await focusSet(null);
+    chrome.alarms.clear(FOCUS_ALARM);
+    return { hits: (state && state.hits) || {} };
+  },
+
+  async focus_state() {
+    const state = await focusGet();
+    const active = Boolean(state && state.active && Date.now() < state.until);
+    return { active, until: state ? state.until : 0, sites: state ? state.sites : [], hits: state ? state.hits || {} : {} };
   },
 
   // Restart the extension so edited files load (D144): only over Jarvis's own token-checked local connection.

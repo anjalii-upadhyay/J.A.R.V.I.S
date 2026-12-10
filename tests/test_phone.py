@@ -1,9 +1,9 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L22-37 class Isolated
-# L40-71 class CommandTests
-# L74-123 class AppFirstTests
-# L126-144 class StatusTests
-# L147-151 class SendToPhoneTests
+# L22-41 class Isolated
+# L44-75 class CommandTests
+# L78-149 class AppFirstTests
+# L152-170 class StatusTests
+# L173-177 class SendToPhoneTests
 # ==== END FILE MAP ====
 """D111, D147: phone actions run in the Jarvis app first; the MacroDroid webhook (answers through a private ntfy topic)
 is the fallback when the app is not connected."""
@@ -35,6 +35,10 @@ class Isolated(unittest.TestCase):
         patcher = patch("jarvis.reminders.notify._profile_path", return_value=Path(path))
         patcher.start()
         self.addCleanup(patcher.stop)
+        # find_my_phone reads what I just said (D163); a planner thread from another test may rewrite the real one
+        said = patch.object(phone, "_said", return_value="")
+        said.start()
+        self.addCleanup(said.stop)
 
 
 class CommandTests(Isolated):
@@ -94,6 +98,28 @@ class AppFirstTests(Isolated):
         self.assertEqual(self.asked(phone.phone_sound, "do not disturb")[1], ("sound_dnd_on", {}))
         self.assertEqual(self.asked(phone.phone_volume, "150")[1], ("volume", {"level": 100}))
         self.assertEqual(self.asked(phone.phone_flashlight, "off")[1], ("torch_off", {}))
+
+    def test_the_torch_can_turn_itself_off(self):  # D163: the app supports it, the tool never passed it
+        self.assertEqual(self.asked(phone.phone_flashlight, "on", "5")[1], ("torch_on", {"seconds": 5}))
+        self.assertEqual(self.asked(phone.phone_flashlight, "on", "2 minutes")[1], ("torch_on", {"seconds": 120}))
+        self.assertEqual(self.asked(phone.phone_flashlight, "on")[1], ("torch_on", {}))
+        self.assertEqual(self.asked(phone.phone_flashlight, "off", "5")[1], ("torch_off", {}))
+        self.assertEqual(self.asked(phone.phone_flashlight, "on", "5")[0], "Flashlight on for 5 seconds.")
+
+    def test_find_my_phone_rings_only_when_asked_to_ring_or_find(self):  # D163: "where is my phone" is not "ring it"
+        data = {"battery": 62, "charging": False, "lat": 18.52, "lon": 73.85, "acc": 12}
+        answer = {"ok": True, "data": data, "error": ""}
+        for said in ("where is my phone right now?", "where's my phone"):
+            with patch.object(phone, "_said", return_value=said), \
+                    patch.object(phone.phone_link, "request", return_value=answer) as request, \
+                    patch.object(phone, "_place", return_value="FC Road, Pune"):
+                text = phone.find_my_phone()
+            self.assertEqual(request.call_args.args[0], "status")  # asked for the place, never "ring"
+            self.assertIn("near FC Road, Pune", text)
+            self.assertIn("Say 'ring my phone'", text)
+        for said in ("ring my phone", "find my phone", "i lost my phone", "call my phone please"):
+            with patch.object(phone, "_said", return_value=said):
+                self.assertEqual(self.asked(phone.find_my_phone)[1][0], "ring", said)
 
     def test_the_apps_own_error_is_spoken(self):
         error = "Do Not Disturb access isn't allowed for the Jarvis app yet."

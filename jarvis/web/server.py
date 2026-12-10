@@ -1,120 +1,126 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L210-214 def _what_i_did
-# L218-220 def _trusted_actions
-# L228-230 def _ask_again_before
-# L233-240 def quiet_hours_now: Inside JARVIS_QUIET_HOURS (default 22-8)? Alerts and task progress are…
-# L254-256 def _as_sentence
-# L259-265 def _forge_snapshot: The skill being learned (D126), for the console's workshop mode (D131);…
-# L268-275 def _planning_snapshot: The plan being written live (D133), for the console's Planning mode; No…
-# L278-285 def _tasks_snapshot: Running and recently finished tasks (D115), for the Task view that open…
-# L288-1909 class JarvisState
-#   L289-358 __init__
-#   L360-480 submit_message
-# L482 --- Planning mode (D133): a plan written live that you can change while it is being written ---
-#   L485-491 _planning_open
-#   L493-501 _planning_message: You said something while a plan is open: Jarvis stops mid-sentence and…
-#   L504-510 _planning_pause
-#   L512-530 planning_action: The Planning mode buttons: pause (Talk over Jarvis), resume (Carry on),…
-# L532 --- the face follows what is heard (D130) ---
-#   L534-536 _set_face
-#   L538-543 _say: Say `text`; its face shows when it is heard. Speakers without the hook…
-#   L545-551 _face_for_stream: Called by the speaker as a reply starts playing. A reply with a look sh…
-#   L553-558 reminder_due: A reminder came due (the scheduler already showed it on the laptop and…
-#   L560-599 moodle_alert: Jarvis speaks up (Moodle D93, briefing and proactivity D99): a laptop n…
-#   L601-614 _spoken_alert: What is said aloud for an alert (D109): Claude's reports, test results…
-#   L616-620 _auto_approve
-#   L622-638 _after_plan: Remember what the model marked as lasting, and keep the conversation on…
-#   L640-654 _run_quick_tools: Run the quick tools the model asked for (all instant ones) and log each…
-#   L656-697 approve_plan
-#   L700-703 _log_action
-#   L706-713 _tell_task: A task's step was waiting on this plan (D115): tell it the owner's answ…
-#   L715-751 _situation_note: Facts the model needs for this message and cannot know otherwise (D116)…
-# L753 --- task mode: a background task's step asks the owner (D115) ---
-#   L755-774 offer_task_approval: Show a task's action for approval, through the same pending plan as any…
-#   L776-787 withdraw_task_approval: A task stopped (or waited too long) while its question was on screen: t…
-#   L790-797 _completion_speech: What Jarvis says after a plan ran. Long results (like page text) stay o…
-#   L802-809 _voice_approvable: May the owner approve or cancel this plan by saying so (D107)? Not when…
-#   L811-840 _decide_pending_plan: A plan is waiting and the owner said something: the language model judg…
-#   L842-858 cancel_plan
-#   L860-915 start_microphone: Turn on voice mode: listen, answer out loud, then listen again until it…
-#   L917-935 _hand_laptop_voice_over: The Android app was woken by "Hey Jarvis" while the laptop's own voice…
-#   L937-942 _after_app_voice: The phone app's turn ended (it went back to listening on the phone): li…
-#   L944-973 _fill_silence: If Jarvis has still not started answering a moment after you stopped ta…
-#   L975-986 _drop_plan_after_interruption: You talked over Jarvis while it was explaining a plan: drop the plan (n…
-#   L989-993 _backchannels_enabled: Murmur "mm-hmm" while you talk? By default only on a phone: there the b…
-#   L995-999 _say_to_user: A short remark from Jarvis that is not an answer: shown in the chat and…
-#   L1001-1005 _answer_invitation: You said something like "can I ask you something?": say "go ahead" at o…
-#   L1007-1014 _ready_to_listen: True once Jarvis has finished talking and no plan is waiting for approv…
-#   L1016-1245 _voice_loop: Listen, answer, speak, and listen again, until voice mode is stopped or…
-# L1247 --- sleeping and waking by name ---
-#   L1249-1256 _fall_asleep: Go back to listening only for "Hey Jarvis" (voice mode stays on).
-#   L1259-1262 _verified_owner: Did the voice print positively confirm this recording as yours (not mer…
-#   L1264-1268 _note_heard_while_asleep
-#   L1270-1279 _owner_present: Is the owner speaking in this one-second window? (Used to end a turn by…
-#   L1282-1293 _duck: Turn other apps (a playing video) down while you talk to Jarvis, or bac…
-#   L1295-1306 _wake_up: You called Jarvis by name. With `heard` (just the name, nothing after i…
-#   L1308-1316 wake: The Wake button: the same as saying "Hey Jarvis".
-#   L1318-1329 go_to_sleep: The Sleep button: stop talking and wait for "Hey Jarvis" again.
-# L1331 --- your voice print ---
-#   L1333-1357 _check_voice: Shown every recording before it is transcribed: is this your voice? (Se…
-#   L1359-1369 _adapt_voice_print: Let the voice print learn from clear cases (D83) and save it every few…
-#   L1371-1393 start_enrollment: Set up (or redo) your voice print: you read a few lines out loud, one a…
-#   L1395-1401 cancel_enrollment
-#   L1403-1422 forget_voice_print
-#   L1424-1480 _enrollment_turn: One line read for the voice print: keep it if it held enough speech, th…
-#   L1482-1526 _finish_enrollment
-#   L1528-1535 cancel_microphone: Turn voice mode off at any moment: stop listening, drop what is being t…
-# L1537 --- voice through the browser (phone) ---
-#   L1539-1546 set_voice_source: Remember where Jarvis should speak next: the laptop, or the browser tha…
-#   L1548-1555 _reset_browser_audio
-#   L1557-1569 browser_audio: Take microphone audio streamed from the browser (16 kHz, 16-bit mono).
-#   L1571-1586 _route_audio: Send live microphone audio (phone, or the laptop's always-open micropho…
-#   L1589-1602 _add_frames: Cut incoming audio into whole frames; if nobody keeps up, drop the olde…
-#   L1604-1635 _open_laptop_microphone: Keep the laptop microphone open for the whole of voice mode, so Jarvis…
-#   L1637-1641 _barge_in_enabled_for
-#   L1644-1648 _barge_in_enabled: Can you talk over Jarvis? On the phone by default, where the browser ca…
-#   L1650-1742 _run_barge_monitor: While Jarvis thinks or speaks, watch the phone's audio for you starting…
-#   L1744-1755 stop_talking: A stop that is not spoken (the open-palm gesture, D127): the same as sa…
-#   L1757-1780 _interrupt: You talked over Jarvis: stop it at once and keep what you said for the…
-#   L1782-1793 open_voice_output: Where the next spoken reply goes: the laptop's speaker, or a clip for t…
-#   L1795-1806 publish_clip
-#   L1808-1822 wait_for_clip: Hold Jarvis in "speaking" until the browser reports the clip finished,…
-#   L1824-1828 clip_finished
-#   L1830-1832 get_clip
-#   L1834-1842 speech_failed: Called by the speaker when the voice breaks. Tell the user once; text r…
-#   L1845-1853 _plan_snapshot
-#   L1855-1861 _enrollment_snapshot
-#   L1863-1899 snapshot
-#   L1901-1909 close
-# L1915-1944 def laptop_barge_in_setting: Should the laptop microphone stay open so you can talk over Jarvis?
-# L1947-2022 def serve_websocket: Run one live connection until it ends.
-# L2025-2164 class JarvisHTTPServer
-#   L2029-2058 __init__
-#   L2060-2164 _wire_wave_one: Quick tools, meaning-based memory and reminders (Wave 1). Each part fai…
-# L2167-2672 class JarvisRequestHandler
-#   L2170-2171 log_message
-#   L2173-2196 _send
-#   L2198-2200 _send_json
-#   L2205-2206 _host
-#   L2208-2210 _is_remote
-#   L2212-2213 _host_ok
-#   L2215-2216 _session_ok
-#   L2218-2224 _origin_ok
-#   L2226-2231 _token_ok: The page token with a PIN session (the console), or a device token alon…
-#   L2233-2234 _authorized
-#   L2236-2255 _websocket: GET /api/ws: the live connection. Same checks as any API call; the toke…
-#   L2257-2295 _extension_socket: GET /api/ext: the Jarvis Chrome extension's connection (D80). Only from…
-#   L2297-2372 do_GET
-#   L2374-2409 _app_download: GET /api/app/download: the newest built Jarvis Android app (D125). Open…
-#   L2411-2421 _content_length: The request body size, or None after answering with an error when it is…
-#   L2423-2439 _read_json: The JSON object in the request body, or None after answering with an er…
-#   L2441-2477 _login: Exchange the right PIN for a session cookie. Only for requests that cam…
-# L2479 --- guest mode: friends with the guest PIN (D73) ---
-#   L2481-2485 _guest: (session, token) of this request's guest pass. On the laptop itself, /g…
-#   L2487-2493 _guest_page
-#   L2495-2554 _guest_api
-#   L2556-2672 do_POST
-# L2675-2701 def main
+# L228-232 def _what_i_did
+# L236-238 def _trusted_actions
+# L246-248 def _ask_again_before
+# L251-258 def quiet_hours_now: Inside JARVIS_QUIET_HOURS (default 22-8)? Alerts and task progress are…
+# L272-274 def _as_sentence
+# L277-283 def _forge_snapshot: The skill being learned (D126), for the console's workshop mode (D131);…
+# L286-293 def _planning_snapshot: The plan being written live (D133), for the console's Planning mode; No…
+# L296-303 def _teaching_snapshot: The course being taught (D160), for the console's lesson layer; None wh…
+# L306-312 def _teaching_open
+# L315-321 def _teaching_offer_reply
+# L324-332 def _teaching_pause: You talked over Jarvis (or showed an open palm) during a lesson: it sto…
+# L335-342 def _tasks_snapshot: Running and recently finished tasks (D115), for the Task view that open…
+# L345-2002 class JarvisState
+#   L346-415 __init__
+#   L417-553 submit_message
+# L555 --- Planning mode (D133): a plan written live that you can change while it is being written ---
+#   L558-564 _planning_open
+#   L566-574 _planning_message: You said something while a plan is open: Jarvis stops mid-sentence and…
+#   L577-583 _planning_pause
+#   L585-603 planning_action: The Planning mode buttons: pause (Talk over Jarvis), resume (Carry on),…
+# L605 --- the face follows what is heard (D130) ---
+#   L607-609 _set_face
+#   L611-616 _say: Say `text`; its face shows when it is heard. Speakers without the hook…
+#   L618-624 _face_for_stream: Called by the speaker as a reply starts playing. A reply with a look sh…
+#   L626-631 reminder_due: A reminder came due (the scheduler already showed it on the laptop and…
+#   L633-680 moodle_alert: Jarvis speaks up (Moodle D93, briefing and proactivity D99): a laptop n…
+#   L682-695 _spoken_alert: What is said aloud for an alert (D109): Claude's reports, test results…
+#   L697-701 _auto_approve
+#   L703-719 _after_plan: Remember what the model marked as lasting, and keep the conversation on…
+#   L721-735 _run_quick_tools: Run the quick tools the model asked for (all instant ones) and log each…
+#   L737-787 approve_plan
+#   L790-793 _log_action
+#   L796-803 _tell_task: A task's step was waiting on this plan (D115): tell it the owner's answ…
+#   L805-841 _situation_note: Facts the model needs for this message and cannot know otherwise (D116)…
+# L843 --- task mode: a background task's step asks the owner (D115) ---
+#   L845-864 offer_task_approval: Show a task's action for approval, through the same pending plan as any…
+#   L866-877 withdraw_task_approval: A task stopped (or waited too long) while its question was on screen: t…
+#   L880-887 _completion_speech: What Jarvis says after a plan ran. Long results (like page text) stay o…
+#   L892-899 _voice_approvable: May the owner approve or cancel this plan by saying so (D107)? Not when…
+#   L901-930 _decide_pending_plan: A plan is waiting and the owner said something: the language model judg…
+#   L932-948 cancel_plan
+#   L950-1005 start_microphone: Turn on voice mode: listen, answer out loud, then listen again until it…
+#   L1007-1025 _hand_laptop_voice_over: The Android app was woken by "Hey Jarvis" while the laptop's own voice…
+#   L1027-1032 _after_app_voice: The phone app's turn ended (it went back to listening on the phone): li…
+#   L1034-1063 _fill_silence: If Jarvis has still not started answering a moment after you stopped ta…
+#   L1065-1076 _drop_plan_after_interruption: You talked over Jarvis while it was explaining a plan: drop the plan (n…
+#   L1079-1083 _backchannels_enabled: Murmur "mm-hmm" while you talk? By default only on a phone: there the b…
+#   L1085-1089 _say_to_user: A short remark from Jarvis that is not an answer: shown in the chat and…
+#   L1091-1095 _answer_invitation: You said something like "can I ask you something?": say "go ahead" at o…
+#   L1097-1104 _ready_to_listen: True once Jarvis has finished talking and no plan is waiting for approv…
+#   L1106-1335 _voice_loop: Listen, answer, speak, and listen again, until voice mode is stopped or…
+# L1337 --- sleeping and waking by name ---
+#   L1339-1346 _fall_asleep: Go back to listening only for "Hey Jarvis" (voice mode stays on).
+#   L1349-1352 _verified_owner: Did the voice print positively confirm this recording as yours (not mer…
+#   L1354-1358 _note_heard_while_asleep
+#   L1360-1369 _owner_present: Is the owner speaking in this one-second window? (Used to end a turn by…
+#   L1372-1383 _duck: Turn other apps (a playing video) down while you talk to Jarvis, or bac…
+#   L1385-1396 _wake_up: You called Jarvis by name. With `heard` (just the name, nothing after i…
+#   L1398-1406 wake: The Wake button: the same as saying "Hey Jarvis".
+#   L1408-1419 go_to_sleep: The Sleep button: stop talking and wait for "Hey Jarvis" again.
+# L1421 --- your voice print ---
+#   L1423-1447 _check_voice: Shown every recording before it is transcribed: is this your voice? (Se…
+#   L1449-1459 _adapt_voice_print: Let the voice print learn from clear cases (D83) and save it every few…
+#   L1461-1483 start_enrollment: Set up (or redo) your voice print: you read a few lines out loud, one a…
+#   L1485-1491 cancel_enrollment
+#   L1493-1512 forget_voice_print
+#   L1514-1570 _enrollment_turn: One line read for the voice print: keep it if it held enough speech, th…
+#   L1572-1616 _finish_enrollment
+#   L1618-1625 cancel_microphone: Turn voice mode off at any moment: stop listening, drop what is being t…
+# L1627 --- voice through the browser (phone) ---
+#   L1629-1636 set_voice_source: Remember where Jarvis should speak next: the laptop, or the browser tha…
+#   L1638-1645 _reset_browser_audio
+#   L1647-1659 browser_audio: Take microphone audio streamed from the browser (16 kHz, 16-bit mono).
+#   L1661-1676 _route_audio: Send live microphone audio (phone, or the laptop's always-open micropho…
+#   L1679-1692 _add_frames: Cut incoming audio into whole frames; if nobody keeps up, drop the olde…
+#   L1694-1725 _open_laptop_microphone: Keep the laptop microphone open for the whole of voice mode, so Jarvis…
+#   L1727-1731 _barge_in_enabled_for
+#   L1734-1738 _barge_in_enabled: Can you talk over Jarvis? On the phone by default, where the browser ca…
+#   L1740-1832 _run_barge_monitor: While Jarvis thinks or speaks, watch the phone's audio for you starting…
+#   L1834-1846 stop_talking: A stop that is not spoken (the open-palm gesture, D127): the same as sa…
+#   L1848-1872 _interrupt: You talked over Jarvis: stop it at once and keep what you said for the…
+#   L1874-1885 open_voice_output: Where the next spoken reply goes: the laptop's speaker, or a clip for t…
+#   L1887-1898 publish_clip
+#   L1900-1914 wait_for_clip: Hold Jarvis in "speaking" until the browser reports the clip finished,…
+#   L1916-1920 clip_finished
+#   L1922-1924 get_clip
+#   L1926-1934 speech_failed: Called by the speaker when the voice breaks. Tell the user once; text r…
+#   L1937-1945 _plan_snapshot
+#   L1947-1953 _enrollment_snapshot
+#   L1955-1992 snapshot
+#   L1994-2002 close
+# L2008-2037 def laptop_barge_in_setting: Should the laptop microphone stay open so you can talk over Jarvis?
+# L2040-2115 def serve_websocket: Run one live connection until it ends.
+# L2118-2298 class JarvisHTTPServer
+#   L2122-2131 handle_error: A console request crashed: record where (D162), then print the tracebac…
+#   L2133-2162 __init__
+#   L2164-2298 _wire_wave_one: Quick tools, meaning-based memory and reminders (Wave 1). Each part fai…
+# L2301-2845 class JarvisRequestHandler
+#   L2304-2305 log_message
+#   L2307-2316 _stage_policy: The lesson stage's own security policy (D160): its scripts only from th…
+#   L2318-2344 _send
+#   L2346-2348 _send_json
+#   L2353-2354 _host
+#   L2356-2358 _is_remote
+#   L2360-2361 _host_ok
+#   L2363-2364 _session_ok
+#   L2366-2372 _origin_ok
+#   L2374-2379 _token_ok: The page token with a PIN session (the console), or a device token alon…
+#   L2381-2382 _authorized
+#   L2384-2403 _websocket: GET /api/ws: the live connection. Same checks as any API call; the toke…
+#   L2405-2443 _extension_socket: GET /api/ext: the Jarvis Chrome extension's connection (D80). Only from…
+#   L2445-2540 do_GET
+#   L2542-2577 _app_download: GET /api/app/download: the newest built Jarvis Android app (D125). Open…
+#   L2579-2589 _content_length: The request body size, or None after answering with an error when it is…
+#   L2591-2607 _read_json: The JSON object in the request body, or None after answering with an er…
+#   L2609-2645 _login: Exchange the right PIN for a session cookie. Only for requests that cam…
+# L2647 --- guest mode: friends with the guest PIN (D73) ---
+#   L2649-2653 _guest: (session, token) of this request's guest pass. On the laptop itself, /g…
+#   L2655-2661 _guest_page
+#   L2663-2722 _guest_api
+#   L2724-2845 do_POST
+# L2848-2874 def main
 # ==== END FILE MAP ====
 """Loopback-only Jarvis web application and approved action service."""
 
@@ -175,6 +181,7 @@ load_dotenv()
 WEB_ROOT = Path(__file__).with_name("static")
 MAX_REQUEST_BYTES = 16 * 1024
 MAX_AUDIO_BYTES = 128 * 1024  # a plain-request upload may batch up to 16 chunks of phone microphone audio
+MAX_PHONE_RESULT_BYTES = 3 * 1024 * 1024  # the phone's answer to "screenshot" is a JPEG as base64 (D165)
 CLIPS_KEPT = 4
 SESSION_COOKIE_SECONDS = 12 * 3600
 # The Jarvis Android app's voice page ids start with this (D125). Such a page may take voice over from the laptop's
@@ -204,6 +211,17 @@ STATIC_FILES.update({f"/fonts/{name}.woff2": (f"fonts/{name}.woff2", "font/woff2
 STATIC_FILES["/hud.js"] = ("hud.js", "text/javascript; charset=utf-8")
 STATIC_FILES["/planning.js"] = ("planning.js", "text/javascript; charset=utf-8")  # Planning mode (D133)
 STATIC_FILES["/planning.css"] = ("planning.css", "text/css; charset=utf-8")
+STATIC_FILES["/learning.js"] = ("learning.js", "text/javascript; charset=utf-8")  # teaching mode (D160)
+STATIC_FILES["/learning.css"] = ("learning.css", "text/css; charset=utf-8")
+# The lesson stage (D160): a page that runs model-written scene code inside a sandboxed frame (scripts only, an opaque
+# origin), with the 3D engine beside it. Its files go out with CORS (the frame's module imports come from "null") and
+# the stage page gets its own, stricter security policy (see _send).
+STAGE_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8"}
+STAGE_FILES = {
+    "/stage/" + path.relative_to(WEB_ROOT / "stage").as_posix(): ("stage/" + path.relative_to(WEB_ROOT / "stage").as_posix(), STAGE_TYPES[path.suffix])
+    for path in (WEB_ROOT / "stage").rglob("*") if path.is_file() and path.suffix in STAGE_TYPES
+}
+STATIC_FILES.update(STAGE_FILES)
 
 
 @quick_tool("what_i_did", "What Jarvis did today (actions, approvals, tools), for 'what did you do today?'.")
@@ -273,6 +291,45 @@ def _planning_snapshot() -> dict | None:
         return planning.snapshot()
     except Exception:
         return None
+
+
+def _teaching_snapshot() -> dict | None:
+    """The course being taught (D160), for the console's lesson layer; None when no lesson is open."""
+    try:
+        from jarvis.tools import teaching
+
+        return teaching.snapshot()
+    except Exception:
+        return None
+
+
+def _teaching_open() -> bool:
+    try:
+        from jarvis.tools import teaching
+
+        return teaching.active()
+    except Exception:
+        return False
+
+
+def _teaching_offer_reply(message: str) -> str | None:
+    try:
+        from jarvis.tools import teaching
+
+        return teaching.offer_reply(message)
+    except Exception:
+        return None
+
+
+def _teaching_pause() -> None:
+    """You talked over Jarvis (or showed an open palm) during a lesson: it stops and listens (D160)."""
+    try:
+        from jarvis.tools import teaching
+
+        if teaching.active():
+            teaching.pause(talk=True)
+    except Exception:
+        pass
 
 
 def _tasks_snapshot() -> list:
@@ -363,6 +420,22 @@ class JarvisState:
             raise ValueError(f"Message must be between 1 and {MAX_INPUT_LENGTH} characters.")
         if self._planning_open():
             return self._planning_message(message, speaker)  # Planning mode (D133): the plan takes what you say
+        if _teaching_open():  # a lesson is on screen (D160): a playback move, a yes/no, or a question for the teacher
+            from jarvis.tools import teaching
+
+            with self.lock:
+                self.messages.append({"speaker": speaker, "text": message})
+                self.error = None
+            teaching.talk(message)
+            return self.snapshot()
+        offered = _teaching_offer_reply(message)  # "Shall I switch to learning mode?" answered (D166)
+        if offered is not None:
+            with self.lock:
+                self.messages.append({"speaker": speaker, "text": message})
+                self.messages.append({"speaker": "Jarvis", "text": offered})
+                self.error = None
+            self._say(offered)
+            return self.snapshot()
         with self.lock:
             pending = self.pending_plan
         if pending is not None and self._voice_approvable(pending):
@@ -569,6 +642,14 @@ class JarvisState:
         from jarvis.tools import proactive
 
         text = alert["text"]
+        try:  # Focus mode (D156): everything but the urgent waits for the end of the session and is listed then
+            from jarvis.tools import focus
+
+            if focus.hold(alert):
+                print(f"Jarvis: alert held for focus ({alert.get('kind')}): {text}")
+                return
+        except Exception as error:
+            print(f"Jarvis: focus mode could not check an alert ({error}).")
         if proactive.is_muted():
             print(f"Jarvis: alert while paused ({alert.get('kind')}): {text}")
             with self.lock:
@@ -648,7 +729,7 @@ class JarvisState:
             else:
                 result = run_tool(name, arguments)
             # Clipboard and screen contents are never written to the log, only that they were read.
-            logged = "(contents not logged)" if name in {"read_clipboard", "look_at_screen"} else result[:300]
+            logged = "(contents not logged)" if name in {"read_clipboard", "look_at_screen", "summarize_clipboard"} else result[:300]
             activity.log_activity(f"tool {name}", "tool", name, "", "instant", logged, "voice")
             results.append(f"- {name}: {result}")
         return results
@@ -676,6 +757,15 @@ class JarvisState:
                 result = plan.run(action) if plan.run is not None else execute_action(action, self.browser_loop)
             except (OSError, RuntimeError, ValueError) as error:
                 result = f"Action failed: {error}"
+                plan.results.append(result)
+                plan.status = "failed"
+                self._log_action(plan, action, "auto" if auto else "you", result)
+                break
+            except Exception as error:  # a bug of mine: recorded with its place so it can be fixed (D162)
+                from jarvis.core import errors
+
+                entry = errors.record(f"action {action.get('name')}", error)
+                result = f"Action failed: {error}" + errors.tool_note(entry)
                 plan.results.append(result)
                 plan.status = "failed"
                 self._log_action(plan, action, "auto" if auto else "you", result)
@@ -797,7 +887,7 @@ class JarvisState:
         return "Done. The details are on screen."
 
     # Actions that may never be approved by voice: they need the screen (a typed phrase, or Wi-Fi going off).
-    SCREEN_ONLY_ACTIONS = frozenset({"delete_file", "wifi_off"})
+    SCREEN_ONLY_ACTIONS = frozenset({"delete_file", "wifi_off", "run_command"})  # run_command: read the exact command (D164)
 
     def _voice_approvable(self, plan) -> bool:
         """May the owner approve or cancel this plan by saying so (D107)? Not when it needs a typed confirmation or
@@ -1747,6 +1837,7 @@ class JarvisState:
         busy = self.speaker.is_busy()
         self.speaker.stop()
         self._planning_pause()
+        _teaching_pause()
         with self.lock:
             if busy:
                 last = next((m["text"] for m in reversed(self.messages) if m.get("speaker") == "Jarvis"), "")
@@ -1758,6 +1849,7 @@ class JarvisState:
         """You talked over Jarvis: stop it at once and keep what you said for the next listen."""
         self.speaker.stop()
         self._planning_pause()  # a plan being written live waits for what you say (D133)
+        _teaching_pause()  # so does a lesson (D160)
         with self.lock:
             self.barge_ins += 1
             last = next((m["text"] for m in reversed(self.messages) if m.get("speaker") == "Jarvis"), "")
@@ -1894,6 +1986,7 @@ class JarvisState:
                 "gestures": self.gestures.snapshot(),
                 "forge": _forge_snapshot(),  # workshop mode (D131): the console reshapes while a skill is learned
                 "planning": _planning_snapshot(),  # Planning mode (D133): the plan being written live
+                "teaching": _teaching_snapshot(),  # teaching mode (D160): the lesson on screen
                 "tasks": _tasks_snapshot(),  # the Task view after the plan is confirmed
                 "phone_app": {"online": phone_link.app_online()},  # the Jarvis app polled recently (D147)
             }
@@ -2026,6 +2119,17 @@ class JarvisHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
 
+    def handle_error(self, request, client_address) -> None:
+        """A console request crashed: record where (D162), then print the traceback as before."""
+        import sys
+
+        from jarvis.core import errors
+
+        error = sys.exc_info()[1]
+        if isinstance(error, Exception) and not isinstance(error, (ConnectionError, TimeoutError)):
+            errors.record("console request", error)
+        super().handle_error(request, client_address)
+
     def __init__(self, address, handler):
         super().__init__(address, handler)
         try:
@@ -2059,7 +2163,7 @@ class JarvisHTTPServer(ThreadingHTTPServer):
 
     def _wire_wave_one(self, state) -> None:
         """Quick tools, meaning-based memory and reminders (Wave 1). Each part fails on its own, never Jarvis."""
-        for module in ("jarvis.tools.info", "jarvis.tools.desktop", "jarvis.tools.youtube", "jarvis.tools.screen", "jarvis.tools.chrome_bridge", "jarvis.tools.google", "jarvis.tools.proactive", "jarvis.tools.system_settings", "jarvis.tools.notes", "jarvis.tools.coding", "jarvis.tools.agents", "jarvis.tools.coding_plan", "jarvis.tools.tasks", "jarvis.tools.forge", "jarvis.tools.planning", "jarvis.tools.phone", "jarvis.tools.files", "jarvis.tools.roadmap", "jarvis.web.tunnel", "jarvis.web.devices", "jarvis.reminders", "jarvis.memory.store"):
+        for module in ("jarvis.tools.info", "jarvis.tools.desktop", "jarvis.tools.youtube", "jarvis.tools.screen", "jarvis.tools.annotate", "jarvis.tools.clipboard_summary", "jarvis.tools.chrome_bridge", "jarvis.tools.google", "jarvis.tools.proactive", "jarvis.tools.system_settings", "jarvis.tools.notes", "jarvis.tools.coding", "jarvis.tools.agents", "jarvis.tools.coding_plan", "jarvis.tools.tasks", "jarvis.tools.forge", "jarvis.tools.planning", "jarvis.tools.phone", "jarvis.tools.phone_screen", "jarvis.tools.files", "jarvis.tools.knowledge", "jarvis.tools.focus", "jarvis.tools.roadmap", "jarvis.tools.improve", "jarvis.tools.self_fix", "jarvis.tools.system_control", "jarvis.web.tunnel", "jarvis.web.devices", "jarvis.reminders", "jarvis.memory.store"):
             try:
                 __import__(module)  # importing registers the module's quick tools
             except Exception as error:
@@ -2104,6 +2208,13 @@ class JarvisHTTPServer(ThreadingHTTPServer):
             self.moodle_watcher.start()
         except Exception as error:
             print(f"Jarvis: the Moodle watcher is unavailable ({error}).")
+        try:
+            from jarvis.tools.focus import FocusWatcher
+
+            self.focus_watcher = FocusWatcher(on_alert=state.moodle_alert)  # ends a session on time, even after a restart
+            self.focus_watcher.start()
+        except Exception as error:
+            print(f"Jarvis: the focus watcher is unavailable ({error}).")
         try:
             from jarvis.tools.proactive import Announcer
 
@@ -2153,6 +2264,29 @@ class JarvisHTTPServer(ThreadingHTTPServer):
             planning.stop_speech = state.speaker.stop
             planning.run_task = tasks.start_prepared
             planning.show = show_plan
+            from jarvis.tools import improve
+
+            improve.brain = state.planner  # writes Claude Code prompts for changes to Jarvis itself (D161)
+            from jarvis.core import errors as caught_errors
+
+            # Bugs Jarvis catches in itself (D162): named exactly, announced once, fixable by Claude Code on approval.
+            caught_errors.announce = state.moodle_alert
+            caught_errors.install_hooks()
+            from jarvis.tools import system_control
+
+            system_control.is_speaking = state.speaker.is_busy  # restart only after the reply is spoken (D164)
+            from jarvis.tools import teaching
+
+            # Teaching mode (D160): lessons are written by the model, narrated by the voice, played by the console.
+            teaching.brain = state.planner
+            teaching.speak = state._say
+            teaching.is_speaking = state.speaker.is_busy
+            teaching.stop_speech = state.speaker.stop
+            teaching.show = show_plan
+            from jarvis.tools import clipboard_summary, documents
+
+            documents.brain = state.planner  # writes new documents' content (D158)
+            clipboard_summary.brain = state.planner  # summarises copied text (D159)
         except Exception as error:
             print(f"Jarvis: the announcer is unavailable ({error}).")
         try:  # the roadmap coach (D123): morning plan, block nudges, the evening review
@@ -2170,11 +2304,25 @@ class JarvisRequestHandler(BaseHTTPRequestHandler):
     def log_message(self, format_string: str, *args: Any) -> None:
         print(f"Jarvis web: {format_string % args}")
 
+    def _stage_policy(self) -> dict[str, str]:
+        """The lesson stage's own security policy (D160): its scripts only from this server (named, since a sandboxed
+        frame's 'self' is an opaque origin), eval allowed for the lesson's code, no network at all, framed only here."""
+        host = self._host()
+        here = f"http://{host} https://{host}" if re.fullmatch(r"[a-z0-9.:\-]+", host) else "'none'"
+        return {
+            "Content-Security-Policy": (f"default-src 'none'; script-src {here} 'unsafe-eval'; style-src {here}; font-src {here}; "
+                                        "img-src data: blob:; connect-src 'none'; frame-ancestors 'self'"),
+            "X-Frame-Options": "SAMEORIGIN",
+        }
+
     def _send(self, status: int, content_type: str, body: bytes, headers: dict[str, str] | None = None) -> None:
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
-        for name, value in (headers or {}).items():
+        headers = dict(headers or {})
+        policy = headers.pop("Content-Security-Policy", None)  # the lesson stage brings its own (D160)
+        framing = headers.pop("X-Frame-Options", "DENY")
+        for name, value in headers.items():
             self.send_header(name, value)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
@@ -2185,10 +2333,10 @@ class JarvisRequestHandler(BaseHTTPRequestHandler):
         sockets = f" wss://{host} ws://{host}" if re.fullmatch(r"[a-z0-9.:\-]+", host) else ""
         self.send_header(
             "Content-Security-Policy",
-            f"default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'{sockets}; "
-            "img-src 'self' data: https://i.ytimg.com; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'",
+            policy or f"default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'{sockets}; "
+            "img-src 'self' data: https://i.ytimg.com; frame-src 'self' https://www.youtube-nocookie.com; frame-ancestors 'none'",
         )
-        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("X-Frame-Options", framing)
         self.end_headers()
         try:
             self.wfile.write(body)
@@ -2332,6 +2480,21 @@ class JarvisRequestHandler(BaseHTTPRequestHandler):
                 return
             self._send(200, "audio/wav", clip)
             return
+        if route.startswith("/api/teach/lesson/"):  # a lesson's scene code, handed to the sandboxed stage (D160)
+            if not self._authorized():
+                self._send_json(403, {"error": "Local session authorization failed."})
+                return
+            from jarvis.tools import teaching
+
+            try:
+                code = teaching.lesson_code(int(route.rsplit("/", 1)[1]))
+            except ValueError:
+                code = None
+            if code is None:
+                self._send_json(404, {"error": "That lesson is not written yet."})
+                return
+            self._send_json(200, {"code": code})
+            return
         if route in STATIC_FILES:
             name, content_type = STATIC_FILES[route]
             try:
@@ -2339,7 +2502,12 @@ class JarvisRequestHandler(BaseHTTPRequestHandler):
             except OSError as error:
                 self._send_json(500, {"error": f"Web asset unavailable: {error}"})
                 return
-            self._send(200, content_type, body)
+            extra = None
+            if route in STAGE_FILES or route.startswith("/fonts/"):
+                extra = {"Access-Control-Allow-Origin": "*"}
+                if route == "/stage/stage.html":
+                    extra.update(self._stage_policy())
+            self._send(200, content_type, body, extra)
             return
         if route == "/api/state":
             if not self._authorized():
@@ -2420,12 +2588,12 @@ class JarvisRequestHandler(BaseHTTPRequestHandler):
             return None
         return length
 
-    def _read_json(self) -> dict[str, Any] | None:
+    def _read_json(self, limit: int = MAX_REQUEST_BYTES) -> dict[str, Any] | None:
         """The JSON object in the request body, or None after answering with an error."""
         if self.headers.get_content_type() != "application/json":
             self._send_json(415, {"error": "Send application/json."})
             return None
-        length = self._content_length(MAX_REQUEST_BYTES)
+        length = self._content_length(limit)
         if length is None:
             return None
         try:
@@ -2585,7 +2753,7 @@ class JarvisRequestHandler(BaseHTTPRequestHandler):
                 return
             self._send_json(200, app.browser_audio(self.rfile.read(length), self.headers.get("X-Jarvis-Page")))
             return
-        payload = self._read_json()
+        payload = self._read_json(MAX_PHONE_RESULT_BYTES if route == "/api/phone/result" else MAX_REQUEST_BYTES)
         if payload is None:
             return
         if route == "/api/phone/result":  # the Jarvis app's answer to a phone command (D147)
@@ -2630,6 +2798,11 @@ class JarvisRequestHandler(BaseHTTPRequestHandler):
                 state = self.server.state.cancel_plan(plan_id)
             elif route.startswith("/api/planning/"):
                 state = self.server.state.planning_action(route.rsplit("/", 1)[1])
+            elif route.startswith("/api/teach/"):  # the lesson layer's buttons and the stage's events (D160)
+                from jarvis.tools import teaching
+
+                teaching.action(route.rsplit("/", 1)[1], payload if isinstance(payload, dict) else {})
+                state = self.server.state.snapshot()
             elif route == "/api/microphone/start":
                 source = payload.get("source", "server")
                 if not isinstance(source, str):

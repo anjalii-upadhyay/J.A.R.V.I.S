@@ -1,16 +1,16 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L59-82 def _connection: A connection with the table ready. The first open per process also drop…
-# L85-86 def _clean
-# L89-117 def log_activity: Record one thing Jarvis did. kind: action|tool|trust_reset; approval: y…
-# L120-121 def action_level
-# L124-131 def _domain
-# L134-150 def trust_target: What an approval is 'for': trusting Spotify should not trust every app,…
-# L153-169 def approvals: How many times you approved this action on this target since the last r…
-# L172-181 def is_trusted: True when this action may run without asking.
-# L184-186 def reset_trust: Forget earned trust for one action, or for everything when name is empt…
-# L189-205 def trusted_list: (name, target, approvals) for everything currently automatic, for the s…
-# L208-216 def activity_since
-# L237-252 def summary_text: Short plain lines ("09:14 opened app spotify (auto)") for the language…
+# L67-90 def _connection: A connection with the table ready. The first open per process also drop…
+# L93-94 def _clean
+# L97-125 def log_activity: Record one thing Jarvis did. kind: action|tool|trust_reset; approval: y…
+# L128-129 def action_level
+# L132-139 def _domain
+# L142-164 def trust_target: What an approval is 'for': trusting Spotify should not trust every app,…
+# L167-183 def approvals: How many times you approved this action on this target since the last r…
+# L186-195 def is_trusted: True when this action may run without asking.
+# L198-200 def reset_trust: Forget earned trust for one action, or for everything when name is empt…
+# L203-219 def trusted_list: (name, target, approvals) for everything currently automatic, for the s…
+# L222-230 def activity_since
+# L254-269 def summary_text: Short plain lines ("09:14 opened app spotify (auto)") for the language…
 # ==== END FILE MAP ====
 """The activity log and the trust ladder built on it.
 
@@ -48,10 +48,18 @@ ACTION_LEVELS = {
     "delete_file": 2,
     "open_path": 1,
     "whatsapp_reply": 2,
+    "telegram_reply": 2,
+    "phone_whatsapp_reply": 2,  # a message from the phone (D165)
+    "phone_tap": 2,
+    "phone_type": 2,
+    "restart_jarvis": 1,  # asks the first three times (D164)
+    "create_document": 1,  # a new private file, never overwriting one (D158)
+    "knowledge_add_folder": 1,  # lets Jarvis read a folder; asks the first three times for each folder (D155)
 }
 # Sending for the owner never becomes automatic, whatever its level says (D66 item 7, D120); nor does installing
 # code Jarvis wrote himself (D126).
-NEVER_TRUSTED = frozenset({"whatsapp_reply", "install_skill"})
+NEVER_TRUSTED = frozenset({"whatsapp_reply", "telegram_reply", "install_skill", "fix_jarvis_error", "run_command",  # D162: Claude changing my code always asks
+                           "phone_whatsapp_reply", "phone_tap", "phone_type"})  # D165: touching my phone always asks
 
 _prepared: set[str] = set()  # database files already created and pruned in this process
 
@@ -145,8 +153,14 @@ def trust_target(name: str, arguments: dict) -> str:
         return _domain(str(arguments.get("url", "")))
     if name == "open_path":
         return str(arguments.get("path", "")).strip().strip('"').lower()  # this exact file or folder
-    if name == "whatsapp_reply":
+    if name in {"whatsapp_reply", "telegram_reply", "phone_whatsapp_reply"}:
         return str(arguments.get("chat", "")).strip()  # the log shows who it went to; never trusted anyway
+    if name == "phone_tap":
+        return str(arguments.get("target", "")).strip()
+    if name == "knowledge_add_folder":
+        return str(arguments.get("path", "")).strip().strip('"').lower()  # trust is per folder, never for all folders
+    if name == "create_document":
+        return str(arguments.get("kind", "")).strip().lower()  # trusting PDFs does not trust Google files
     return ""  # the action itself is the thing being trusted
 
 
@@ -222,6 +236,9 @@ _VERBS = {
     "open_chrome_profile": "opened Chrome profile",
     "open_claude_code": "opened Claude Code",
     "prefill_claude_code": "wrote a prompt into Claude Code",
+    "fix_jarvis_error": "asked Claude Code to fix a bug of mine",
+    "restart_jarvis": "restarted myself",
+    "run_command": "ran a command",
     "youtube_search": "searched YouTube",
     "web_search": "searched the web",
     "open_website": "opened website",

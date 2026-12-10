@@ -33,7 +33,7 @@
   }
 
   // Which chat in the search results is the approved one: one exact match, else one whole-word match.
-  function pickChat(titles, wanted) {
+  function pickChat(titles, wanted, app) {
     // The same chat can be listed twice (under Chats and under Contacts), so equal titles count once. Two different
     // contacts saved under the very same name cannot be told apart here (D120 limit).
     const distinct = Array.from(new Set(titles.map(clean).filter(Boolean)));
@@ -43,16 +43,17 @@
     if (loose.length > 1) {
       return { error: `more than one chat matches "${wanted}": ${loose.slice(0, 4).join(", ")}. Say the full name.` };
     }
-    return { error: `no chat named "${wanted}" was found in WhatsApp.` };
+    return { error: `no chat named "${wanted}" was found in ${app || "WhatsApp"}.` };
   }
 
   // Open the chat named `chat` (search, one match, click, wait for its header). {title} or {error}. Shared by send and
-  // open (D144); the chat already open is used as it is.
+  // open (D144); the chat already open is used as it is. Telegram (D154) reuses all of this: its page adapter sets
+  // `appName` and the messages above name it.
   async function openByName(dom, chat) {
     let title = clean(dom.openTitle());
     if (!(title && norm(title) === norm(chat))) {
       const titles = await dom.search(chat);
-      const pick = pickChat(titles, chat);
+      const pick = pickChat(titles, chat, dom.appName);
       if (pick.error) return { error: pick.error };
       if (!dom.openChat(pick.title)) return { error: `could not open the chat "${pick.title}".` };
       title = "";
@@ -69,7 +70,7 @@
   // The owner asked to open a chat (D144): open it and nothing else. Its messages show as read to the sender.
   async function open(dom, chat) {
     if (!clean(chat)) return { opened: false, reason: "no chat was named." };
-    if (!dom.signedIn()) return { opened: false, reason: "WhatsApp Web is not signed in yet, or is still loading." };
+    if (!dom.signedIn()) return { opened: false, reason: `${dom.appName || "WhatsApp"} Web is not signed in yet, or is still loading.` };
     const found = await openByName(dom, chat);
     if (found.error) return { opened: false, reason: found.error };
     return { opened: true, chat: found.title };
@@ -81,7 +82,7 @@
     const wanted = clean(text);
     if (!clean(chat)) return refuse("no chat was named.");
     if (!wanted) return refuse("the message is empty.");
-    if (!dom.signedIn()) return refuse("WhatsApp Web is not signed in yet, or is still loading.");
+    if (!dom.signedIn()) return refuse(`${dom.appName || "WhatsApp"} Web is not signed in yet, or is still loading.`);
 
     const found = await openByName(dom, chat);
     if (found.error) return refuse(found.error);

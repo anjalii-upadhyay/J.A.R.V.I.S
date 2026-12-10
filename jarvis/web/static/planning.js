@@ -155,6 +155,7 @@
 
   function render(p) {
     shownId = p.id;
+    courseLabels(p);
     phases = Array.isArray(p.phases) ? p.phases : [];
     slots = Math.max(2, parseInt(p.slots, 10) || 8);
     finished = p.status === "ready" || p.status === "confirmed";
@@ -177,13 +178,26 @@
     lastStatus = p.status;
   }
 
+  // ---------- a course (D160): the same road, with lessons for stops and modules for bands ----------
+  const LEVEL = { b: "BEGINNER", i: "INTERMEDIATE", p: "PRO" };
+  let isCourse = false;
+  function courseLabels(p) {
+    isCourse = p.kind === "course";
+    root.classList.toggle("course", isCourse);
+    root.querySelector(".pl-eyebrow").textContent = isCourse ? `PLANNING MODE · NEW COURSE · ${LEVEL[p.level] || "BEGINNER"}` : "PLANNING MODE";
+    $("pl-confirm").textContent = isCourse ? "CONFIRM & START TEACHING" : "CONFIRM & RUN";
+    $("pl-mflag").querySelector("span").textContent = isCourse ? "COURSE DONE" : "GOAL";
+    $("pl-msg").placeholder = isCourse ? "Talk over Jarvis: “I already know the basics”, “add a lesson on encryption”, “make it shorter”"
+      : "Talk over Jarvis: “skip step 3”, “add a test call”, “make it faster”";
+  }
+
   // ---------- header, chip, orb ----------
   function setChip(status) {
-    if (setChip.last === status) return;
-    setChip.last = status;
+    if (setChip.last === status + isCourse) return;
+    setChip.last = status + isCourse;
     const c = $("pl-chip");
     c.replaceChildren();
-    const map = { thinking: ["", "THINKING"], paused: ["listen", "PAUSED"], ready: ["ready", "PLAN READY"], confirmed: ["run", "CONFIRMED"], failed: ["bad", "FAILED"] };
+    const map = { thinking: ["", "THINKING"], paused: ["listen", "PAUSED"], ready: ["ready", isCourse ? "COURSE READY" : "PLAN READY"], confirmed: ["run", "CONFIRMED"], failed: ["bad", "FAILED"] };
     const [cls, label] = map[status] || ["", String(status || "").toUpperCase()];
     c.className = "pl-chip " + cls;
     c.append(label);
@@ -479,8 +493,15 @@
     const d = it.data, box = $("pl-detail"), lv = [0, 1, 2].includes(d.lv) ? d.lv : 0;
     box.replaceChildren();
     const x = el("button", "x", "×"); x.type = "button"; x.setAttribute("aria-label", "Close"); x.addEventListener("click", closeDetail);
-    box.append(x, el("h3", "", `Step ${items.indexOf(it) + 1}. ${d.text || ""}`));
+    box.append(x, el("h3", "", `${isCourse ? "Lesson" : "Step"} ${items.indexOf(it) + 1}. ${d.text || ""}`));
     const row = (label, body) => { const r = el("div", "pl-drow"); r.append(el("span", "", label), body); box.append(r); };
+    if (isCourse) {
+      if (d.what) row("YOU WILL SEE", el("p", "", d.what));
+      if (d.out) row("NEW TERMS", el("p", "", String(d.out).replace(/^new terms:\s*/i, "")));
+      row("TIME", el("p", "", fmtEst(Number(d.est) || 0)));
+      box.hidden = false;
+      return;
+    }
     if (d.what) row("WHAT I DO", el("p", "", d.what));
     if (d.tools && d.tools.length) { const c = el("div", "pl-chips"); d.tools.forEach((t) => c.append(el("span", "", String(t)))); row("USES", c); }
     const perm = el("p"); perm.append(el("span", `pl-lv L${lv}`, "L" + lv), "  " + LV_NOTE[lv]);

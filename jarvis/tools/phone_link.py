@@ -1,11 +1,11 @@
 # ==== FILE MAP (python tools/file_map.py refreshes it) ====
-# L51-69 def clean_args: (args to send, "") or (None, why not). Unknown keys are ignored, number…
-# L72-74 def app_online
-# L77-92 def request: Queue a command for the app and wait for its answer {ok, data, error};…
-# L95-97 def _drop_stale
-# L100-123 def take_commands: For the poll route: block up to `wait` seconds (at most 30) for queued…
-# L126-134 def _clean_data: The answer's data: a small flat dict of text, numbers and flags.
-# L137-153 def deliver: For the result route: hand the app's answer to whoever is waiting. Fals…
+# L63-104 def clean_args: (args to send, "") or (None, why not). Unknown keys are ignored, number…
+# L107-109 def app_online
+# L112-127 def request: Queue a command for the app and wait for its answer {ok, data, error};…
+# L130-132 def _drop_stale
+# L135-158 def take_commands: For the poll route: block up to `wait` seconds (at most 30) for queued…
+# L161-169 def _clean_data: The answer's data: a small flat dict of text, numbers and flags.
+# L172-188 def deliver: For the result route: hand the app's answer to whoever is waiting. Fals…
 # ==== END FILE MAP ====
 """The line between Jarvis and its own Android app, for phone actions (D147).
 
@@ -26,7 +26,18 @@ import time
 COMMANDS = (
     "ring", "alarm", "timer", "volume", "status", "torch_on", "torch_off",
     "sound_silent", "sound_vibrate", "sound_normal", "sound_dnd_on", "sound_dnd_off",
+    # D165: the phone's screen, through the app's Accessibility service
+    "screen", "screenshot", "open_app", "back", "home", "recents", "tap", "type", "scroll",
 )
+
+DIRECTIONS = ("up", "down", "left", "right")
+# per command: arg -> longest text allowed. "type" text is sent exactly as given; the others are trimmed.
+_TEXTS = {
+    "open_app": {"name": 80},
+    "tap": {"text": 200, "id": 120},
+    "type": {"text": 2000},
+}
+BIG_DATA = {"nodes": 100_000, "image": 2_500_000}  # answer fields allowed to be long: the screen's JSON, a JPEG as base64
 
 ONLINE_SECONDS = 45  # a poll this recently seen means the app is running and connected
 STALE_SECONDS = 60  # a queued command nobody collected by now is dropped
@@ -40,6 +51,7 @@ _NUMBERS = {
     "alarm": {"hour": (0, 23, True), "minute": (0, 59, True)},
     "timer": {"seconds": (1, 24 * 3600, True)},
     "volume": {"level": (0, 100, True)},
+    "tap": {"x": (0, 10000, False), "y": (0, 10000, False), "index": (0, 50, False)},
 }
 
 _cond = threading.Condition()
@@ -66,6 +78,29 @@ def clean_args(cmd: str, args: dict | None) -> tuple[dict | None, str]:
     if cmd == "alarm":
         label = args.get("label", "")
         clean["label"] = (label if isinstance(label, str) else str(label))[:40]
+    for name, longest in _TEXTS.get(cmd, {}).items():
+        value = args.get(name)
+        if not isinstance(value, str):
+            continue
+        value = value[:longest] if cmd == "type" else value.strip()[:longest]
+        if value or cmd == "type":
+            clean[name] = value
+    if cmd == "open_app" and not clean.get("name"):
+        return None, "Tell me which app to open on the phone."
+    if cmd == "type" and "text" not in clean:
+        return None, "Tell me what to type on the phone."
+    if cmd == "tap":
+        spot = "x" in clean and "y" in clean
+        if ("x" in clean) != ("y" in clean):
+            return None, "The phone tap needs both x and y."
+        if not (clean.get("text") or clean.get("id") or spot):
+            return None, "Tell me what to tap on the phone: some text on its screen, an id, or a spot."
+    if cmd == "scroll":
+        direction = args.get("direction")
+        direction = direction.strip().lower() if isinstance(direction, str) else ""
+        if direction not in DIRECTIONS:
+            return None, "Scroll up, down, left or right."
+        clean["direction"] = direction
     return clean, ""
 
 
@@ -130,7 +165,7 @@ def _clean_data(data) -> dict:
     clean = {}
     for key, value in list(data.items())[:20]:
         if isinstance(key, str) and (value is None or isinstance(value, (bool, int, float, str))):
-            clean[key[:40]] = value[:300] if isinstance(value, str) else value
+            clean[key[:40]] = value[: BIG_DATA.get(key, 300)] if isinstance(value, str) else value
     return clean
 
 

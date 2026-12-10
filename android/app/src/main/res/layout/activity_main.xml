@@ -129,6 +129,18 @@
             android:text="Display over other apps" />
 
         <TextView
+            android:id="@+id/perm_access"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="8dp" />
+
+        <Button
+            android:id="@+id/btn_access"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Screen control (Accessibility)" />
+
+        <TextView
             android:id="@+id/perm_location"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
